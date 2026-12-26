@@ -2,15 +2,17 @@ import './styles/main.css';
 import { SFX, speakSv } from './audio/sfx';
 import {
   artUrl,
-  ENEMY_TEMPLATES,
-  GIANT_BOAR_BOSS,
+  getBossTemplate,
+  getEnemyTemplates,
+  getZoneEnvironments,
+  getZoneMeta,
   READY_OPTIONAL_ART,
   SHOP_CATALOG,
   STARTER_DECK,
   UPGRADE_CARD,
-  ZONE1_ENVIRONMENTS
+  UPGRADE_CARD_STAGE2
 } from './game/data';
-import { canStepTo, createZone1Map, drawHand } from './game/map';
+import { canStepTo, createZoneMap, drawHand } from './game/map';
 import {
   createInitialState,
   createPlayerProfile,
@@ -23,7 +25,7 @@ import {
 } from './game/state';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
-import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question } from './types';
+import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question, ZoneId } from './types';
 import { renderApp } from './ui/render';
 
 const root = document.getElementById('app')!;
@@ -31,10 +33,13 @@ const state = createInitialState();
 let timerHandle: number | null = null;
 let lastEnvId = '';
 
-if (READY_OPTIONAL_ART.bgTile) {
+function syncBackgroundTile(zone: ZoneId): void {
+  if (!READY_OPTIONAL_ART.bgTile) return;
   document.body.classList.add('has-bg-tile');
-  document.body.style.setProperty('--bg-tile-url', `url("${artUrl('bg_zone1')}")`);
+  document.body.style.setProperty('--bg-tile-url', `url("${artUrl(getZoneMeta(zone).bgArt)}")`);
 }
+
+syncBackgroundTile(state.zone);
 
 function activeProfileId(): string | null {
   return getActiveProfile()?.id ?? null;
@@ -54,9 +59,10 @@ function ensureProfileBeforePlay(): string {
 }
 
 function pickRandomEnvId(isBoss = false): string {
-  if (isBoss) return 'boar_ravine';
-  const candidates = ZONE1_ENVIRONMENTS.filter(e => e.id !== lastEnvId);
-  const chosen = pickOne(candidates.length ? candidates : ZONE1_ENVIRONMENTS);
+  if (isBoss) return getZoneMeta(state.zone).bossEnvId;
+  const envs = getZoneEnvironments(state.zone);
+  const candidates = envs.filter(e => e.id !== lastEnvId);
+  const chosen = pickOne(candidates.length ? candidates : envs);
   lastEnvId = chosen.id;
   return chosen.id;
 }
@@ -110,28 +116,74 @@ function recordAnswer(q: Question, correct: boolean): void {
   persistProfileState(activeProfileId(), state);
 }
 
-function startNewGame(): void {
+function startNewGame(zoneOverride?: ZoneId): void {
   clearBossTimer();
   const profileId = ensureProfileBeforePlay();
+  const zone: ZoneId = zoneOverride ?? state.zone;
+  state.zone = zone;
+  syncBackgroundTile(zone);
   SFX.enabled = state.settings.sound;
   SFX.rune();
-  state.hero = {
-    hp: 20,
-    maxHp: 20,
-    gold: 16,
-    runes: 0,
-    stage: 0,
-    bonusDmg: 0,
-    deck: STARTER_DECK.map(c => ({ ...c })),
-    boughtShopIds: [],
-    pos: { r: 0, c: 0 }
-  };
-  state.map = createZone1Map();
+
+  if (zone === 2) {
+    state.hero = {
+      hp: 24,
+      maxHp: 24,
+      gold: 22,
+      runes: 0,
+      stage: 1,
+      bonusDmg: 0,
+      deck: [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }],
+      boughtShopIds: [],
+      pos: { r: 0, c: 0 }
+    };
+  } else {
+    state.hero = {
+      hp: 20,
+      maxHp: 20,
+      gold: 16,
+      runes: 0,
+      stage: 0,
+      bonusDmg: 0,
+      deck: STARTER_DECK.map(c => ({ ...c })),
+      boughtShopIds: [],
+      pos: { r: 0, c: 0 }
+    };
+  }
+
+  state.map = createZoneMap(zone);
   state.activeTile = null;
   state.combat = null;
   state.eventData = null;
   state.screen = 'map';
   persistProfileState(profileId, state, { saveActiveRun: true });
+  render();
+}
+
+function advanceToZone2(): void {
+  clearBossTimer();
+  const profileId = ensureProfileBeforePlay();
+  state.zone = 2;
+  syncBackgroundTile(2);
+  SFX.enabled = state.settings.sound;
+  SFX.rune();
+
+  // Carry over deck, gold, passives and stage from Zone 1 victory
+  if (state.hero.deck.length === 0) {
+    state.hero.deck = [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
+  }
+  state.hero.stage = Math.max(1, state.hero.stage);
+  state.hero.maxHp = Math.max(24, state.hero.maxHp);
+  state.hero.hp = state.hero.maxHp;
+  state.hero.runes = 0;
+  state.hero.pos = { r: 0, c: 0 };
+
+  state.map = createZoneMap(2);
+  state.activeTile = null;
+  state.combat = null;
+  state.eventData = null;
+  state.screen = 'map';
+  persistProfileState(profileId, state, { saveActiveRun: true, unlockZone2: true });
   render();
 }
 
@@ -152,6 +204,7 @@ function continueSavedGame(): void {
   SFX.enabled = state.settings.sound;
   SFX.click();
   loadProfileIntoState(state, refreshed, true);
+  syncBackgroundTile(state.zone);
   render();
 }
 
@@ -160,9 +213,10 @@ function handleTileClick(r: number, c: number): void {
   if (!canStepTo(state, tile)) return;
   SFX.click();
 
+  const zMeta = getZoneMeta(state.zone);
   if (tile.type === 'boss' && state.hero.runes < 5) {
     SFX.wrong();
-    showToast(`Runporten är låst! Samla ${5 - state.hero.runes} röda runstenar till för att väcka Giant Boar.`);
+    showToast(`Runporten är låst! Samla ${5 - state.hero.runes} röda runstenar till för att väcka ${zMeta.bossName}.`);
     return;
   }
 
@@ -196,9 +250,10 @@ function handleTileClick(r: number, c: number): void {
   }
 
   if (tile.type === 'enemy') {
-    startCombat(ENEMY_TEMPLATES[tile.enemyIdx], tile);
+    const enemies = getEnemyTemplates(state.zone);
+    startCombat(enemies[tile.enemyIdx % enemies.length], tile);
   } else if (tile.type === 'boss') {
-    startCombat(GIANT_BOAR_BOSS, tile);
+    startCombat(getBossTemplate(state.zone), tile);
   } else if (tile.type === 'trap') {
     startEvent('trap', tile);
   } else if (tile.type === 'chest') {
@@ -235,15 +290,15 @@ function answerEvent(choice: string): void {
   if (correct) {
     SFX.coin();
     if (ev.kind === 'trap') {
-      state.hero.gold += 12;
+      state.hero.gold += state.zone === 2 ? 15 : 12;
     } else {
-      state.hero.gold += 22;
+      state.hero.gold += state.zone === 2 ? 26 : 22;
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
     }
   } else {
     SFX.enemyHit();
     if (ev.kind === 'trap') {
-      state.hero.hp = Math.max(1, state.hero.hp - 3);
+      state.hero.hp = Math.max(1, state.hero.hp - (state.zone === 2 ? 4 : 3));
     } else {
       state.hero.gold += 6;
     }
@@ -272,7 +327,7 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     question: null,
     feedback: null,
     log: template.isBoss
-      ? 'GIANT BOAR vrålar och skakar marken! Använd dina kort smart!'
+      ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
       : `${template.name} blockerar vägen! Kolla fiendens kort innan du väljer.`,
     heroAnim: '',
     enemyAnim: '',
@@ -333,8 +388,11 @@ function startChargeQuestion(): void {
       if (state.combat.chargeTimeLeft <= 0) {
         clearBossTimer();
         SFX.wrong();
-        state.combat.log = 'Tiden tog slut! Giant Boar kraschar rakt in!';
-        applyEnemyAttack(10, 'JÄTTERUSNING!');
+        const move = currentEnemyMove();
+        const chargeDmg = move?.val ?? 10;
+        const chargeName = move?.name ?? 'SUPERATTACK!';
+        state.combat.log = `Tiden tog slut! ${state.combat.enemy.name} slår till med ${chargeName}!`;
+        applyEnemyAttack(chargeDmg, chargeName);
       }
     }, 1000);
   }
@@ -351,20 +409,38 @@ function finishCombatWin(): void {
     SFX.bossDefeated();
     state.combat = null;
     state.screen = 'victory';
-    persistProfileState(activeProfileId(), state, { clearActiveRun: true, incrementBoss: true });
+    persistProfileState(activeProfileId(), state, {
+      clearActiveRun: true,
+      incrementBoss: true,
+      unlockZone2: state.zone === 1
+    });
     render();
     return;
   }
 
   const prevRunes = state.hero.runes;
   state.hero.runes = Math.min(5, state.hero.runes + 1);
-  const justUpgraded = prevRunes < 5 && state.hero.runes === 5 && state.hero.stage === 0;
+  const justUpgradedToStage1 = state.zone === 1 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 1;
+  const justUpgradedToStage2 = state.zone === 2 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 2;
 
-  if (justUpgraded) {
+  if (justUpgradedToStage1) {
     state.hero.stage = 1;
     state.hero.maxHp += 4;
     state.hero.hp = state.hero.maxHp;
     state.hero.deck.push({ ...UPGRADE_CARD });
+    SFX.bossDefeated();
+    state.combat = null;
+    state.screen = 'upgrade';
+    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+    render();
+    return;
+  }
+
+  if (justUpgradedToStage2) {
+    state.hero.stage = 2;
+    state.hero.maxHp += 5;
+    state.hero.hp = state.hero.maxHp;
+    state.hero.deck.push({ ...UPGRADE_CARD_STAGE2 });
     SFX.bossDefeated();
     state.combat = null;
     state.screen = 'upgrade';
@@ -443,7 +519,7 @@ function executeEnemyTurn(): void {
     SFX.bossWarn();
     cb.chargeProgress = 0;
     cb.chargeGoal = 2;
-    cb.log = 'VARNING! Giant Boar laddar JÄTTERUSNING! Svara rätt på 2 snabba uppgifter för att avbryta!';
+    cb.log = `VARNING! ${cb.enemy.name} laddar ${move.name} Svara rätt på 2 snabba uppgifter för att avbryta!`;
     startChargeQuestion();
     return;
   }
@@ -474,16 +550,19 @@ function answerCombatQuestion(choice: string): void {
 
   if (cb.phase === 'charge_question') {
     clearBossTimer();
+    const move = currentEnemyMove();
+    const chargeDmg = move?.val ?? 10;
+    const chargeName = move?.name ?? 'SUPERATTACK!';
     if (correct) {
       SFX.shield();
       cb.chargeProgress++;
       if (cb.chargeProgress >= cb.chargeGoal) {
         SFX.hit(true);
-        const stunDmg = 6;
+        const stunDmg = state.zone === 2 ? 8 : 6;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
         cb.enemyAnim = 'anim-shake';
         cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
-        cb.log = `GRYMT! Du bröt Giant Boars Jätterusning och gjorde ${stunDmg} bonusskada!`;
+        cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada!`;
         cb.combo++;
         if (cb.enemy.hp <= 0) {
           finishCombatWin();
@@ -507,13 +586,13 @@ function answerCombatQuestion(choice: string): void {
     cb.feedback = {
       correct: false,
       rightAnswer: cb.question.answer,
-      text: `Hoppsan! Rätt svar var "${cb.question.answer}". Giant Boar kraschar in!`
+      text: `Hoppsan! Rätt svar var "${cb.question.answer}". ${cb.enemy.name} slår till med ${chargeName}!`
     };
     cb.phase = 'feedback';
     render();
     window.setTimeout(() => {
       if (!state.combat) return;
-      applyEnemyAttack(10, 'JÄTTERUSNING!');
+      applyEnemyAttack(chargeDmg, chargeName);
     }, 1450);
     return;
   }
@@ -659,10 +738,21 @@ document.addEventListener('click', e => {
     if (picked) {
       setActiveProfileId(picked.id);
       loadProfileIntoState(state, picked, false);
+      state.zone = picked.activeRun?.zone ?? (picked.unlockedZone === 2 ? 2 : 1);
+      syncBackgroundTile(state.zone);
       SFX.enabled = state.settings.sound;
       SFX.click();
       render();
     }
+    return;
+  }
+
+  if (btn.dataset.selectZone) {
+    const z: ZoneId = btn.dataset.selectZone === '2' ? 2 : 1;
+    state.zone = z;
+    syncBackgroundTile(z);
+    SFX.click();
+    render();
     return;
   }
 
@@ -704,6 +794,9 @@ document.addEventListener('click', e => {
 
   const act = btn.dataset.action;
   if (act === 'start-game') startNewGame();
+  else if (act === 'start-zone1') startNewGame(1);
+  else if (act === 'start-zone2') startNewGame(2);
+  else if (act === 'advance-zone2') advanceToZone2();
   else if (act === 'continue-game') continueSavedGame();
   else if (act === 'to-setup') {
     clearBossTimer();

@@ -1,18 +1,23 @@
-import type { Card, EncounterEnv, EnemyTemplate, ShopItem } from '../types';
+import type { Card, EncounterEnv, EnemyTemplate, ShopItem, ZoneId } from '../types';
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
   hero1: 'art/hero_stage1.webp',
+  hero2: 'art/hero_stage2.webp',
   boar: 'art/enemy_boar.webp',
   armored_boar: 'art/enemy_armored_boar.webp',
   guard: 'art/enemy_light_guard.webp',
   giant_boar: 'art/boss_giant_boar.webp',
+  slime: 'art/enemy_slime.webp',
+  toxic_slime: 'art/enemy_toxic_slime.webp',
+  giant_slime: 'art/boss_giant_slime.webp',
   camp: 'art/tile_camp.webp',
   trap: 'art/tile_trap.webp',
   chest: 'art/tile_chest.webp',
   shop: 'art/tile_shop.webp',
   runestone: 'art/ui_runestone.webp',
-  bg_zone1: 'art/bg_zone1_tile.webp'
+  bg_zone1: 'art/bg_zone1_tile.webp',
+  bg_zone2: 'art/bg_zone2_tile.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;
@@ -23,6 +28,50 @@ export const READY_OPTIONAL_ART = {
   shopIcon: true,
   runestoneIcon: true
 };
+
+export interface ZoneMeta {
+  id: ZoneId;
+  shortLabel: string;
+  name: string;
+  fullName: string;
+  subtitle: string;
+  bgArt: ArtKey;
+  bossArt: ArtKey;
+  bossName: string;
+  bossEnvId: string;
+  targetStage: number;
+}
+
+export const ZONE_META: Record<ZoneId, ZoneMeta> = {
+  1: {
+    id: 1,
+    shortLabel: 'Zon 1',
+    name: 'Utmarken',
+    fullName: 'Zon 1: Utmarken',
+    subtitle: 'Vildsvin, Ljus-spejare & minibossen Giant Boar',
+    bgArt: 'bg_zone1',
+    bossArt: 'giant_boar',
+    bossName: 'Giant Boar',
+    bossEnvId: 'boar_ravine',
+    targetStage: 1
+  },
+  2: {
+    id: 2,
+    shortLabel: 'Zon 2',
+    name: 'Träsket',
+    fullName: 'Zon 2: Träsket',
+    subtitle: 'Slime Blobs, Giftträsk & minibossen Giant Slime Blob',
+    bgArt: 'bg_zone2',
+    bossArt: 'giant_slime',
+    bossName: 'Giant Slime Blob',
+    bossEnvId: 'slime_cavern',
+    targetStage: 2
+  }
+};
+
+export function getZoneMeta(zone: ZoneId): ZoneMeta {
+  return ZONE_META[zone] ?? ZONE_META[1];
+}
 
 export const ZONE1_ENVIRONMENTS: readonly EncounterEnv[] = [
   {
@@ -55,8 +104,37 @@ export const ZONE1_ENVIRONMENTS: readonly EncounterEnv[] = [
   }
 ];
 
+export const ZONE2_ENVIRONMENTS: readonly EncounterEnv[] = [
+  {
+    id: 'toxic_swamp',
+    name: 'Giftträsket',
+    icon: '🌿',
+    artFile: 'art/env_toxic_swamp.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(28, 92, 62, 0.55) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  },
+  {
+    id: 'slime_cavern',
+    name: 'Slemgrottan',
+    icon: '🕳️',
+    artFile: 'art/env_slime_cavern.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(36, 110, 56, 0.52) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  },
+  ZONE1_ENVIRONMENTS[1], // Dimmig träbro
+  ZONE1_ENVIRONMENTS[2]  // Uråldrig runglänta
+];
+
+const ALL_ENVIRONMENTS: readonly EncounterEnv[] = [
+  ...ZONE1_ENVIRONMENTS,
+  ZONE2_ENVIRONMENTS[0],
+  ZONE2_ENVIRONMENTS[1]
+];
+
+export function getZoneEnvironments(zone: ZoneId): readonly EncounterEnv[] {
+  return zone === 2 ? ZONE2_ENVIRONMENTS : ZONE1_ENVIRONMENTS;
+}
+
 export function getEnvById(id?: string): EncounterEnv {
-  return ZONE1_ENVIRONMENTS.find(e => e.id === id) ?? ZONE1_ENVIRONMENTS[0];
+  return ALL_ENVIRONMENTS.find(e => e.id === id) ?? ZONE1_ENVIRONMENTS[0];
 }
 
 export function assetUrl(relPath: string): string {
@@ -87,6 +165,19 @@ export const UPGRADE_CARD: Card = {
   subject: 'matte',
   desc: '8 skada & +2 Sköld!',
   icon: '🌪️'
+};
+
+export const UPGRADE_CARD_STAGE2: Card = {
+  id: 'blood_moon_bolt',
+  name: 'Blodmåne-blixt',
+  type: 'attack',
+  dmg: 10,
+  shield: 3,
+  heal: 0,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '10 skada & +3 Sköld!',
+  icon: '🩸'
 };
 
 export const SHOP_CATALOG: readonly ShopItem[] = [
@@ -130,10 +221,77 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       icon: '🪞'
     }
   },
+  {
+    id: 'shop_slime_burn',
+    kind: 'card',
+    price: 30,
+    zones: [2],
+    name: 'Slem-brännare (Zon 2)',
+    desc: 'Nytt kort i leken: 10 skada mot träskmonster!',
+    icon: '🔥',
+    card: {
+      id: 'slime_burn',
+      name: 'Slem-brännare',
+      type: 'attack',
+      dmg: 10,
+      shield: 0,
+      heal: 0,
+      diff: 'hard',
+      subject: 'matte',
+      desc: '10 skada • Bränner slem & pansar',
+      icon: '🔥'
+    }
+  },
+  {
+    id: 'shop_crimson_shield',
+    kind: 'card',
+    price: 28,
+    zones: [2],
+    name: 'Karmosin-sköld (Zon 2)',
+    desc: 'Nytt kort: +8 Sköld & 4 skada!',
+    icon: '🛡️',
+    card: {
+      id: 'crimson_shield',
+      name: 'Karmosin-sköld',
+      type: 'shield',
+      dmg: 4,
+      shield: 8,
+      heal: 0,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+8 Sköld & 4 skada',
+      icon: '🛡️'
+    }
+  },
+  {
+    id: 'shop_super_brew',
+    kind: 'card',
+    price: 26,
+    zones: [2],
+    name: 'Lila Superbrygd (Zon 2)',
+    desc: 'Nytt kort: +8 HP & +3 Sköld!',
+    icon: '🧪',
+    card: {
+      id: 'super_brew',
+      name: 'Lila Superbrygd',
+      type: 'special',
+      dmg: 0,
+      shield: 3,
+      heal: 8,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+8 HP & +3 Sköld',
+      icon: '🧪'
+    }
+  },
   { id: 'shop_potion', kind: 'heal', price: 14, name: 'Lila Hälsodryck', desc: 'Återställ full HP direkt!', icon: '🧪' },
   { id: 'shop_amulet', kind: 'passive_hp', price: 26, name: 'Röd Run-amulett', desc: '+4 Max-HP för hela äventyret', icon: '💎' },
   { id: 'shop_blade', kind: 'passive_dmg', price: 30, name: 'Förbjuden Gnista', desc: '+1 extra skada på alla attackkort', icon: '🔥' }
 ];
+
+export function getShopCatalogForZone(zone: ZoneId): ShopItem[] {
+  return SHOP_CATALOG.filter(item => !item.zones || item.zones.includes(zone));
+}
 
 export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
   {
@@ -174,6 +332,45 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
   }
 ];
 
+export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
+  {
+    kind: 'slime',
+    name: 'Slime Blob',
+    hp: 18,
+    gold: 18,
+    isBoss: false,
+    moves: [
+      { name: 'Slem-smäll', type: 'attack', val: 5, icon: '🟢', desc: '5 skada' },
+      { name: 'Studsgelé', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
+      { name: 'Sura stänk', type: 'attack', val: 6, icon: '💧', desc: '6 skada' }
+    ]
+  },
+  {
+    kind: 'toxic_slime',
+    name: 'Giftig Slime',
+    hp: 21,
+    gold: 22,
+    isBoss: false,
+    moves: [
+      { name: 'Syrataggar', type: 'attack', val: 6, icon: '☣️', desc: '6 skada' },
+      { name: 'Kristallhud', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
+      { name: 'Giftexplosion', type: 'attack', val: 7, icon: '💥', desc: '7 skada' }
+    ]
+  },
+  {
+    kind: 'guard',
+    name: 'Träskvakt',
+    hp: 20,
+    gold: 21,
+    isBoss: false,
+    moves: [
+      { name: 'Solhugg', type: 'attack', val: 6, icon: '☀️', desc: '6 skada' },
+      { name: 'Gyllene sköld', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
+      { name: 'Ljusfälla', type: 'attack', val: 6, icon: '⚡', desc: '6 skada' }
+    ]
+  }
+];
+
 export const GIANT_BOAR_BOSS: EnemyTemplate = {
   kind: 'giant_boar',
   name: 'GIANT BOAR',
@@ -187,3 +384,25 @@ export const GIANT_BOAR_BOSS: EnemyTemplate = {
     { name: 'Betesstorm', type: 'attack', val: 7, icon: '💥', desc: '7 skada' }
   ]
 };
+
+export const GIANT_SLIME_BOSS: EnemyTemplate = {
+  kind: 'giant_slime',
+  name: 'GIANT SLIME BLOB',
+  hp: 38,
+  gold: 65,
+  isBoss: true,
+  moves: [
+    { name: 'Jätteplask', type: 'attack', val: 7, icon: '🟢', desc: '7 skada' },
+    { name: 'SYRA-TSUNAMI!', type: 'charge', val: 12, icon: '🚨', desc: 'Laddar 12 skada! Bryt med 2 snabba svar!' },
+    { name: 'Slemborg', type: 'shield', val: 7, icon: '🛡️', desc: '+7 Sköld' },
+    { name: 'Frätande våg', type: 'attack', val: 8, icon: '☣️', desc: '8 skada' }
+  ]
+};
+
+export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {
+  return zone === 2 ? ZONE2_ENEMY_TEMPLATES : ENEMY_TEMPLATES;
+}
+
+export function getBossTemplate(zone: ZoneId): EnemyTemplate {
+  return zone === 2 ? GIANT_SLIME_BOSS : GIANT_BOAR_BOSS;
+}

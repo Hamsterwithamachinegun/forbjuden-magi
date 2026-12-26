@@ -1,4 +1,4 @@
-import type { AdultSettings, GameState, HeroState, MapTile, Question, SessionStats } from '../types';
+import type { AdultSettings, GameState, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
 
 const PROFILES_STORAGE_KEY = 'forbjuden_magi_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
@@ -6,6 +6,7 @@ const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
 export interface SavedRun {
   version: 1;
   savedAt: number;
+  zone?: ZoneId;
   hero: HeroState;
   map: MapTile[][];
 }
@@ -16,6 +17,7 @@ export interface PlayerProfile {
   createdAt: number;
   updatedAt: number;
   bossesDefeated: number;
+  unlockedZone: ZoneId;
   settings: AdultSettings;
   stats: SessionStats;
   reviewQueue: Question[];
@@ -49,6 +51,10 @@ export function emptyStats(): SessionStats {
   };
 }
 
+function normalizeZone(raw: unknown): ZoneId {
+  return raw === 2 ? 2 : 1;
+}
+
 export function loadProfiles(): PlayerProfile[] {
   try {
     const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
@@ -57,24 +63,34 @@ export function loadProfiles(): PlayerProfile[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((p): p is PlayerProfile => Boolean(p && typeof p.id === 'string' && typeof p.name === 'string'))
-      .map(p => ({
-        ...p,
-        bossesDefeated: typeof p.bossesDefeated === 'number' ? p.bossesDefeated : 0,
-        settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
-        stats: { ...emptyStats(), ...(p.stats || {}), missedExamples: Array.isArray(p.stats?.missedExamples) ? p.stats.missedExamples : [] },
-        reviewQueue: Array.isArray(p.reviewQueue) ? p.reviewQueue : [],
-        recentMathKeys: Array.isArray(p.recentMathKeys) ? p.recentMathKeys : [],
-        usedSvPrompts: Array.isArray(p.usedSvPrompts) ? p.usedSvPrompts : [],
-        activeRun:
+      .map(p => {
+        const bosses = typeof p.bossesDefeated === 'number' ? p.bossesDefeated : 0;
+        const unlockedZone: ZoneId = p.unlockedZone === 2 || bosses > 0 ? 2 : 1;
+        const validRun =
           p.activeRun &&
           p.activeRun.version === 1 &&
           Array.isArray(p.activeRun.map) &&
           p.activeRun.map.length === 4 &&
           Array.isArray(p.activeRun.hero?.deck) &&
           p.activeRun.hero.deck.length > 0
-            ? p.activeRun
-            : null
-      }));
+            ? { ...p.activeRun, zone: normalizeZone(p.activeRun.zone) }
+            : null;
+        return {
+          ...p,
+          bossesDefeated: bosses,
+          unlockedZone,
+          settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
+          stats: {
+            ...emptyStats(),
+            ...(p.stats || {}),
+            missedExamples: Array.isArray(p.stats?.missedExamples) ? p.stats.missedExamples : []
+          },
+          reviewQueue: Array.isArray(p.reviewQueue) ? p.reviewQueue : [],
+          recentMathKeys: Array.isArray(p.recentMathKeys) ? p.recentMathKeys : [],
+          usedSvPrompts: Array.isArray(p.usedSvPrompts) ? p.usedSvPrompts : [],
+          activeRun: validRun
+        };
+      });
   } catch {
     return [];
   }
@@ -115,6 +131,7 @@ export function createPlayerProfile(rawName: string, baseSettings?: AdultSetting
     createdAt: now,
     updatedAt: now,
     bossesDefeated: 0,
+    unlockedZone: 1,
     settings: { ...DEFAULT_SETTINGS, ...(baseSettings || {}) },
     stats: emptyStats(),
     reviewQueue: [],
@@ -148,7 +165,7 @@ export function getActiveProfile(): PlayerProfile | null {
 export function persistProfileState(
   profileId: string | null,
   state: GameState,
-  options: { saveActiveRun?: boolean; clearActiveRun?: boolean; incrementBoss?: boolean } = {}
+  options: { saveActiveRun?: boolean; clearActiveRun?: boolean; incrementBoss?: boolean; unlockZone2?: boolean } = {}
 ): void {
   if (!profileId) return;
   const profiles = loadProfiles();
@@ -163,6 +180,7 @@ export function persistProfileState(
     activeRun = {
       version: 1,
       savedAt: Date.now(),
+      zone: state.zone,
       hero: {
         ...state.hero,
         deck: state.hero.deck.map(c => ({ ...c })),
@@ -173,10 +191,14 @@ export function persistProfileState(
     };
   }
 
+  const nextUnlocked: ZoneId =
+    options.unlockZone2 || state.zone === 2 || existing.unlockedZone === 2 ? 2 : 1;
+
   profiles[idx] = {
     ...existing,
     updatedAt: Date.now(),
     bossesDefeated: existing.bossesDefeated + (options.incrementBoss ? 1 : 0),
+    unlockedZone: nextUnlocked,
     settings: { ...state.settings },
     stats: {
       ...state.stats,
@@ -202,6 +224,7 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
   state.usedSvPrompts = [...profile.usedSvPrompts];
 
   if (resumeRun && profile.activeRun) {
+    state.zone = normalizeZone(profile.activeRun.zone);
     state.hero = {
       ...profile.activeRun.hero,
       deck: profile.activeRun.hero.deck.map(c => ({ ...c })),
@@ -220,6 +243,7 @@ export function createInitialState(): GameState {
   const active = getActiveProfile();
   return {
     screen: 'setup',
+    zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active?.unlockedZone === 2 ? 2 : 1,
     showParentModal: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
     stats: active

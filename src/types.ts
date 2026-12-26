@@ -1,7 +1,8 @@
 export type Subject = 'matte' | 'svenska';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
-export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar';
+export type ZoneId = 1 | 2;
+export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar' | 'slime' | 'toxic_slime' | 'giant_slime';
 export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'boss';
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 
@@ -48,6 +49,7 @@ export interface ShopItem {
   id: string;
   kind: 'card' | 'heal' | 'passive_hp' | 'passive_dmg';
   price: number;
+  zones?: ZoneId[];
   name: string;
   desc: string;
   icon: string;
@@ -156,6 +158,7 @@ export interface SessionStats {
 
 export interface GameState {
   screen: ScreenName;
+  zone: ZoneId;
   showParentModal: boolean;
   settings: AdultSettings;
   stats: SessionStats;

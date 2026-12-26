@@ -1,8 +1,9 @@
-import type { Card, GameState, MapTile, TileType } from '../types';
+import type { Card, GameState, MapTile, TileType, ZoneId } from '../types';
 import { randInt, shuffle } from '../pedagogy/rng';
-import { ENEMY_TEMPLATES } from './data';
+import { getEnemyTemplates } from './data';
 
-export function createZone1Map(): MapTile[][] {
+export function createZoneMap(zone: ZoneId = 1): MapTile[][] {
+  const enemies = getEnemyTemplates(zone);
   const pool: TileType[] = [
     'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy',
     'trap', 'trap', 'trap',
@@ -27,12 +28,16 @@ export function createZone1Map(): MapTile[][] {
         type,
         cleared: type === 'camp',
         visited: type === 'camp',
-        enemyIdx: type === 'enemy' ? randInt(0, ENEMY_TEMPLATES.length - 1) : 0
+        enemyIdx: type === 'enemy' ? randInt(0, enemies.length - 1) : 0
       });
     }
     grid.push(row);
   }
   return grid;
+}
+
+export function createZone1Map(): MapTile[][] {
+  return createZoneMap(1);
 }
 
 export function isAdjacent(r1: number, c1: number, r2: number, c2: number): boolean {

@@ -754,6 +754,65 @@ button {
   color: var(--text);
 }
 
+/* Zone Selector & Hero Evolution */
+.hero-evo-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.hero-evo-strip .sprite-img {
+  max-width: 24vw;
+  height: auto !important;
+}
+
+.evo-arrow {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--crimson-bright);
+  flex-shrink: 0;
+}
+
+.pill-swamp {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.zone-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.zone-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.zone-card.active {
+  border-color: var(--crimson-bright);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.14), var(--bg));
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+}
+
+.zone-card.zone-swamp.active {
+  border-color: #22c55e;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.14), var(--bg));
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
 /* Shop */
 .shop-item {
   padding: 14px;
@@ -764,6 +823,11 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.shop-item-z2 {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.07), var(--bg));
 }
 
 /* Feedback & Modals */
