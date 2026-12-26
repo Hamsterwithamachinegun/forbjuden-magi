@@ -75,7 +75,7 @@ if (!imported || imported.name !== 'Alvin' || !imported.clearedZones.includes(1)
   throw new Error('Save code export/import round-trip failed!');
 }
 
-// Now also test active Zone 2 run round-trip
+// Now also test active Zone 2 + Zone 3 run & unlock round-trip
 runState.zone = 2;
 runState.hero.runes = 3;
 runState.hero.gold = 42;
@@ -93,31 +93,68 @@ if (restored.screen !== 'map' || restored.zone !== 2 || restored.hero.gold !== 4
   throw new Error('loadProfileIntoState failed to restore Zone 2 active run!');
 }
 
+// Simulate clearing Zone 2 -> unlocks Zone 3, and save an active Zone 3 run + export/import
+persistProfileState(imported.id, runState, {
+  clearActiveRun: true,
+  incrementBoss: true,
+  unlockZone: 3,
+  markZoneCleared: 2,
+  saveCampaignHero: true
+});
+runState.zone = 3;
+runState.hero.stage = 3;
+runState.hero.runes = 4;
+runState.hero.gold = 77;
+runState.map = createZoneMap(3);
+persistProfileState(imported.id, runState, { saveActiveRun: true, unlockZone: 3 });
+
+const z3Code = exportProfileCode(loadProfiles().find(p => p.id === imported.id)!);
+store.clear();
+const z3Imported = importProfileCode(z3Code);
+if (!z3Imported || z3Imported.unlockedZone !== 3 || !z3Imported.clearedZones.includes(2) || z3Imported.activeRun?.zone !== 3) {
+  throw new Error('Zone 3 save code export/import round-trip failed!');
+}
+
 const pExtra = createPlayerProfile('Leo');
 deletePlayerProfile(pExtra.id);
-if (loadProfiles().length !== 1 || getActiveProfile()?.id !== imported.id) {
+if (loadProfiles().length !== 1 || getActiveProfile()?.id !== z3Imported.id) {
   throw new Error('deletePlayerProfile did not switch active profile cleanly!');
 }
 
-// 2. Test Zone 1 & Zone 2 data integrity + choice tiles & scenarios
+// 2. Test Zone 1, Zone 2 & Zone 3 data integrity + choice tiles & scenarios
 const z1Map = createZone1Map();
 const z2Map = createZoneMap(2);
-if (z1Map.length !== 4 || z2Map.length !== 4) throw new Error('Expected 4x4 maps for both zones');
+const z3Map = createZoneMap(3);
+if (z1Map.length !== 4 || z2Map.length !== 4 || z3Map.length !== 4) {
+  throw new Error('Expected 4x4 maps for all 3 zones');
+}
 if (z1Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 1 map');
 if (z2Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 2 map');
-if (getChoiceScenarios(1).length !== 3 || getChoiceScenarios(2).length !== 3) {
+if (z3Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 3 map');
+if (getChoiceScenarios(1).length !== 3 || getChoiceScenarios(2).length !== 3 || getChoiceScenarios(3).length !== 3) {
   throw new Error('Expected 3 choice scenarios per zone');
 }
 if (getEnemyTemplates(2).length !== 3 || getBossTemplate(2).kind !== 'giant_slime') {
   throw new Error('Zone 2 enemy/boss templates mismatch');
 }
+const z3Enemies = getEnemyTemplates(3);
+const z3Boss = getBossTemplate(3);
+if (z3Enemies.length !== 3 || z3Boss.kind !== 'shadow_team') {
+  throw new Error('Zone 3 enemy/boss templates mismatch');
+}
+if (!z3Enemies.some(e => e.kind === 'priest' && e.moves.some(m => (m.healsSelf ?? 0) > 0))) {
+  throw new Error('Expected Zone 3 Ljuspräst with self-heal move');
+}
 if (getShopCatalogForZone(2).length <= getShopCatalogForZone(1).length) {
   throw new Error('Zone 2 shop should include Zone 2 exclusive cards');
 }
+if (getShopCatalogForZone(3).length <= getShopCatalogForZone(2).length) {
+  throw new Error('Zone 3 shop should include Zone 3 exclusive cards');
+}
 
-// Verify every single Swedish item (all 104) has 4 unique choices including answer & valid richText
+// Verify every single Swedish item (all 122) has 4 unique choices including answer & valid richText
 const allSwedish = [...SV_READING, ...SV_SPELLING, ...SV_OPPOSITES];
-if (allSwedish.length !== 104) throw new Error(`Expected 104 Swedish items, got ${allSwedish.length}`);
+if (allSwedish.length !== 122) throw new Error(`Expected 122 Swedish items, got ${allSwedish.length}`);
 for (const it of allSwedish) {
   if (it.choices.length !== 4 || new Set(it.choices).size !== 4 || !it.choices.includes(it.answer)) {
     throw new Error(`Invalid Swedish item: ${it.prompt}`);
@@ -128,9 +165,9 @@ for (const it of allSwedish) {
   if (op !== cl) throw new Error(`Unbalanced richText in Swedish item: ${it.prompt}`);
 }
 
-// 3. Test pedagogy engine across all 14 topics (240 questions across Zone 1 & Zone 2)
+// 3. Test pedagogy engine across all 14 topics (240 questions across Zone 1, 2 & 3)
 const st = createInitialState();
-st.zone = 2;
+st.zone = 3;
 st.settings = {
   mathAdd20: true,
   mathAdd100: true,
@@ -152,6 +189,7 @@ let storyCount = 0;
 let clockCount = 0;
 
 for (let i = 0; i < 200; i++) {
+  st.zone = ((i % 3) + 1) as 1 | 2 | 3;
   const q = nextQuestion(st, i % 2 === 0 ? 'matte' : 'svenska', (['easy', 'normal', 'hard'] as const)[i % 3], true);
   if (q.choices.length !== 4) throw new Error(`Expected 4 choices, got ${q.choices.length}: ${q.prompt}`);
   if (new Set(q.choices).size !== 4) throw new Error(`Duplicate choices in: ${q.prompt}`);
@@ -165,8 +203,8 @@ for (let i = 0; i < 200; i++) {
   if (q.visualHtml?.includes('<svg')) clockCount++;
 }
 
-const sampleGameHtml = formatGameText('Rätt! Röd Runstorm gav 8 skada och +2 Sköld. (3 i rad-COMBO!)');
-if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-gold')) {
+const sampleGameHtml = formatGameText('Rätt! Skugg-apokalyps gav 12 skada och +4 Sköld mot Shadow Control Team. (3 i rad-COMBO!)');
+if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-boss') || !sampleGameHtml.includes('hl-gold')) {
   throw new Error(`Expected semantic highlights in game text: ${sampleGameHtml}`);
 }
 
@@ -175,6 +213,6 @@ for (let i = 0; i < 40; i++) {
   if (q.prompt.length > 35) throw new Error(`Charge-up question too long: ${q.prompt}`);
 }
 
-console.log('Zone 1+2 + Profiles + Pedagogy test PASSED (240 questions + Zone 2 save/load verified)!');
+console.log('Zone 1+2+3 + Profiles + Pedagogy test PASSED (240 questions + Zone 3 save/load verified)!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

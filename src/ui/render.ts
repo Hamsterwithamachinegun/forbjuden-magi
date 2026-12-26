@@ -9,7 +9,8 @@ import {
   getEnvById,
   getShopCatalogForZone,
   getZoneMeta,
-  READY_OPTIONAL_ART
+  READY_OPTIONAL_ART,
+  ZONE3_ART_READY
 } from '../game/data';
 import { canStepTo, isTileRevealed } from '../game/map';
 import type { PlayerProfile } from '../game/state';
@@ -27,19 +28,29 @@ function spriteImg(key: ArtKey, size = 112, alt = '', extraClass = ''): string {
 }
 
 function heroTitle(stage: number): string {
+  if (stage >= 3) return 'Runherre';
   if (stage >= 2) return 'Skuggmästare';
   if (stage >= 1) return 'Runlärling';
   return 'Vanlig människa';
 }
 
 function heroImg(stage: number, size = 112, extraClass = ''): string {
-  const key: ArtKey = stage >= 2 ? 'hero2' : stage >= 1 ? 'hero1' : 'hero0';
-  return spriteImg(key, size, heroTitle(stage), extraClass);
+  const key: ArtKey = stage >= 3 ? 'hero3' : stage >= 2 ? 'hero2' : stage >= 1 ? 'hero1' : 'hero0';
+  const aura = !ZONE3_ART_READY && stage >= 3 ? 'sprite-z3-hero3' : '';
+  return spriteImg(key, size, heroTitle(stage), `${extraClass} ${aura}`.trim());
 }
+
+const ZONE3_SPRITE_AURA: Record<string, string> = {
+  soldier: 'sprite-z3-soldier',
+  priest: 'sprite-z3-priest',
+  royal_guard: 'sprite-z3-royal',
+  shadow_team: 'sprite-z3-boss'
+};
 
 function enemyImg(kind: string, size = 112, extraClass = ''): string {
   const key = (kind in ART_FILES ? kind : 'boar') as ArtKey;
-  return spriteImg(key, size, kind, extraClass);
+  const aura = !ZONE3_ART_READY && ZONE3_SPRITE_AURA[kind] ? ZONE3_SPRITE_AURA[kind] : '';
+  return spriteImg(key, size, kind, `${extraClass} ${aura}`.trim());
 }
 
 function svgRuneStone(filled: boolean, size = 24): string {
@@ -80,6 +91,7 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const runeSlots = Array.from({ length: 5 }, (_, i) => svgRuneStone(i < h.runes, 24)).join('');
   const stageLabel = heroTitle(h.stage);
   const name = playerDisplayName(ctx);
+  const zonePillClass = state.zone === 3 ? 'pill-outpost' : state.zone === 2 ? 'pill-swamp' : '';
 
   const backBtn =
     state.screen === 'map'
@@ -95,7 +107,7 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${name}</strong>
             <span class="pill">${stageLabel}</span>
-            <span class="pill ${state.zone === 2 ? 'pill-swamp' : ''}">${zMeta.shortLabel}: ${zMeta.name}</span>
+            <span class="pill ${zonePillClass}">${zMeta.shortLabel}: ${zMeta.name}</span>
           </div>
           <div class="stat-row">
             <span title="Hälsa" class="hl-heal">❤️ ${h.hp}/${h.maxHp}</span>
@@ -142,12 +154,21 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     const isCleared = clearedZones.includes(z);
     const badge = isCleared
       ? '<span class="pill pill-swamp">✅ Avklarad!</span>'
-      : z === 2
-        ? (active?.unlockedZone === 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">NY! Prova direkt</span>')
-        : '<span class="pill">Startzon</span>';
+      : z === 3
+        ? (active?.unlockedZone === 3 ? '<span class="pill pill-outpost">Upplåst!</span>' : '<span class="pill pill-outpost">NY! Prova direkt</span>')
+        : z === 2
+          ? (active && active.unlockedZone >= 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">Öppen!</span>')
+          : '<span class="pill">Startzon</span>';
+    const zoneClass = z === 3 ? 'zone-outpost' : z === 2 ? 'zone-swamp' : '';
+    const upgradeLabel =
+      z === 3
+        ? 'Uppgradering: Runherre (Stadie 3)'
+        : z === 2
+          ? 'Uppgradering: Skuggmästare (Stadie 2)'
+          : 'Uppgradering: Runlärling (Stadie 1)';
     return `
-      <button data-select-zone="${z}" class="zone-card ${isSel ? 'active' : ''} ${z === 2 ? 'zone-swamp' : ''}">
-        ${spriteImg(meta.bossArt, 68, meta.bossName)}
+      <button data-select-zone="${z}" class="zone-card ${isSel ? 'active' : ''} ${zoneClass}">
+        ${enemyImg(meta.bossArt, 64)}
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong class="card-title">${meta.fullName}</strong>
@@ -155,7 +176,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
           </div>
           <div class="xs muted" style="margin-top:3px;">${meta.subtitle}</div>
           <div class="xs" style="margin-top:5px;font-weight:800;color:${isSel ? '#fde68a' : 'var(--muted)'};">
-            ${z === 1 ? 'Uppgradering: Runlärling (Stadie 1)' : 'Uppgradering: Skuggmästare (Stadie 2)'}
+            ${upgradeLabel}
           </div>
         </div>
       </button>
@@ -168,7 +189,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         ${ctx.profiles.map(p => {
           const isAct = p.id === active?.id;
           const run = p.activeRun;
-          const stage = run?.hero.stage ?? p.savedHero?.stage ?? (p.unlockedZone === 2 ? 1 : 0);
+          const stage = run?.hero.stage ?? p.savedHero?.stage ?? (p.unlockedZone === 3 ? 2 : p.unlockedZone === 2 ? 1 : 0);
           const runZone = run?.zone ?? 1;
           const clearedText = p.clearedZones.length
             ? p.clearedZones.map(z => `Zon ${z} ✅`).join(' • ')
@@ -195,6 +216,14 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     : '<p class="xs muted" style="margin:0;">Inga sparade konton på den här enheten än. Skriv ditt namn nedan så sparas dina <span class="hl-dmg">röda runstenar</span>, kort och avklarade zoner automatiskt!</p>';
 
   const savedRunZoneMeta = savedRun ? getZoneMeta(savedRun.zone ?? 1) : null;
+  const campaignTargetZone: 2 | 3 = clearedZones.includes(2) ? 3 : 2;
+  const campaignBtnLabel =
+    campaignTargetZone === 3
+      ? clearedZones.includes(3)
+        ? `Spela Zon 3 igen med ${activeName}s hjälte →`
+        : `Fortsätt till Zon 3: Utposten med ${activeName}s hjälte →`
+      : `Fortsätt till Zon 2: Träsket med ${activeName}s hjälte →`;
+
   const resumeBanner = savedRun && active && savedRunZoneMeta
     ? `
       <section class="panel anim-pop" style="border-color:var(--crimson-bright);background:linear-gradient(180deg, rgba(185,28,28,0.18), var(--bg-elev));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
@@ -235,8 +264,8 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
               ` : ''}
             </div>
           </div>
-          <button data-action="advance-zone2" ${!canStart ? 'disabled' : ''} class="btn-primary">
-            ${clearedZones.includes(2) ? `Spela Zon 2 igen med ${activeName}s hjälte →` : `Fortsätt till Zon 2 med ${activeName}s hjälte →`}
+          <button data-action="${campaignTargetZone === 3 ? 'advance-zone3' : 'advance-zone2'}" ${!canStart ? 'disabled' : ''} class="btn-primary">
+            ${campaignBtnLabel}
           </button>
         </section>
       `
@@ -246,17 +275,19 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     <div class="section-stack anim-pop">
       <section class="panel panel-hero">
         <div class="hero-evo-strip">
-          ${heroImg(0, 80)}
+          ${heroImg(0, 68)}
           <span class="evo-arrow">→</span>
-          ${heroImg(1, 88)}
+          ${heroImg(1, 74)}
           <span class="evo-arrow">→</span>
-          ${heroImg(2, 96)}
+          ${heroImg(2, 80)}
+          <span class="evo-arrow">→</span>
+          ${heroImg(3, 86)}
         </div>
         <div>
-          <div class="eyebrow">Zon 1: Utmarken & Zon 2: Träsket • Matte & Svenska</div>
+          <div class="eyebrow">Zon 1: Utmarken • Zon 2: Träsket • Zon 3: Utposten</div>
           <h1 class="title-xl">Förbjuden Magi</h1>
           <p class="small muted" style="margin:6px 0 0;">
-            <em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas till <strong class="hl-gold">Runlärling</strong> och <strong class="hl-gold">Skuggmästare</strong>, och utmana <strong class="hl-boss">Giant Boar</strong> och <strong class="hl-boss">Giant Slime Blob</strong>!
+            <em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas från vanlig människa till <strong class="hl-gold">Runherre</strong>, och utmana <strong class="hl-boss">Giant Boar</strong>, <strong class="hl-boss">Giant Slime Blob</strong> och <strong class="hl-boss">Shadow Control Team</strong>!
           </p>
         </div>
       </section>
@@ -281,11 +312,12 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       <section class="panel section-stack">
         <div>
           <h2 class="title-md">🗺️ Välj zon för nytt äventyr</h2>
-          <p class="xs muted" style="margin:4px 0 0;">Börja i <strong>Utmarken</strong> eller hoppa rakt in i nya <strong class="hl-heal">Giftträsket</strong> som Runlärling!</p>
+          <p class="xs muted" style="margin:4px 0 0;">Börja i <strong>Utmarken</strong>, kliv in i <strong class="hl-heal">Träsket</strong> eller utmana helt nya <strong class="hl-gold">Zon 3: Utposten</strong> som Skuggmästare!</p>
         </div>
-        <div class="grid-2">
+        <div class="grid-3">
           ${zoneChoiceCard(1)}
           ${zoneChoiceCard(2)}
+          ${zoneChoiceCard(3)}
         </div>
       </section>
 
@@ -310,9 +342,9 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Svenska (104 varierade uppgifter)</div>
+          <div class="eyebrow">Svenska (122 varierade uppgifter)</div>
           <div class="grid-3">
-            ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Skog & träsk-äventyrstexter')}
+            ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Skog, träsk & utpost-äventyrstexter')}
             ${toggleBtn('svSpelling', 'Stavning & runord', 'Åk 2-3 • Dubbelteckning, sj/tj/ng & luckor')}
             ${toggleBtn('svOpposites', 'Motsatser & sammansatta ord', 'Åk 1-3 • Ordförråd & ordbygge')}
           </div>
@@ -353,11 +385,11 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
   const tileMeta: Record<string, { icon: string; label: string; sub: string }> = {
     camp: { icon: '⛺', label: 'Läger', sub: 'Vila / full HP' },
     enemy: { icon: '⚔️', label: 'Fiende', sub: 'Strid -> 1 Runa' },
-    trap: { icon: '⚠️', label: state.zone === 2 ? 'Träskfälla' : 'Fälla', sub: 'Desarmera' },
+    trap: { icon: '⚠️', label: state.zone === 3 ? 'Vaktfälla' : state.zone === 2 ? 'Träskfälla' : 'Fälla', sub: 'Desarmera' },
     chest: { icon: '📦', label: 'Runkista', sub: 'Skatt & HP' },
     choice: { icon: '🔮', label: 'Mystiskt val', sub: 'Välj belöning' },
     shop: { icon: '🛒', label: 'Smugglare', sub: 'Köp kort' },
-    boss: { icon: state.zone === 2 ? '🟢' : '🐗', label: zMeta.bossName, sub: bossUnlocked ? 'UTMANA BOSS!' : `Kräver ${h.runes}/5 runor` }
+    boss: { icon: state.zone === 3 ? '🛡️' : state.zone === 2 ? '🟢' : '🐗', label: zMeta.bossName, sub: bossUnlocked ? 'UTMANA BOSS!' : `Kräver ${h.runes}/5 runor` }
   };
 
   const tilesHtml = state.map.flat().map(tile => {
@@ -391,12 +423,12 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
       tileArtHtml = spriteImg('shop', 56, 'Smugglare', 'tile-sprite');
     } else if (tile.type === 'enemy') {
       const tpl = enemies[tile.enemyIdx % enemies.length];
-      tileArtHtml = spriteImg(tpl.kind, 58, tpl.name, 'tile-sprite');
+      tileArtHtml = enemyImg(tpl.kind, 58, 'tile-sprite');
       tileLabel = tpl.name;
     } else if (tile.type === 'boss') {
       tileArtHtml = `
         <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
-          ${spriteImg(zMeta.bossArt, 62, zMeta.bossName, bossUnlocked ? 'tile-sprite' : 'tile-sprite sprite-locked')}
+          ${enemyImg(zMeta.bossArt, 62, bossUnlocked ? 'tile-sprite' : 'tile-sprite sprite-locked')}
           ${!bossUnlocked ? '<span style="position:absolute;font-size:20px;">🔒</span>' : ''}
         </div>
       `;
@@ -421,13 +453,17 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
   }).join('');
 
   const nextEvoText =
-    state.zone === 2
-      ? h.stage >= 2
-        ? 'Skuggmästare! +5 Max-HP & Blodmåne-blixt.'
-        : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Skuggmästare!`
-      : h.stage >= 1
-        ? 'Uppgraderad! +4 Max-HP & Röd Runstorm.'
-        : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Runlärling!`;
+    state.zone === 3
+      ? h.stage >= 3
+        ? 'Runherre! +6 Max-HP & Skugg-apokalyps.'
+        : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Runherre!`
+      : state.zone === 2
+        ? h.stage >= 2
+          ? 'Skuggmästare! +5 Max-HP & Blodmåne-blixt.'
+          : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Skuggmästare!`
+        : h.stage >= 1
+          ? 'Uppgraderad! +4 Max-HP & Röd Runstorm.'
+          : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Runlärling!`;
 
   return `
     ${renderTopBar(state, ctx)}
@@ -827,9 +863,20 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
   const isTrap = ev.kind === 'trap';
   const q = ev.question!;
   const promptClass = q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short';
-  const trapGold = state.zone === 2 ? 15 : 12;
-  const chestGold = state.zone === 2 ? 26 : 22;
-  const trapDmg = state.zone === 2 ? 4 : 3;
+  const trapGold = state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
+  const chestGold = state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+  const trapDmg = state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3;
+  const eventTitle = isTrap
+    ? state.zone === 3
+      ? 'En vaktfälla i Utposten!'
+      : state.zone === 2
+        ? 'En dold fälla i träsket!'
+        : 'En dold fälla i skogen!'
+    : state.zone === 3
+      ? 'En skattkista i fästningen!'
+      : state.zone === 2
+        ? 'En sjunken runkista!'
+        : 'En låst runkista!';
 
   return `
     ${renderTopBar(state, ctx)}
@@ -840,7 +887,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
           <div style="display:flex;align-items:center;gap:12px;">
             ${spriteImg(isTrap ? 'trap' : 'chest', 78, isTrap ? 'Fälla' : 'Runkista')}
             <div>
-              <h2 class="title-md">${isTrap ? (state.zone === 2 ? 'En dold fälla i träsket!' : 'En dold fälla i skogen!') : (state.zone === 2 ? 'En sjunken runkista!' : 'En låst runkista!')}</h2>
+              <h2 class="title-md">${eventTitle}</h2>
               <p class="small muted" style="margin:4px 0 0;">
                 ${isTrap
                   ? `Svara rätt för att desarmera fällan och hitta <strong class="hl-gold">+${trapGold} guld</strong>.`
@@ -887,6 +934,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
 function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
   const h = state.hero;
   const catalog = getShopCatalogForZone(state.zone);
+  const shopSuffix = state.zone === 3 ? ' (Utpostlagret)' : state.zone === 2 ? ' (Träsklagret)' : '';
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop">
@@ -894,7 +942,7 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
         <div style="display:flex;align-items:center;gap:12px;">
           ${READY_OPTIONAL_ART.shopIcon ? spriteImg('shop', 78, 'Smugglarshopen') : '<span style="font-size:32px;">🛒</span>'}
           <div>
-            <h2 class="title-md">Smugglarshopen${state.zone === 2 ? ' (Träsklagret)' : ''}</h2>
+            <h2 class="title-md">Smugglarshopen${shopSuffix}</h2>
             <p class="small muted" style="margin:4px 0 0;"><em>"Psst! Förbjudna kort och <span class="hl-potion">lila brygder</span> som Ljusguden inte vill att du ska ha..."</em></p>
           </div>
         </div>
@@ -907,8 +955,14 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
           const cantAfford = h.gold < item.price;
           const fullHp = item.kind === 'heal' && h.hp >= h.maxHp;
           const disabled = owned || cantAfford || fullHp;
+          const zClass =
+            item.zones?.includes(3) && !item.zones?.includes(2)
+              ? 'shop-item-z3'
+              : item.zones?.includes(2)
+                ? 'shop-item-z2'
+                : '';
           return `
-            <div class="shop-item ${item.zones?.includes(2) ? 'shop-item-z2' : ''}">
+            <div class="shop-item ${zClass}">
               <div style="display:flex;align-items:flex-start;gap:11px;">
                 <span style="font-size:28px;">${item.icon}</span>
                 <div>
@@ -928,10 +982,29 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
 }
 
 function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string {
-  const isStage2 = state.hero.stage >= 2;
-  const fromStage = isStage2 ? 1 : 0;
-  const toStage = isStage2 ? 2 : 1;
+  const isStage3 = state.hero.stage >= 3;
+  const isStage2 = !isStage3 && state.hero.stage >= 2;
+  const fromStage = isStage3 ? 2 : isStage2 ? 1 : 0;
+  const toStage = isStage3 ? 3 : isStage2 ? 2 : 1;
   const zMeta = getZoneMeta(state.zone);
+
+  const rewardHtml = isStage3
+    ? `
+      <div class="deck-row" style="justify-content:center;font-weight:800;">👑 Runherre-krona & röd runklinga</div>
+      <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">❤️ +6 Max-HP & full hälsa</span></div>
+      <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">☄️ Nytt kort: Skugg-apokalyps</span></div>
+    `
+    : isStage2
+      ? `
+        <div class="deck-row" style="justify-content:center;font-weight:800;">💀 Runrustning & röd kristallstav</div>
+        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">❤️ +5 Max-HP & full hälsa</span></div>
+        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">🩸 Nytt kort: Blodmåne-blixt</span></div>
+      `
+      : `
+        <div class="deck-row" style="justify-content:center;font-weight:800;">🧥 Mörk mantel & <span class="hl-potion">lila brygder</span></div>
+        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">❤️ +4 Max-HP & full hälsa</span></div>
+        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">🌪️ Nytt kort: Röd Runstorm</span></div>
+      `;
 
   return `
     ${renderTopBar(state, ctx)}
@@ -946,15 +1019,7 @@ function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string 
       </div>
 
       <div class="grid-3">
-        ${isStage2 ? `
-          <div class="deck-row" style="justify-content:center;font-weight:800;">💀 Runrustning & röd kristallstav</div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">❤️ +5 Max-HP & full hälsa</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">🩸 Nytt kort: Blodmåne-blixt</span></div>
-        ` : `
-          <div class="deck-row" style="justify-content:center;font-weight:800;">🧥 Mörk mantel & <span class="hl-potion">lila brygder</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">❤️ +4 Max-HP & full hälsa</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">🌪️ Nytt kort: Röd Runstorm</span></div>
-        `}
+        ${rewardHtml}
       </div>
 
       <p class="small muted" style="margin:0;">
@@ -989,33 +1054,60 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const st = state.stats;
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : null;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : null;
+  const isZone3 = state.zone === 3;
   const isZone2 = state.zone === 2;
+
+  const bossLabel = isZone3 ? 'SHADOW CONTROL TEAM' : isZone2 ? 'GIANT SLIME BLOB' : 'GIANT BOAR';
+  const stageShown = isZone3
+    ? Math.max(3, state.hero.stage)
+    : isZone2
+      ? Math.max(2, state.hero.stage)
+      : Math.max(1, state.hero.stage);
+  const victoryStory = isZone3
+    ? '<em>Utpostens järnport har fallit!</em> Som mäktig <strong class="hl-gold">Runherre</strong> står nu bara <strong class="hl-boss">Ljusets Tempel</strong> och själva <strong class="hl-boss">Ljusguden</strong> i din väg.'
+    : isZone2
+      ? '<em>Giftträsket och Slemgrottan är rensade!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-gold">Zon 3: Utposten</strong>!'
+      : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!';
+
+  const actionButtons = isZone3
+    ? `
+      <button data-action="start-zone3" class="btn-primary">Spela Zon 3 igen (ny karta!)</button>
+      <button data-action="start-zone2" class="btn-secondary">Spela Zon 2 igen</button>
+      <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
+    `
+    : isZone2
+      ? `
+        <button data-action="advance-zone3" class="btn-primary">Fortsätt till Zon 3: Utposten →</button>
+        <button data-action="start-zone2" class="btn-secondary">Spela Zon 2 igen</button>
+        <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
+      `
+      : `
+        <button data-action="advance-zone2" class="btn-primary">Fortsätt till Zon 2: Träsket →</button>
+        <button data-action="start-zone1" class="btn-secondary">Spela Zon 1 igen</button>
+        <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
+      `;
 
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop" style="max-width:700px;margin:0 auto;text-align:center;border-color:var(--success);">
-      <div class="eyebrow" style="color:var(--success);">🏆 ${isZone2 ? 'ZON 2 AVKLARAD!' : 'ZON 1 AVKLARAD!'}</div>
+      <div class="eyebrow" style="color:var(--success);">🏆 ZON ${state.zone} AVKLARAD!</div>
       <h2 class="title-xl" style="font-size:27px;">
-        ${playerDisplayName(ctx)} BESEGRADE ${isZone2 ? 'GIANT SLIME BLOB' : 'GIANT BOAR'}!
+        ${playerDisplayName(ctx)} BESEGRADE ${bossLabel}!
       </h2>
-      <div style="display:flex;justify-content:center;">${heroImg(isZone2 ? Math.max(2, state.hero.stage) : Math.max(1, state.hero.stage), 148)}</div>
-      <p class="small muted" style="margin:0;">
-        ${isZone2
-          ? '<em>Giftträsket och Slemgrottan är rensade!</em> Som <strong class="hl-gold">Skuggmästare</strong> närmar du dig nu Ljusgudens utpost.'
-          : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!'}
-      </p>
+      <div style="display:flex;justify-content:center;">${heroImg(stageShown, 148)}</div>
+      <p class="small muted" style="margin:0;">${victoryStory}</p>
 
       <div class="grid-3" style="text-align:left;">
-        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone2 ? 'var(--success)' : 'var(--crimson-bright)'};">
-          <strong>${isZone2 ? '✅ Zon 2: Träsket' : '🔥 Zon 2: Träsket (Upplåst!)'}</strong>
+        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone2 || isZone3 ? 'var(--success)' : 'var(--crimson-bright)'};">
+          <strong>${isZone2 || isZone3 ? '✅ Zon 2: Träsket' : '🔥 Zon 2: Träsket (Upplåst!)'}</strong>
           <span class="muted">Slime Blobs & Giant Slime Blob</span>
         </div>
-        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;">
-          <strong>Zon 3: Utposten (Kommer)</strong>
+        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone3 ? 'var(--success)' : isZone2 ? 'var(--gold)' : 'var(--border)'};">
+          <strong>${isZone3 ? '✅ Zon 3: Utposten' : isZone2 ? '🔥 Zon 3: Utposten (Upplåst!)' : 'Zon 3: Utposten'}</strong>
           <span class="muted">Soldater, Präster & Shadow Control Team</span>
         </div>
-        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;">
-          <strong>Zon 4: Templet (Kommer)</strong>
+        <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone3 ? 'var(--gold)' : 'var(--border)'};">
+          <strong>Zon 4: Ljusets Tempel (Kommer)</strong>
           <span class="muted">Slutboss: Ljusguden</span>
         </div>
       </div>
@@ -1026,13 +1118,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
       </div>
 
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-        ${isZone2
-          ? `<button data-action="start-zone2" class="btn-primary">Spela Zon 2 igen (ny karta!)</button>
-             <button data-action="start-zone1" class="btn-secondary">Spela Zon 1 igen</button>
-             <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>`
-          : `<button data-action="advance-zone2" class="btn-primary">Fortsätt till Zon 2: Träsket →</button>
-             <button data-action="start-zone1" class="btn-secondary">Spela Zon 1 igen</button>
-             <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>`}
+        ${actionButtons}
       </div>
     </section>
   `;

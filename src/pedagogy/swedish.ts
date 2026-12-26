@@ -46,7 +46,16 @@ export const SV_READING: SwedishItem[] = [
   { prompt: 'Smugglaren i träsket har gömt sin båt under hängande mossa så vakterna inte ska hitta den. Varför täckte han båten?', choices: ['För att gömma den', 'För att måla den röd', 'För att sova i den', 'För att göra den tung'], answer: 'För att gömma den', topic: 'Läsa & förstå', zone: 2 },
   { prompt: 'I Slemgrottan droppar kallt vatten från taket och facklorna fladdrar. Vilket ord passar bäst i meningen? "Grottan är mörk och ___."', choices: ['fuktig', 'randig', 'söt', 'fyrkantig'], answer: 'fuktig', topic: 'Läsa & förstå', zone: 2 },
   { prompt: 'En Träskvakt tappar sin gyllene sköld i gyttjan och får inte upp den igen. Vad har hänt med skölden?', choices: ['Den fastnade i leran', 'Den flög iväg', 'Den blev till guldmynt', 'Den försvann i himlen'], answer: 'Den fastnade i leran', topic: 'Läsa & förstå', zone: 2 },
-  { prompt: 'Vilket ord betyder nästan samma sak som "giftig"?', choices: ['Farlig att äta', 'Jättegod', 'Mjuk och varm', 'Helt osynlig'], answer: 'Farlig att äta', topic: 'Läsa & förstå', zone: 2 }
+  { prompt: 'Vilket ord betyder nästan samma sak som "giftig"?', choices: ['Farlig att äta', 'Jättegod', 'Mjuk och varm', 'Helt osynlig'], answer: 'Farlig att äta', topic: 'Läsa & förstå', zone: 2 },
+  // Zon 3: Utposten & Shadow Control Team
+  { prompt: 'Ljussoldaterna marscherar i raka rader framför Utpostens järnport. En soldat har tappat sitt spjut. Vad saknar han?', choices: ['Sitt spjut', 'Sin häst', 'Sin bok', 'Sin karta'], answer: 'Sitt spjut', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Ljusprästen lyfter sin gyllene stav och börjar hela sina sår i striden. Vad händer om du låter honom fortsätta?', choices: ['Han får tillbaka liv', 'Han somnar direkt', 'Han tappar sin stav', 'Han ger dig guld'], answer: 'Han får tillbaka liv', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Royal Guard bär en tjock gyllene sköld som stoppar vanliga slag. Men en röd blixt går rakt igenom sköldar. Vilket kort är smartast?', choices: ['Ett blixtkort', 'En träpinne', 'En snöboll', 'En kudde'], answer: 'Ett blixtkort', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Shadow Control Team är jättebuff och bär mörk rustning för att fånga magiker. Vad är deras uppdrag?', choices: ['Att stoppa magiker', 'Att baka bröd', 'Att mata vildsvin', 'Att sälja brygder'], answer: 'Att stoppa magiker', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'På Utpostens mur finns en lapp: "Släck aldrig facklorna, annars kan Runherren smyga in i mörkret!" Vad är vakterna rädda för?', choices: ['Att Runherren smyger in', 'Att det börjar regna', 'Att muren blir grön', 'Att solen försvinner'], answer: 'Att Runherren smyger in', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Framför fästningen står tre torn. Det vänstra har en gul flagga, det mittersta har en röd flagga och det högra saknar flagga. Vilket torn har en röd flagga?', choices: ['Det mittersta', 'Det vänstra', 'Det högra', 'Alla tre'], answer: 'Det mittersta', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Inne i vapenförrådet hittar du två kistor. På den stora står det "FÄLLA!" och på den lilla står det "GULD". Vilken kista ska du INTE öppna?', choices: ['Den stora', 'Den lilla', 'Ingen kista', 'Låset'], answer: 'Den stora', topic: 'Läsa & förstå', zone: 3 },
+  { prompt: 'Vilket ord passar bäst i meningen? "Runherrens röda blixt slog ___ genom muren."', choices: ['hårt', 'sött', 'mjukt', 'randigt'], answer: 'hårt', topic: 'Läsa & förstå', zone: 3 }
 ];
 
 export const SV_SPELLING: SwedishItem[] = [
@@ -84,7 +93,14 @@ export const SV_SPELLING: SwedishItem[] = [
   { prompt: 'Hur stavas stenen på toppen av Skuggmästarens stav?', choices: ['kristall', 'kristal', 'krystall', 'cristall'], answer: 'kristall', topic: 'Stavning', zone: 2 },
   { prompt: 'Vilka bokstäver saknas i runordet?   D I _ _ A', choices: ['MM', 'M', 'NN', 'MN'], answer: 'MM', topic: 'Runstavning', zone: 2 },
   { prompt: 'Vilka bokstäver saknas i runordet?   G R O _ _ A', choices: ['TT', 'T', 'DD', 'PP'], answer: 'TT', topic: 'Runstavning', zone: 2 },
-  { prompt: 'Vilka bokstäver saknas i runordet?   S L E _ _ I G', choices: ['MM', 'M', 'NN', 'BB'], answer: 'MM', topic: 'Runstavning', zone: 2 }
+  { prompt: 'Vilka bokstäver saknas i runordet?   S L E _ _ I G', choices: ['MM', 'M', 'NN', 'BB'], answer: 'MM', topic: 'Runstavning', zone: 2 },
+  // Zon 3: Utposten stavning & runord
+  { prompt: 'Hur stavas Ljusgudens starka mur och borg i Zon 3?', choices: ['fästning', 'festning', 'fästnign', 'fästninng'], answer: 'fästning', topic: 'Stavning', zone: 3 },
+  { prompt: 'Välj rätt stavning på järnet som skyddar Royal Guard:', choices: ['rustning', 'rusning', 'rustnign', 'rusttning'], answer: 'rustning', topic: 'Stavning', zone: 3 },
+  { prompt: 'Hur stavas en krigare i Ljusgudens armé?', choices: ['soldat', 'såldat', 'solldat', 'soldatt'], answer: 'soldat', topic: 'Stavning', zone: 3 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   F Ä _ _ N I N G', choices: ['ST', 'SD', 'ZT', 'SP'], answer: 'ST', topic: 'Runstavning', zone: 3 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   S O _ _ A T', choices: ['LD', 'LL', 'LT', 'DL'], answer: 'LD', topic: 'Runstavning', zone: 3 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   R U _ _ N I N G', choices: ['ST', 'SK', 'SD', 'SS'], answer: 'ST', topic: 'Runstavning', zone: 3 }
 ];
 
 export const SV_OPPOSITES: SwedishItem[] = [
@@ -122,7 +138,12 @@ export const SV_OPPOSITES: SwedishItem[] = [
   { prompt: 'Bygg ett sammansatt ord!  GIFT + ___  (en farlig våtmark)', choices: ['träsk', 'kudde', 'glass', 'penna'], answer: 'träsk', topic: 'Sammansatta ord', zone: 2 },
   { prompt: 'Bygg ett sammansatt ord!  SLEM + ___  (där jätteslemmet bor)', choices: ['grotta', 'cykel', 'mössa', 'bok'], answer: 'grotta', topic: 'Sammansatta ord', zone: 2 },
   { prompt: 'Bygg ett sammansatt ord!  SKUGG + ___  (din nya form i Zon 2)', choices: ['mästare', 'stol', 'säng', 'kaka'], answer: 'mästare', topic: 'Sammansatta ord', zone: 2 },
-  { prompt: 'Bygg ett sammansatt ord!  BLOD + ___  (ett starkt blixtkort)', choices: ['måne', 'sked', 'dörr', 'tröja'], answer: 'måne', topic: 'Sammansatta ord', zone: 2 }
+  { prompt: 'Bygg ett sammansatt ord!  BLOD + ___  (ett starkt blixtkort)', choices: ['måne', 'sked', 'dörr', 'tröja'], answer: 'måne', topic: 'Sammansatta ord', zone: 2 },
+  // Zon 3: Utposten motsatser & sammansatta ord
+  { prompt: 'Vad är motsatsen till FIENDE?', choices: ['Vän', 'Soldat', 'Präst', 'Vakt'], answer: 'Vän', topic: 'Motsatser', zone: 3 },
+  { prompt: 'Bygg ett sammansatt ord!  LJUS + ___  (en fiende som helar sig i Zon 3)', choices: ['präst', 'stol', 'sko', 'glass'], answer: 'präst', topic: 'Sammansatta ord', zone: 3 },
+  { prompt: 'Bygg ett sammansatt ord!  RUN + ___  (din mäktiga form i Zon 3)', choices: ['herre', 'penna', 'kudde', 'bil'], answer: 'herre', topic: 'Sammansatta ord', zone: 3 },
+  { prompt: 'Bygg ett sammansatt ord!  JÄRN + ___  (den tunga dörren in till Utposten)', choices: ['port', 'soppa', 'blomma', 'strumpa'], answer: 'port', topic: 'Sammansatta ord', zone: 3 }
 ];
 
 export function generateSwedishQuestion(
@@ -142,9 +163,9 @@ export function generateSwedishQuestion(
     fresh = list;
   }
 
-  // In Zone 2, prefer fresh swamp-themed Swedish questions ~55% of the time when available
-  const swampFresh = zone === 2 ? fresh.filter(it => it.zone === 2) : [];
-  const item = swampFresh.length > 0 && randFloat() < 0.55 ? pickOne(swampFresh) : pickOne(fresh);
+  // In Zone 2 and Zone 3, prefer fresh zone-themed Swedish questions ~55% of the time when available
+  const zoneFresh = zone > 1 ? fresh.filter(it => it.zone === zone) : [];
+  const item = zoneFresh.length > 0 && randFloat() < 0.55 ? pickOne(zoneFresh) : pickOne(fresh);
   usedPrompts.push(item.prompt);
 
   return {

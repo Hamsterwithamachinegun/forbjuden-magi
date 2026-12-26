@@ -1,9 +1,17 @@
 import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, ShopItem, ZoneId } from '../types';
 
+/**
+ * Flip to true once Nano Banana generates the 8 dedicated Zone 3 images:
+ * hero_stage3, enemy_soldier, enemy_priest, enemy_royal_guard, boss_shadow_team,
+ * bg_zone3_tile, env_outpost_courtyard, env_shadow_gate.
+ */
+export const ZONE3_ART_READY = false;
+
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
   hero1: 'art/hero_stage1.webp',
   hero2: 'art/hero_stage2.webp',
+  hero3: ZONE3_ART_READY ? 'art/hero_stage3.webp' : 'art/hero_stage2.webp',
   boar: 'art/enemy_boar.webp',
   armored_boar: 'art/enemy_armored_boar.webp',
   guard: 'art/enemy_light_guard.webp',
@@ -11,13 +19,18 @@ export const ART_FILES = {
   slime: 'art/enemy_slime.webp',
   toxic_slime: 'art/enemy_toxic_slime.webp',
   giant_slime: 'art/boss_giant_slime.webp',
+  soldier: ZONE3_ART_READY ? 'art/enemy_soldier.webp' : 'art/enemy_light_guard.webp',
+  priest: ZONE3_ART_READY ? 'art/enemy_priest.webp' : 'art/enemy_light_guard.webp',
+  royal_guard: ZONE3_ART_READY ? 'art/enemy_royal_guard.webp' : 'art/enemy_light_guard.webp',
+  shadow_team: ZONE3_ART_READY ? 'art/boss_shadow_team.webp' : 'art/enemy_light_guard.webp',
   camp: 'art/tile_camp.webp',
   trap: 'art/tile_trap.webp',
   chest: 'art/tile_chest.webp',
   shop: 'art/tile_shop.webp',
   runestone: 'art/ui_runestone.webp',
   bg_zone1: 'art/bg_zone1_tile.webp',
-  bg_zone2: 'art/bg_zone2_tile.webp'
+  bg_zone2: 'art/bg_zone2_tile.webp',
+  bg_zone3: ZONE3_ART_READY ? 'art/bg_zone3_tile.webp' : 'art/bg_zone1_tile.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;
@@ -66,6 +79,18 @@ export const ZONE_META: Record<ZoneId, ZoneMeta> = {
     bossName: 'Giant Slime Blob',
     bossEnvId: 'slime_cavern',
     targetStage: 2
+  },
+  3: {
+    id: 3,
+    shortLabel: 'Zon 3',
+    name: 'Utposten',
+    fullName: 'Zon 3: Utposten',
+    subtitle: 'Ljussoldater, Präster, Royal Guards & Shadow Control Team',
+    bgArt: 'bg_zone3',
+    bossArt: 'shadow_team',
+    bossName: 'Shadow Control Team',
+    bossEnvId: 'shadow_gate',
+    targetStage: 3
   }
 };
 
@@ -123,14 +148,37 @@ export const ZONE2_ENVIRONMENTS: readonly EncounterEnv[] = [
   ZONE1_ENVIRONMENTS[2]  // Uråldrig runglänta
 ];
 
+export const ZONE3_ENVIRONMENTS: readonly EncounterEnv[] = [
+  {
+    id: 'outpost_courtyard',
+    name: 'Utpostens borggård',
+    icon: '🏰',
+    artFile: ZONE3_ART_READY ? 'art/env_outpost_courtyard.webp' : 'art/env_rune_glade.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(140, 102, 42, 0.48) 0%, rgba(20, 17, 15, 0.94) 78%)'
+  },
+  {
+    id: 'shadow_gate',
+    name: 'Skuggkontrollens port',
+    icon: '🛡️',
+    artFile: ZONE3_ART_READY ? 'art/env_shadow_gate.webp' : 'art/env_boar_ravine.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(145, 38, 42, 0.52) 0%, rgba(20, 17, 15, 0.94) 78%)'
+  },
+  ZONE1_ENVIRONMENTS[1], // Dimmig träbro
+  ZONE1_ENVIRONMENTS[2]  // Uråldrig runglänta
+];
+
 const ALL_ENVIRONMENTS: readonly EncounterEnv[] = [
   ...ZONE1_ENVIRONMENTS,
   ZONE2_ENVIRONMENTS[0],
-  ZONE2_ENVIRONMENTS[1]
+  ZONE2_ENVIRONMENTS[1],
+  ZONE3_ENVIRONMENTS[0],
+  ZONE3_ENVIRONMENTS[1]
 ];
 
 export function getZoneEnvironments(zone: ZoneId): readonly EncounterEnv[] {
-  return zone === 2 ? ZONE2_ENVIRONMENTS : ZONE1_ENVIRONMENTS;
+  if (zone === 3) return ZONE3_ENVIRONMENTS;
+  if (zone === 2) return ZONE2_ENVIRONMENTS;
+  return ZONE1_ENVIRONMENTS;
 }
 
 export function getEnvById(id?: string): EncounterEnv {
@@ -147,10 +195,21 @@ export function artUrl(key: ArtKey): string {
 
 export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt' | 'shadow' | undefined {
   if (card.element) return card.element;
-  if (card.id === 'spark' || card.id === 'lightning_rune' || card.id === 'rune_storm' || card.id === 'blood_moon_bolt') {
+  if (
+    card.id === 'spark' ||
+    card.id === 'lightning_rune' ||
+    card.id === 'rune_storm' ||
+    card.id === 'blood_moon_bolt' ||
+    card.id === 'rune_crusher'
+  ) {
     return 'bolt';
   }
-  if (card.id === 'shadow_bolt' || card.id === 'forbidden_fire' || card.id === 'slime_burn') {
+  if (
+    card.id === 'shadow_bolt' ||
+    card.id === 'forbidden_fire' ||
+    card.id === 'slime_burn' ||
+    card.id === 'shadow_apocalypse'
+  ) {
     return 'fire';
   }
   return undefined;
@@ -158,7 +217,7 @@ export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt'
 
 export const STARTER_DECK: readonly Card[] = [
   { id: 'spark', name: 'Röd Gnista', type: 'attack', element: 'bolt', dmg: 4, shield: 0, heal: 0, diff: 'easy', subject: 'matte', desc: '4 skada • Blixt (slår genom sköld)', icon: '⚡' },
-  { id: 'shadow_bolt', name: 'Skuggskott', type: 'attack', element: 'fire', dmg: 5, shield: 0, heal: 0, diff: 'normal', subject: 'matte', desc: '5 skada • Eld (extra mot slem)', icon: '🔥' },
+  { id: 'shadow_bolt', name: 'Skuggskott', type: 'attack', element: 'fire', dmg: 5, shield: 0, heal: 0, diff: 'normal', subject: 'matte', desc: '5 skada • Eld (extra mot slem & präster)', icon: '🔥' },
   { id: 'forbidden_fire', name: 'Förbjuden Eld', type: 'attack', element: 'fire', dmg: 7, shield: 0, heal: 0, diff: 'hard', subject: 'matte', desc: '7 skada • Stark eldattack', icon: '☄️' },
   { id: 'rune_shield', name: 'Runsköld', type: 'shield', dmg: 0, shield: 5, heal: 0, diff: 'easy', subject: 'matte', desc: '+5 Sköld mot fiendens kort', icon: '🛡️' },
   { id: 'shadow_cloak', name: 'Skuggmantel', type: 'shield', element: 'shadow', dmg: 2, shield: 4, heal: 0, diff: 'normal', subject: 'svenska', desc: '+4 Sköld & 2 skada', icon: '🧥' },
@@ -191,6 +250,20 @@ export const UPGRADE_CARD_STAGE2: Card = {
   subject: 'matte',
   desc: '10 skada (genom sköld) & +3 Sköld!',
   icon: '🩸'
+};
+
+export const UPGRADE_CARD_STAGE3: Card = {
+  id: 'shadow_apocalypse',
+  name: 'Skugg-apokalyps',
+  type: 'attack',
+  element: 'fire',
+  dmg: 12,
+  shield: 4,
+  heal: 0,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '12 eldskada & +4 Sköld!',
+  icon: '☄️'
 };
 
 export const SHOP_CATALOG: readonly ShopItem[] = [
@@ -239,9 +312,9 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_slime_burn',
     kind: 'card',
     price: 30,
-    zones: [2],
-    name: 'Slem-brännare (Zon 2)',
-    desc: 'Nytt kort i leken: 10 eldskada (+2 mot slem)!',
+    zones: [2, 3],
+    name: 'Slem-brännare (Zon 2+)',
+    desc: 'Nytt kort i leken: 10 eldskada (+2 mot eldsvaga)!',
     icon: '🔥',
     card: {
       id: 'slime_burn',
@@ -253,7 +326,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       heal: 0,
       diff: 'hard',
       subject: 'matte',
-      desc: '10 skada • Eld (bränner slem!)',
+      desc: '10 skada • Eld (extra mot slem & präster)',
       icon: '🔥'
     }
   },
@@ -261,8 +334,8 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_crimson_shield',
     kind: 'card',
     price: 28,
-    zones: [2],
-    name: 'Karmosin-sköld (Zon 2)',
+    zones: [2, 3],
+    name: 'Karmosin-sköld (Zon 2+)',
     desc: 'Nytt kort: +8 Sköld & 4 skada!',
     icon: '🛡️',
     card: {
@@ -282,8 +355,8 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_super_brew',
     kind: 'card',
     price: 26,
-    zones: [2],
-    name: 'Lila Superbrygd (Zon 2)',
+    zones: [2, 3],
+    name: 'Lila Superbrygd (Zon 2+)',
     desc: 'Nytt kort: +8 HP, +3 Sköld & botar gift!',
     icon: '🧪',
     card: {
@@ -297,6 +370,70 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       subject: 'svenska',
       desc: '+8 HP, +3 Sköld & botar gift',
       icon: '🧪'
+    }
+  },
+  {
+    id: 'shop_rune_crusher',
+    kind: 'card',
+    price: 36,
+    zones: [3],
+    name: 'Run-krossare (Zon 3)',
+    desc: 'Nytt kort: 12 blixtskada rakt genom Royal Guards sköld!',
+    icon: '⚡',
+    card: {
+      id: 'rune_crusher',
+      name: 'Run-krossare',
+      type: 'attack',
+      element: 'bolt',
+      dmg: 12,
+      shield: 0,
+      heal: 0,
+      diff: 'hard',
+      subject: 'matte',
+      desc: '12 skada • Krossar tung rustning!',
+      icon: '⚡'
+    }
+  },
+  {
+    id: 'shop_dark_fortress',
+    kind: 'card',
+    price: 34,
+    zones: [3],
+    name: 'Mörk Fästning (Zon 3)',
+    desc: 'Nytt kort: +10 Sköld & 5 motattack!',
+    icon: '🏰',
+    card: {
+      id: 'dark_fortress',
+      name: 'Mörk Fästning',
+      type: 'shield',
+      dmg: 5,
+      shield: 10,
+      heal: 0,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+10 Sköld & 5 skada',
+      icon: '🏰'
+    }
+  },
+  {
+    id: 'shop_forbidden_elixir',
+    kind: 'card',
+    price: 32,
+    zones: [3],
+    name: 'Lila Mästarbrygd (Zon 3)',
+    desc: 'Nytt kort: +10 HP, +4 Sköld & botar gift!',
+    icon: '💜',
+    card: {
+      id: 'forbidden_elixir',
+      name: 'Lila Mästarbrygd',
+      type: 'special',
+      dmg: 0,
+      shield: 4,
+      heal: 10,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+10 HP, +4 Sköld & botar gift',
+      icon: '💜'
     }
   },
   { id: 'shop_potion', kind: 'heal', price: 14, name: 'Lila Hälsodryck', desc: 'Återställ full HP direkt!', icon: '🧪' },
@@ -392,6 +529,48 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
   }
 ];
 
+export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
+  {
+    kind: 'soldier',
+    name: 'Ljussoldat',
+    hp: 24,
+    gold: 24,
+    isBoss: false,
+    weakness: 'bolt',
+    moves: [
+      { name: 'Stålsvärd', type: 'attack', val: 7, icon: '⚔️', desc: '7 skada' },
+      { name: 'Sköldmur', type: 'shield', val: 6, icon: '🛡️', desc: '+6 Sköld' },
+      { name: 'Ljusstöt', type: 'attack', val: 8, icon: '☀️', desc: '8 skada' }
+    ]
+  },
+  {
+    kind: 'priest',
+    name: 'Ljuspräst',
+    hp: 23,
+    gold: 26,
+    isBoss: false,
+    weakness: 'fire',
+    moves: [
+      { name: 'Helig stråle', type: 'attack', val: 7, icon: '✨', desc: '7 skada' },
+      { name: 'Solbön', type: 'shield', val: 5, icon: '☀️', desc: '+5 Sköld & +4 HP', healsSelf: 4 },
+      { name: 'Förbjud magi!', type: 'attack', val: 8, icon: '⚡', desc: '8 skada' }
+    ]
+  },
+  {
+    kind: 'royal_guard',
+    name: 'Royal Guard',
+    hp: 27,
+    gold: 28,
+    isBoss: false,
+    weakness: 'bolt',
+    moves: [
+      { name: 'Gyllene hugg', type: 'attack', val: 8, icon: '👑', desc: '8 skada' },
+      { name: 'Kunglig sköld', type: 'shield', val: 8, icon: '🛡️', desc: '+8 Sköld' },
+      { name: 'Solspjut', type: 'attack', val: 9, icon: '⚔️', desc: '9 skada' }
+    ]
+  }
+];
+
 export const GIANT_BOAR_BOSS: EnemyTemplate = {
   kind: 'giant_boar',
   name: 'GIANT BOAR',
@@ -422,12 +601,31 @@ export const GIANT_SLIME_BOSS: EnemyTemplate = {
   ]
 };
 
+export const SHADOW_TEAM_BOSS: EnemyTemplate = {
+  kind: 'shadow_team',
+  name: 'SHADOW CONTROL TEAM',
+  hp: 48,
+  gold: 90,
+  isBoss: true,
+  weakness: 'bolt',
+  moves: [
+    { name: 'Järnhammare', type: 'attack', val: 9, icon: '🔨', desc: '9 skada' },
+    { name: 'SKUGGFÄNGELSE!', type: 'charge', val: 14, icon: '🚨', desc: 'Laddar 14 skada! Bryt med 2 snabba svar!' },
+    { name: 'Sköldformation', type: 'shield', val: 9, icon: '🛡️', desc: '+9 Sköld & +3 HP', healsSelf: 3 },
+    { name: 'Truppslag', type: 'attack', val: 10, icon: '⚔️', desc: '10 skada' }
+  ]
+};
+
 export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {
-  return zone === 2 ? ZONE2_ENEMY_TEMPLATES : ENEMY_TEMPLATES;
+  if (zone === 3) return ZONE3_ENEMY_TEMPLATES;
+  if (zone === 2) return ZONE2_ENEMY_TEMPLATES;
+  return ENEMY_TEMPLATES;
 }
 
 export function getBossTemplate(zone: ZoneId): EnemyTemplate {
-  return zone === 2 ? GIANT_SLIME_BOSS : GIANT_BOAR_BOSS;
+  if (zone === 3) return SHADOW_TEAM_BOSS;
+  if (zone === 2) return GIANT_SLIME_BOSS;
+  return GIANT_BOAR_BOSS;
 }
 
 export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
@@ -614,6 +812,100 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         diff: 'easy',
         reward: { gold: 18 },
         failGold: 6
+      }
+    ]
+  },
+  // Zon 3: Utposten
+  {
+    id: 'z3_armory',
+    zone: 3,
+    title: 'Vaktbarackens vapenförråd',
+    story: 'Bakom en öppen port till Utpostens borggård glimmar ett bord med beslagtagna röda runor och soldaternas skattkista.',
+    art: 'runestone',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Smyg in och ta den röda runkärnan',
+        desc: 'Klurigare matte • Vinst: +1 extra skada & +14 guld!',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { bonusDmg: 1, gold: 14 },
+        failDamage: 5
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Töm myntpåsen vid dörren',
+        desc: 'Lätt svenska • Vinst: +24 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 24 },
+        failGold: 7
+      }
+    ]
+  },
+  {
+    id: 'z3_prisoner',
+    zone: 3,
+    title: 'Den fångne runsmugglaren',
+    story: 'En smugglare sitter inlåst i en gallerbur vid muren. "Befria mig från Shadow Control Team så får du min bästa brygd!"',
+    art: 'shop',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Knäck det tunga järnlåset',
+        desc: 'Klurigare svenska • Vinst: +5 Max-HP & full HP!',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'hard',
+        reward: { maxHp: 5, fullHeal: true },
+        failDamage: 4
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Ge honom nyckeln du hittade',
+        desc: 'Lätt matte • Vinst: +20 guld & +6 HP.',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'easy',
+        reward: { gold: 20, heal: 6 },
+        failGold: 6
+      }
+    ]
+  },
+  {
+    id: 'z3_priest_tome',
+    zone: 3,
+    title: 'Ljusprästens förbjudna bok',
+    story: 'På en stenbänk ligger en inlåst bok full av hemligheter om Shadow Control Teams rustningar och svagheter.',
+    art: 'chest',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Satsa 14 guld på guldlåset',
+        desc: 'Blandad mellanuppgift • Vinst: +40 guld & full HP!',
+        goldCost: 14,
+        subject: 'mix',
+        diff: 'normal',
+        reward: { gold: 40, fullHeal: true },
+        failDamage: 4
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Läs anteckningarna på pärmen',
+        desc: 'Lätt svenska • Vinst: +22 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 22 },
+        failGold: 7
       }
     ]
   }

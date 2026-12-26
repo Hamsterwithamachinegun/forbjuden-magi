@@ -55,7 +55,20 @@ export function emptyStats(): SessionStats {
 }
 
 function normalizeZone(raw: unknown): ZoneId {
-  return raw === 2 ? 2 : 1;
+  return raw === 3 ? 3 : raw === 2 ? 2 : 1;
+}
+
+function computeUnlockedZone(
+  rawUnlocked: unknown,
+  clearedZones: ZoneId[],
+  bossesDefeated: number,
+  extraUnlock?: ZoneId
+): ZoneId {
+  let maxZ: ZoneId = normalizeZone(rawUnlocked);
+  if (extraUnlock && extraUnlock > maxZ) maxZ = extraUnlock;
+  if (clearedZones.includes(2) && maxZ < 3) maxZ = 3;
+  if ((clearedZones.includes(1) || bossesDefeated > 0) && maxZ < 2) maxZ = 2;
+  return maxZ;
 }
 
 function cloneHero(hero: HeroState): HeroState {
@@ -91,7 +104,7 @@ function normalizeClearedZones(raw: unknown, bossesDefeated: number): ZoneId[] {
   const set = new Set<ZoneId>();
   if (Array.isArray(raw)) {
     for (const z of raw) {
-      if (z === 1 || z === 2) set.add(z);
+      if (z === 1 || z === 2 || z === 3) set.add(z);
     }
   }
   if (set.size === 0 && bossesDefeated > 0) {
@@ -122,7 +135,7 @@ export function loadProfiles(): PlayerProfile[] {
       .map(p => {
         const bosses = typeof p.bossesDefeated === 'number' ? p.bossesDefeated : 0;
         const clearedZones = normalizeClearedZones(p.clearedZones, bosses);
-        const unlockedZone: ZoneId = p.unlockedZone === 2 || bosses > 0 || clearedZones.includes(1) ? 2 : 1;
+        const unlockedZone = computeUnlockedZone(p.unlockedZone, clearedZones, bosses);
         const validRun =
           p.activeRun &&
           p.activeRun.version === 1 &&
@@ -256,6 +269,7 @@ export function persistProfileState(
     saveActiveRun?: boolean;
     clearActiveRun?: boolean;
     incrementBoss?: boolean;
+    unlockZone?: ZoneId;
     unlockZone2?: boolean;
     markZoneCleared?: ZoneId;
     saveCampaignHero?: boolean;
@@ -294,13 +308,14 @@ export function persistProfileState(
   if (options.markZoneCleared) clearedSet.add(options.markZoneCleared);
   const clearedZones = Array.from(clearedSet).sort((a, b) => a - b);
 
-  const nextUnlocked: ZoneId =
-    options.unlockZone2 || state.zone === 2 || existing.unlockedZone === 2 || clearedZones.includes(1) ? 2 : 1;
+  const nextBosses = existing.bossesDefeated + (options.incrementBoss ? 1 : 0);
+  const extraUnlock: ZoneId | undefined = options.unlockZone ?? (options.unlockZone2 ? 2 : undefined);
+  const nextUnlocked = computeUnlockedZone(existing.unlockedZone, clearedZones, nextBosses, extraUnlock);
 
   profiles[idx] = {
     ...existing,
     updatedAt: Date.now(),
-    bossesDefeated: existing.bossesDefeated + (options.incrementBoss ? 1 : 0),
+    bossesDefeated: nextBosses,
     unlockedZone: nextUnlocked,
     clearedZones,
     savedHero,
@@ -343,7 +358,7 @@ export function createInitialState(): GameState {
   const active = getActiveProfile();
   return {
     screen: 'setup',
-    zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active?.unlockedZone === 2 ? 2 : 1,
+    zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
     showParentModal: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
     stats: active
@@ -421,7 +436,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
     const cleanName = data.name.trim().slice(0, 20);
     const bosses = typeof data.bossesDefeated === 'number' ? data.bossesDefeated : 0;
     const clearedZones = normalizeClearedZones(data.clearedZones, bosses);
-    const unlockedZone: ZoneId = data.unlockedZone === 2 || bosses > 0 || clearedZones.includes(1) ? 2 : 1;
+    const unlockedZone = computeUnlockedZone(data.unlockedZone, clearedZones, bosses);
     const activeRun =
       data.activeRun &&
       data.activeRun.version === 1 &&

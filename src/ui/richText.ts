@@ -157,7 +157,7 @@ export function formatGameText(text: string): string {
   // Boss & special attack names
   out = replacePlainSegments(
     out,
-    /\b(GIANT SLIME BLOB|Giant Slime Blob|GIANT BOAR|Giant Boar|SYRA-TSUNAMI!|JÄTTERUSNING!|VARNING!)\b/g,
+    /\b(SHADOW CONTROL TEAM|Shadow Control Team|GIANT SLIME BLOB|Giant Slime Blob|GIANT BOAR|Giant Boar|SKUGGFÄNGELSE!|SYRA-TSUNAMI!|JÄTTERUSNING!|VARNING!)\b/g,
     (_m, w) => `<strong class="hl-boss">${w}</strong>`
   );
 
@@ -191,14 +191,14 @@ export function formatGameText(text: string): string {
   // Damage & red magic
   out = replacePlainSegments(
     out,
-    /(\+?\d+\s*(?:extra\s+)?(?:bonus)?skada|röda runstenar|Röd Runsten|Röd Runstorm|Blodmåne-blixt|Slem-brännare|Förbjuden Eld)/gi,
+    /(\+?\d+\s*(?:extra\s+)?(?:bonus)?skada|röda runstenar|Röd Runsten|Röd Runstorm|Blodmåne-blixt|Skugg-apokalyps|Run-krossare|Slem-brännare|Förbjuden Eld)/gi,
     (_m, w) => `<strong class="hl-dmg">${w}</strong>`
   );
 
   // Shield
   out = replacePlainSegments(
     out,
-    /(\+?\d+\s*Sköld|Spegelsköld|Karmosin-sköld|Runsköld|Sköld|sköld)/g,
+    /(\+?\d+\s*Sköld|Mörk Fästning|Spegelsköld|Karmosin-sköld|Runsköld|Sköld|sköld)/g,
     (_m, w) => `<strong class="hl-shield">${w}</strong>`
   );
 
@@ -219,14 +219,14 @@ export function formatGameText(text: string): string {
   // Purple potions
   out = replacePlainSegments(
     out,
-    /(Lila Hälsodryck|Lila Superbrygd|Lila Brygd|lila brygder)/gi,
+    /(Lila Mästarbrygd|Lila Hälsodryck|Lila Superbrygd|Lila Brygd|lila brygder|lila mästarbrygder)/gi,
     (_m, w) => `<strong class="hl-potion">${w}</strong>`
   );
 
   // Soft italic difficulty / flavor labels on cards
   out = replacePlainSegments(
     out,
-    /(Lätt uppgift|Mellanuppgift|Klurigare uppgift|Kraftfull röd runa|Bränner slem &amp; pansar)/g,
+    /(Lätt uppgift|Mellanuppgift|Klurigare uppgift|Kraftfull röd runa|Bränner slem &amp; pansar|Krossar Royal Guard-sköldar|Runherrens mäktigaste magi)/g,
     (_m, w) => `<em class="hl-italic">${w}</em>`
   );
 

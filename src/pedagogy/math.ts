@@ -60,6 +60,12 @@ function formatSwedishClock(hour12: number, minute: number): string {
 }
 
 function storyAdd(a: number, b: number, zone: ZoneId): string {
+  const z3 = [
+    `Framför Utpostens port står ${a} Ljussoldater och sedan marscherar ${b} Royal Guards fram. Hur många fiender är det totalt?`,
+    `Runherren hittar ${a} guldmynt i vakttornet och ${b} mynt i vapenförrådet. Hur många mynt blir det ihop?`,
+    `Din röda runklinga laddar ${a} gnistor och suger in ${b} till från muren. Hur många gnistor har den nu?`,
+    `Smugglaren i Utposten gömmer ${a} lila mästarbrygder och tar fram ${b} flaskor till. Hur många flaskor är det?`
+  ];
   const z2 = [
     `I Giftträsket kryper ${a} Slime Blobs upp ur leran och sedan ${b} till. Hur många slem är det totalt?`,
     `Du fiskar upp ${a} guldmynt ur träsket och hittar ${b} mynt i Slemgrottan. Hur många mynt blir det ihop?`,
@@ -74,10 +80,18 @@ function storyAdd(a: number, b: number, zone: ZoneId): string {
     `Först kommer ${a} vildsvin ur skogen, sedan ${b} till. Hur många vildsvin är det totalt?`,
     `Du tänder ${a} röda runor på porten och ${b} på muren. Hur många runor lyser nu?`
   ];
-  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
+  if (zone === 3 && randFloat() < 0.65) return pickOne(z3);
+  if (zone === 2 && randFloat() < 0.65) return pickOne(z2);
+  return pickOne(z1);
 }
 
 function storySub(a: number, b: number, zone: ZoneId): string {
+  const z3 = [
+    `Shadow Control Team har ${a} liv. Din Skugg-apokalyps gör ${b} skada. Hur mycket liv har bossen kvar?`,
+    `På borgmuren vaktar ${a} Ljussoldater. ${b} av dem springer till porten. Hur många är kvar på muren?`,
+    `Royal Guard har ${a} sköldpoäng. Din Run-krossare slår bort ${b}. Hur mycket sköld har han kvar?`,
+    `Du bär ${a} guldmynt i Utposten och köper ett mäktigt kort för ${b} mynt. Hur många mynt har du kvar?`
+  ];
   const z2 = [
     `Giant Slime Blob har ${a} liv. Din Slem-brännare gör ${b} skada. Hur mycket liv har slemmet kvar?`,
     `I träskpölen bubblar ${a} gröna bubblor. ${b} bubblor spricker med ett plask. Hur många är kvar?`,
@@ -92,10 +106,16 @@ function storySub(a: number, b: number, zone: ZoneId): string {
     `Du har ${a} sköldpoäng. Fienden slår för ${b} skada. Hur mycket sköld har du kvar?`,
     `I kistan låg ${a} ädelstenar. Du tappar ${b} på vägen. Hur många har du kvar?`
   ];
-  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
+  if (zone === 3 && randFloat() < 0.65) return pickOne(z3);
+  if (zone === 2 && randFloat() < 0.65) return pickOne(z2);
+  return pickOne(z1);
 }
 
 function storyMissingAdd(a: number, sum: number, zone: ZoneId): string {
+  const z3 = [
+    `Utpostens järnport kräver ${sum} röda runor för att sprängas. Du har redan ${a}. Hur många runor fattas?`,
+    `Kortet Mörk Fästning kostar ${sum} guld. Du har ${a} guld i börsen. Hur mycket guld saknas?`
+  ];
   const z2 = [
     `Slemgrottans port kräver ${sum} röda gnistor. Du har redan ${a}. Hur många gnistor fattas?`,
     `En Lila Superbrygd kostar ${sum} guld. Du har ${a} guld i börsen. Hur mycket guld saknas?`
@@ -105,10 +125,17 @@ function storyMissingAdd(a: number, sum: number, zone: ZoneId): string {
     `Ett nytt kort kostar ${sum} guld. Du har ${a} guld i börsen. Hur mycket guld saknas?`,
     `Staven behöver ${sum} röda gnistor för full kraft. Du har ${a}. Hur många till behövs?`
   ];
-  return pickOne(zone === 2 && randFloat() < 0.6 ? z2 : z1);
+  if (zone === 3 && randFloat() < 0.6) return pickOne(z3);
+  if (zone === 2 && randFloat() < 0.6) return pickOne(z2);
+  return pickOne(z1);
 }
 
 function storyMul(a: number, b: number, zone: ZoneId): string {
+  const z3 = [
+    `Det marscherar ${a} rader med ${b} Ljussoldater i varje rad. Hur många soldater är det totalt?`,
+    `På ${a} vapenställ i Utposten hänger ${b} gyllene sköldar på varje. Hur många sköldar är det?`,
+    `Runherren kastar ${a} röda blixtar som gör ${b} skada varje gång. Hur mycket skada blir det totalt?`
+  ];
   const z2 = [
     `Det kommer ${a} Slime Blobs ur dimman och varje bär på ${b} guldmynt. Hur många guldmynt blir det?`,
     `På ${a} murkna plankor hänger ${b} gröna lyktor på varje. Hur många lyktor lyser i träsket?`,
@@ -121,10 +148,16 @@ function storyMul(a: number, b: number, zone: ZoneId): string {
     `Det kommer ${a} vildsvin med ${b} vassa tänder var. Hur många tänder är det totalt?`,
     `På kartan finns ${a} läger med ${b} vakter i varje läger. Hur många vakter är det ihop?`
   ];
-  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
+  if (zone === 3 && randFloat() < 0.65) return pickOne(z3);
+  if (zone === 2 && randFloat() < 0.65) return pickOne(z2);
+  return pickOne(z1);
 }
 
 function storyDiv(total: number, groups: number, zone: ZoneId): string {
+  const z3 = [
+    `Du plundrar ${total} guldmynt i Utposten och delar dem lika i ${groups} skattkistor. Hur många mynt i varje kista?`,
+    `Runherren fördelar ${total} röda gnistor lika på ${groups} runkort. Hur många gnistor på varje kort?`
+  ];
   const z2 = [
     `Du hittar ${total} guldmynt i träsket och delar dem lika i ${groups} skinnpåsar. Hur många mynt i varje påse?`,
     `Skuggmästaren delar ${total} lila droppar lika i ${groups} glasflaskor. Hur många droppar i varje flaska?`
@@ -134,7 +167,9 @@ function storyDiv(total: number, groups: number, zone: ZoneId): string {
     `Smugglaren packar ${total} lila brygder lika i ${groups} lådor. Hur många i varje låda?`,
     `Du har ${total} röda runor och lägger dem lika på ${groups} kort. Hur många runor på varje kort?`
   ];
-  return pickOne(zone === 2 && randFloat() < 0.6 ? z2 : z1);
+  if (zone === 3 && randFloat() < 0.6) return pickOne(z3);
+  if (zone === 2 && randFloat() < 0.6) return pickOne(z2);
+  return pickOne(z1);
 }
 
 function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Question {
@@ -152,19 +187,26 @@ function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Quest
     }
     const prompt = allowStory
       ? pickOne(
-          zone === 2
+          zone === 3
             ? [
-                'Dimman lättar i Giftträsket när klockan visar så här. Vad är klockan?',
-                'Träskvakten byter vakt vid den här tiden. Vad är klockan?',
-                'Slemgrottans port öppnas exakt när klockan visar detta. Vad är klockan?',
+                'Royal Guard byter vakt vid Utpostens port när klockan visar så här. Vad är klockan?',
+                'Shadow Control Team startar sin patrull vid den här tiden. Vad är klockan?',
+                'Fästningens stora järnport låses när klockan visar detta. Vad är klockan?',
                 'Titta på urtavlan! Hur mycket är klockan nu?'
               ]
-            : [
-                'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
-                'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
-                'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
-                'Titta på urtavlan! Hur mycket är klockan nu?'
-              ]
+            : zone === 2
+              ? [
+                  'Dimman lättar i Giftträsket när klockan visar så här. Vad är klockan?',
+                  'Träskvakten byter vakt vid den här tiden. Vad är klockan?',
+                  'Slemgrottans port öppnas exakt när klockan visar detta. Vad är klockan?',
+                  'Titta på urtavlan! Hur mycket är klockan nu?'
+                ]
+              : [
+                  'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
+                  'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
+                  'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
+                  'Titta på urtavlan! Hur mycket är klockan nu?'
+                ]
         )
       : 'Vad är klockan?';
     return {
@@ -185,9 +227,11 @@ function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Quest
     const prompt = allowStory
       ? pickOne([
           `Din röda runa gör DUBBELT så mycket skada! Vad är dubbelt av ${n}?`,
-          zone === 2
-            ? `Två Slime Blobs har ${n} liv var. Hur mycket liv har de tillsammans?`
-            : `Två vildsvin har ${n} liv var. Hur mycket liv har de tillsammans?`,
+          zone === 3
+            ? `Två Royal Guards har ${n} sköldpoäng var. Hur mycket sköld har de tillsammans?`
+            : zone === 2
+              ? `Två Slime Blobs har ${n} liv var. Hur mycket liv har de tillsammans?`
+              : `Två vildsvin har ${n} liv var. Hur mycket liv har de tillsammans?`,
           `Du hittar två lika stora högar med ${n} guldmynt i varje. Hur många mynt blir det?`
         ])
       : `Vad är dubbelt av ${n}?`;
@@ -206,9 +250,11 @@ function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Quest
   const prompt = allowStory
     ? pickOne([
         `Du har ${total} guldmynt och delar dem i HÄLFTEN med smugglaren. Hur många får du?`,
-        zone === 2
-          ? `Giant Slime Blob hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`
-          : `Galten hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`,
+        zone === 3
+          ? `Shadow Control Team hade ${total} liv men tappade hälften av din Blodstorm. Hur mycket liv är kvar?`
+          : zone === 2
+            ? `Giant Slime Blob hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`
+            : `Galten hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`,
         `Du häller upp hälften av ${total} lila droppar i en flaska. Hur många droppar blir det?`
       ])
     : `Vad är hälften av ${total}?`;

@@ -2,8 +2,19 @@ export type Subject = 'matte' | 'svenska';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
 export type CardElement = 'fire' | 'bolt' | 'shadow';
-export type ZoneId = 1 | 2;
-export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar' | 'slime' | 'toxic_slime' | 'giant_slime';
+export type ZoneId = 1 | 2 | 3;
+export type EnemyKind =
+  | 'boar'
+  | 'armored_boar'
+  | 'guard'
+  | 'giant_boar'
+  | 'slime'
+  | 'toxic_slime'
+  | 'giant_slime'
+  | 'soldier'
+  | 'priest'
+  | 'royal_guard'
+  | 'shadow_team';
 export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' | 'boss';
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 
@@ -66,6 +77,7 @@ export interface EnemyMove {
   icon: string;
   desc: string;
   inflictsPoison?: number;
+  healsSelf?: number;
 }
 
 export interface EnemyTemplate {
