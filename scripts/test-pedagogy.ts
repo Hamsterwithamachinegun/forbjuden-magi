@@ -11,6 +11,7 @@ import {
 } from '../src/game/state';
 import { nextQuestion } from '../src/pedagogy/engine';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
+import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
 
 // Minimal localStorage stub for Node verification
 const store = new Map<string, string>();
@@ -93,9 +94,18 @@ for (let i = 0; i < 200; i++) {
   if (q.choices.length !== 4) throw new Error(`Expected 4 choices, got ${q.choices.length}: ${q.prompt}`);
   if (new Set(q.choices).size !== 4) throw new Error(`Duplicate choices in: ${q.prompt}`);
   if (!q.choices.includes(q.answer)) throw new Error(`Answer missing from choices: ${q.prompt}`);
+  const html = formatQuestionPrompt(q.prompt, q.subject);
+  const opens = (html.match(/<(span|strong|em)\b/g) || []).length;
+  const closes = (html.match(/<\/(span|strong|em)>/g) || []).length;
+  if (opens !== closes) throw new Error(`Unbalanced richText tags for "${q.prompt}": ${html}`);
   topics[q.topic] = (topics[q.topic] || 0) + 1;
   if (q.subject === 'matte' && q.prompt.length > 35) storyCount++;
   if (q.visualHtml?.includes('<svg')) clockCount++;
+}
+
+const sampleGameHtml = formatGameText('Rätt! Röd Runstorm gav 8 skada och +2 Sköld. (3 i rad-COMBO!)');
+if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-gold')) {
+  throw new Error(`Expected semantic highlights in game text: ${sampleGameHtml}`);
 }
 
 for (let i = 0; i < 40; i++) {
