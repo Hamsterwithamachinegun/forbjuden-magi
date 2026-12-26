@@ -2,9 +2,12 @@ import { createZone1Map, createZoneMap } from '../src/game/map';
 import { getBossTemplate, getEnemyTemplates, getShopCatalogForZone, STARTER_DECK, UPGRADE_CARD } from '../src/game/data';
 import {
   createInitialState,
+  createOrLoadPlayerProfile,
   createPlayerProfile,
   deletePlayerProfile,
+  exportProfileCode,
   getActiveProfile,
+  importProfileCode,
   loadProfileIntoState,
   loadProfiles,
   persistProfileState
@@ -24,26 +27,57 @@ const store = new Map<string, string>();
   get length() { return store.size; }
 };
 
-// 1. Test multi-profile save/restore/delete + Zone 2 persistence
+// 1. Test multi-profile save/restore/delete + same-name load + Zone 2 & transfer code
 const p1 = createPlayerProfile('Alvin');
-const p2 = createPlayerProfile('Leo');
+createPlayerProfile('Leo');
 if (loadProfiles().length !== 2) throw new Error('Expected 2 saved profiles');
 
 const runState = createInitialState();
-runState.zone = 2;
+runState.zone = 1;
 runState.hero.stage = 1;
+runState.hero.runes = 5;
+runState.hero.gold = 64;
+runState.hero.maxHp = 24;
+runState.hero.hp = 24;
+runState.hero.deck = [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
+runState.map = createZoneMap(1);
+// Simulate beating Zone 1 boss: activeRun clears, but clearedZones & savedHero stay!
+persistProfileState(p1.id, runState, {
+  clearActiveRun: true,
+  incrementBoss: true,
+  unlockZone2: true,
+  markZoneCleared: 1,
+  saveCampaignHero: true
+});
+
+// Typing "  alvin " should load existing profile, NOT create a duplicate!
+const sameName = createOrLoadPlayerProfile('  alvin ');
+if (!sameName.existed || sameName.profile.id !== p1.id || loadProfiles().length !== 2) {
+  throw new Error('Same-name lookup should load existing profile without duplicating!');
+}
+if (!sameName.profile.clearedZones.includes(1) || !sameName.profile.savedHero || sameName.profile.savedHero.gold !== 64) {
+  throw new Error('Permanent clearedZones / savedHero did not persist after boss win!');
+}
+
+// Export & import transfer code onto a clean storage
+const code = exportProfileCode(sameName.profile);
+if (!code.startsWith('FM1-')) throw new Error('Expected FM1- save code prefix');
+store.clear();
+const imported = importProfileCode(code);
+if (!imported || imported.name !== 'Alvin' || !imported.clearedZones.includes(1) || imported.savedHero?.gold !== 64) {
+  throw new Error('Save code export/import round-trip failed!');
+}
+
+// Now also test active Zone 2 run round-trip
+runState.zone = 2;
 runState.hero.runes = 3;
 runState.hero.gold = 42;
-runState.hero.deck = [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
 runState.map = createZoneMap(2);
-persistProfileState(p1.id, runState, { saveActiveRun: true, unlockZone2: true });
+persistProfileState(imported.id, runState, { saveActiveRun: true, unlockZone2: true });
 
-const reloadedP1 = loadProfiles().find(p => p.id === p1.id)!;
+const reloadedP1 = loadProfiles().find(p => p.id === imported.id)!;
 if (!reloadedP1.activeRun || reloadedP1.activeRun.zone !== 2 || reloadedP1.unlockedZone !== 2) {
   throw new Error('Zone 2 run / unlockedZone did not round-trip!');
-}
-if (reloadedP1.activeRun.hero.runes !== 3 || reloadedP1.activeRun.hero.gold !== 42) {
-  throw new Error('Saved run hero stats did not round-trip!');
 }
 
 const restored = createInitialState();
@@ -52,8 +86,9 @@ if (restored.screen !== 'map' || restored.zone !== 2 || restored.hero.gold !== 4
   throw new Error('loadProfileIntoState failed to restore Zone 2 active run!');
 }
 
-deletePlayerProfile(p2.id);
-if (loadProfiles().length !== 1 || getActiveProfile()?.id !== p1.id) {
+const pExtra = createPlayerProfile('Leo');
+deletePlayerProfile(pExtra.id);
+if (loadProfiles().length !== 1 || getActiveProfile()?.id !== imported.id) {
   throw new Error('deletePlayerProfile did not switch active profile cleanly!');
 }
 

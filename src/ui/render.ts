@@ -18,6 +18,7 @@ import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
 export interface ProfileViewContext {
   profiles: PlayerProfile[];
   activeProfile: PlayerProfile | null;
+  exportedCode?: string;
 }
 
 function spriteImg(key: ArtKey, size = 112, alt = '', extraClass = ''): string {
@@ -119,6 +120,8 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const canStart = hasMath(s) || hasSwedish(s);
   const active = ctx.activeProfile;
   const savedRun = active?.activeRun ?? null;
+  const savedHero = active?.savedHero ?? null;
+  const clearedZones = active?.clearedZones ?? [];
   const activeName = active ? escapeHtml(active.name) : '';
   const selectedZoneMeta = getZoneMeta(state.zone);
 
@@ -135,9 +138,12 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const zoneChoiceCard = (z: ZoneId) => {
     const meta = getZoneMeta(z);
     const isSel = state.zone === z;
-    const badge = z === 2
-      ? (active?.unlockedZone === 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">NY! Prova direkt</span>')
-      : '<span class="pill">Startzon</span>';
+    const isCleared = clearedZones.includes(z);
+    const badge = isCleared
+      ? '<span class="pill pill-swamp">✅ Avklarad!</span>'
+      : z === 2
+        ? (active?.unlockedZone === 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">NY! Prova direkt</span>')
+        : '<span class="pill">Startzon</span>';
     return `
       <button data-select-zone="${z}" class="zone-card ${isSel ? 'active' : ''} ${z === 2 ? 'zone-swamp' : ''}">
         ${spriteImg(meta.bossArt, 68, meta.bossName)}
@@ -161,13 +167,18 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         ${ctx.profiles.map(p => {
           const isAct = p.id === active?.id;
           const run = p.activeRun;
-          const stage = run?.hero.stage ?? (p.unlockedZone === 2 ? 1 : 0);
+          const stage = run?.hero.stage ?? p.savedHero?.stage ?? (p.unlockedZone === 2 ? 1 : 0);
           const runZone = run?.zone ?? 1;
+          const clearedText = p.clearedZones.length
+            ? p.clearedZones.map(z => `Zon ${z} ✅`).join(' • ')
+            : '';
           const sub = run
             ? `Zon ${runZone} • 🔥 ${run.hero.runes}/5 • 🪙 ${run.hero.gold}`
-            : p.bossesDefeated > 0
-              ? `🏆 ${p.bossesDefeated} boss besegrad`
-              : 'Redo för nytt äventyr';
+            : clearedText
+              ? `${clearedText}${p.savedHero ? ` • 🃏 ${p.savedHero.deck.length} kort` : ''}`
+              : p.bossesDefeated > 0
+                ? `🏆 ${p.bossesDefeated} boss besegrad`
+                : 'Redo för nytt äventyr';
           return `
             <button data-select-profile="${p.id}" class="profile-card ${isAct ? 'active' : ''}">
               ${heroImg(stage, 52)}
@@ -180,7 +191,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         }).join('')}
       </div>
     `
-    : '<p class="xs muted" style="margin:0;">Inga sparade konton än. Skriv ditt namn nedan så sparas dina <span class="hl-dmg">röda runstenar</span>, kort och ämnesval automatiskt på den här enheten!</p>';
+    : '<p class="xs muted" style="margin:0;">Inga sparade konton på den här enheten än. Skriv ditt namn nedan så sparas dina <span class="hl-dmg">röda runstenar</span>, kort och avklarade zoner automatiskt!</p>';
 
   const savedRunZoneMeta = savedRun ? getZoneMeta(savedRun.zone ?? 1) : null;
   const resumeBanner = savedRun && active && savedRunZoneMeta
@@ -204,7 +215,31 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         </button>
       </section>
     `
-    : '';
+    : active && (clearedZones.length > 0 || (savedHero && savedHero.stage > 0))
+      ? `
+        <section class="panel anim-pop" style="border-color:var(--success);background:linear-gradient(180deg, rgba(34,197,94,0.14), var(--bg-elev));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${heroImg(savedHero?.stage ?? 1, 74)}
+            <div>
+              <div class="eyebrow" style="color:var(--success);">🏆 Sparad kampanjhjälte för ${activeName}</div>
+              <strong style="font-size:17px;">
+                ${heroTitle(savedHero?.stage ?? 1)} • ${clearedZones.map(z => `Zon ${z} ✅`).join(' • ') || 'Upplåst Zon 2'}
+              </strong>
+              ${savedHero ? `
+                <div class="stat-row">
+                  <span class="hl-gold">🪙 ${savedHero.gold} guld</span>
+                  <span class="hl-heal">❤️ ${savedHero.maxHp} Max-HP</span>
+                  <span class="muted">🃏 ${savedHero.deck.length} kort i leken</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+          <button data-action="advance-zone2" ${!canStart ? 'disabled' : ''} class="btn-primary">
+            ${clearedZones.includes(2) ? `Spela Zon 2 igen med ${activeName}s hjälte →` : `Fortsätt till Zon 2 med ${activeName}s hjälte →`}
+          </button>
+        </section>
+      `
+      : '';
 
   return `
     <div class="section-stack anim-pop">
@@ -226,14 +261,17 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       </section>
 
       <section class="panel section-stack">
-        <div>
-          <h2 class="title-md">👤 Vem spelar?</h2>
-          <p class="xs muted" style="margin:4px 0 0;">Varje spelare får sitt eget namn i spelet, egen sparad karta och egna ämnesval på enheten.</p>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h2 class="title-md">👤 Vem spelar?</h2>
+            <p class="xs muted" style="margin:4px 0 0;">Skriv ditt namn för att skapa ett konto, eller skriv exakt samma namn igen för att ladda ditt sparade konto på den här enheten.</p>
+          </div>
+          <button data-action="toggle-parent" class="btn-secondary">📲 Flytta konto / Vuxen</button>
         </div>
         ${profilesHtml}
         <form id="new-profile-form" class="name-form">
-          <input id="new-profile-name" type="text" maxlength="20" autocomplete="off" class="name-input" placeholder="${ctx.profiles.length ? 'Lägg till ny spelare (t.ex. syskon)...' : 'Skriv ditt namn (t.ex. Alvin)...'}" />
-          <button type="submit" class="btn-secondary">+ Skapa spelarprofil</button>
+          <input id="new-profile-name" type="text" maxlength="20" autocomplete="off" class="name-input" placeholder="${ctx.profiles.length ? 'Skriv ditt namn för att ladda eller lägga till konto...' : 'Skriv ditt namn (t.ex. Alvin)...'}" />
+          <button type="submit" class="btn-secondary">Skapa / Ladda konto</button>
         </form>
       </section>
 
@@ -831,10 +869,24 @@ function renderParentModal(state: GameState, ctx: ProfileViewContext): string {
           </div>
         ` : '<div class="xs muted">Inga missade uppgifter ännu!</div>'}
 
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          <span class="xs muted" style="font-weight:800;">📲 Flytta konto mellan enheter (t.ex. iPad ↔ dator):</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button data-action="copy-save-code" class="btn-secondary" style="flex:1;">📋 Skapa / kopiera sparkod</button>
+          </div>
+          ${ctx.exportedCode ? `
+            <input readonly value="${escapeHtml(ctx.exportedCode)}" onclick="this.select()" class="name-input" style="font-size:12.5px;font-family:monospace;padding:8px 10px;" aria-label="Sparkod att kopiera" />
+          ` : ''}
+          <form id="import-code-form" class="name-form">
+            <input id="import-code-input" type="text" autocomplete="off" class="name-input" style="font-size:13.5px;padding:8px 10px;" placeholder="Klistra in FM1-... sparkod här" />
+            <button type="submit" class="btn-secondary">Ladda in</button>
+          </form>
+        </div>
+
         <div class="xs muted" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span>💾 Sparas på konto: <strong>${playerDisplayName(ctx)}</strong></span>
           <div style="display:flex;gap:6px;">
-            <button data-action="reset-save" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;">Rensa runda</button>
+            <button data-action="reset-save" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;">Rensa karta</button>
             ${ctx.activeProfile ? '<button data-action="delete-profile" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;color:#fca5a5;">Ta bort konto</button>' : ''}
           </div>
         </div>

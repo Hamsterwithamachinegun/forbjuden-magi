@@ -15,9 +15,11 @@ import {
 import { canStepTo, createZoneMap, drawHand } from './game/map';
 import {
   createInitialState,
-  createPlayerProfile,
+  createOrLoadPlayerProfile,
   deletePlayerProfile,
+  exportProfileCode,
   getActiveProfile,
+  importProfileCode,
   loadProfileIntoState,
   loadProfiles,
   persistProfileState,
@@ -32,6 +34,7 @@ const root = document.getElementById('app')!;
 const state = createInitialState();
 let timerHandle: number | null = null;
 let lastEnvId = '';
+let exportedCode = '';
 
 function syncBackgroundTile(zone: ZoneId): void {
   if (!READY_OPTIONAL_ART.bgTile) return;
@@ -49,13 +52,13 @@ function ensureProfileBeforePlay(): string {
   const input = document.getElementById('new-profile-name') as HTMLInputElement | null;
   const typed = input?.value.trim() ?? '';
   if (typed) {
-    const created = createPlayerProfile(typed, state.settings);
-    return created.id;
+    const { profile } = createOrLoadPlayerProfile(typed, state.settings);
+    return profile.id;
   }
   const existing = getActiveProfile();
   if (existing) return existing.id;
-  const fallback = createPlayerProfile('Äventyrare', state.settings);
-  return fallback.id;
+  const { profile } = createOrLoadPlayerProfile('Äventyrare', state.settings);
+  return profile.id;
 }
 
 function pickRandomEnvId(isBoss = false): string {
@@ -83,7 +86,7 @@ function currentEnemyMove(): EnemyMove | undefined {
 function render(): void {
   const profiles = loadProfiles();
   const activeProfile = getActiveProfile();
-  renderApp(root, state, { profiles, activeProfile }, currentEnemyMove());
+  renderApp(root, state, { profiles, activeProfile, exportedCode }, currentEnemyMove());
 }
 
 function showToast(msg: string): void {
@@ -94,7 +97,7 @@ function showToast(msg: string): void {
       state.toast = null;
       render();
     }
-  }, 2600);
+  }, 3000);
 }
 
 function recordAnswer(q: Question, correct: boolean): void {
@@ -116,16 +119,29 @@ function recordAnswer(q: Question, correct: boolean): void {
   persistProfileState(activeProfileId(), state);
 }
 
-function startNewGame(zoneOverride?: ZoneId): void {
+function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   clearBossTimer();
   const profileId = ensureProfileBeforePlay();
+  const active = getActiveProfile();
   const zone: ZoneId = zoneOverride ?? state.zone;
   state.zone = zone;
   syncBackgroundTile(zone);
   SFX.enabled = state.settings.sound;
   SFX.rune();
 
-  if (zone === 2) {
+  const savedHero = active?.savedHero;
+  if (zone === 2 && savedHero && (carrySavedHero || savedHero.stage >= 1)) {
+    state.hero = {
+      ...savedHero,
+      deck: savedHero.deck.map(c => ({ ...c })),
+      boughtShopIds: [...savedHero.boughtShopIds],
+      stage: Math.max(1, savedHero.stage),
+      maxHp: Math.max(24, savedHero.maxHp),
+      hp: Math.max(24, savedHero.maxHp),
+      runes: 0,
+      pos: { r: 0, c: 0 }
+    };
+  } else if (zone === 2) {
     state.hero = {
       hp: 24,
       maxHp: 24,
@@ -163,13 +179,21 @@ function startNewGame(zoneOverride?: ZoneId): void {
 function advanceToZone2(): void {
   clearBossTimer();
   const profileId = ensureProfileBeforePlay();
+  const active = getActiveProfile();
   state.zone = 2;
   syncBackgroundTile(2);
   SFX.enabled = state.settings.sound;
   SFX.rune();
 
-  // Carry over deck, gold, passives and stage from Zone 1 victory
-  if (state.hero.deck.length === 0) {
+  // Carry over deck, gold, passives and stage from current victory OR permanently saved campaign hero
+  if (state.hero.deck.length === 0 && active?.savedHero) {
+    state.hero = {
+      ...active.savedHero,
+      deck: active.savedHero.deck.map(c => ({ ...c })),
+      boughtShopIds: [...active.savedHero.boughtShopIds],
+      pos: { r: 0, c: 0 }
+    };
+  } else if (state.hero.deck.length === 0) {
     state.hero.deck = [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
   }
   state.hero.stage = Math.max(1, state.hero.stage);
@@ -183,7 +207,7 @@ function advanceToZone2(): void {
   state.combat = null;
   state.eventData = null;
   state.screen = 'map';
-  persistProfileState(profileId, state, { saveActiveRun: true, unlockZone2: true });
+  persistProfileState(profileId, state, { saveActiveRun: true, unlockZone2: true, saveCampaignHero: true });
   render();
 }
 
@@ -412,7 +436,9 @@ function finishCombatWin(): void {
     persistProfileState(activeProfileId(), state, {
       clearActiveRun: true,
       incrementBoss: true,
-      unlockZone2: state.zone === 1
+      unlockZone2: state.zone === 1,
+      markZoneCleared: state.zone,
+      saveCampaignHero: true
     });
     render();
     return;
@@ -720,10 +746,40 @@ document.addEventListener('submit', e => {
       showToast('Skriv ett namn först!');
       return;
     }
-    const created = createPlayerProfile(raw, state.settings);
-    loadProfileIntoState(state, created, false);
+    const { profile, existed } = createOrLoadPlayerProfile(raw, state.settings);
+    exportedCode = '';
+    loadProfileIntoState(state, profile, false);
+    state.zone = profile.activeRun?.zone ?? (profile.unlockedZone === 2 ? 2 : 1);
+    syncBackgroundTile(state.zone);
+    SFX.enabled = state.settings.sound;
     SFX.rune();
-    showToast(`Konto skapat för ${created.name}!`);
+    showToast(
+      existed
+        ? `Välkommen tillbaka, ${profile.name}! Ditt sparade konto laddades in.`
+        : `Nytt konto skapat för ${profile.name}!`
+    );
+    return;
+  }
+
+  if (form?.id === 'import-code-form') {
+    e.preventDefault();
+    const input = document.getElementById('import-code-input') as HTMLInputElement | null;
+    const raw = input?.value.trim() ?? '';
+    const imported = importProfileCode(raw);
+    if (!imported) {
+      SFX.wrong();
+      showToast('Ogiltig sparkod! Kontrollera att hela koden (FM1-...) följde med.');
+      return;
+    }
+    exportedCode = '';
+    loadProfileIntoState(state, imported, false);
+    state.zone = imported.activeRun?.zone ?? (imported.unlockedZone === 2 ? 2 : 1);
+    syncBackgroundTile(state.zone);
+    state.showParentModal = false;
+    state.screen = 'setup';
+    SFX.enabled = state.settings.sound;
+    SFX.rune();
+    showToast(`Sparat konto för ${imported.name} laddades in!`);
   }
 });
 
@@ -736,6 +792,7 @@ document.addEventListener('click', e => {
     const id = btn.dataset.selectProfile;
     const picked = loadProfiles().find(p => p.id === id);
     if (picked) {
+      exportedCode = '';
       setActiveProfileId(picked.id);
       loadProfileIntoState(state, picked, false);
       state.zone = picked.activeRun?.zone ?? (picked.unlockedZone === 2 ? 2 : 1);
@@ -794,11 +851,28 @@ document.addEventListener('click', e => {
 
   const act = btn.dataset.action;
   if (act === 'start-game') startNewGame();
-  else if (act === 'start-zone1') startNewGame(1);
-  else if (act === 'start-zone2') startNewGame(2);
+  else if (act === 'start-zone1') startNewGame(1, false);
+  else if (act === 'start-zone2') startNewGame(2, true);
   else if (act === 'advance-zone2') advanceToZone2();
   else if (act === 'continue-game') continueSavedGame();
-  else if (act === 'to-setup') {
+  else if (act === 'copy-save-code') {
+    const cur = getActiveProfile();
+    if (!cur) {
+      SFX.wrong();
+      showToast('Skapa eller välj ett konto först!');
+      return;
+    }
+    exportedCode = exportProfileCode(cur);
+    SFX.coin();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(exportedCode).then(
+        () => showToast(`Sparkod för ${cur.name} kopierad! Klistra in den på din andra enhet.`),
+        () => showToast('Sparkod skapad! Markera och kopiera koden i rutan.')
+      );
+    } else {
+      showToast('Sparkod skapad! Markera och kopiera koden i rutan.');
+    }
+  } else if (act === 'to-setup') {
     clearBossTimer();
     state.showParentModal = false;
     state.screen = 'setup';
@@ -810,6 +884,7 @@ document.addEventListener('click', e => {
     render();
   } else if (act === 'go-camp') handleTileClick(0, 0);
   else if (act === 'toggle-parent') {
+    exportedCode = '';
     state.showParentModal = !state.showParentModal;
     render();
   } else if (act === 'toggle-sound') {
@@ -821,10 +896,11 @@ document.addEventListener('click', e => {
     persistProfileState(activeProfileId(), state, { clearActiveRun: true });
     state.showParentModal = false;
     state.screen = 'setup';
-    showToast('Pågående runda rensades (kontot och ämnesvalen är kvar).');
+    showToast('Pågående karta rensades (kontot, avklarade zoner och ämnesval är kvar).');
   } else if (act === 'delete-profile') {
     const cur = getActiveProfile();
     if (cur) {
+      exportedCode = '';
       const rest = deletePlayerProfile(cur.id);
       state.showParentModal = false;
       state.screen = 'setup';

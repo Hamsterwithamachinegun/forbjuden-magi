@@ -18,6 +18,8 @@ export interface PlayerProfile {
   updatedAt: number;
   bossesDefeated: number;
   unlockedZone: ZoneId;
+  clearedZones: ZoneId[];
+  savedHero: HeroState | null;
   settings: AdultSettings;
   stats: SessionStats;
   reviewQueue: Question[];
@@ -55,6 +57,57 @@ function normalizeZone(raw: unknown): ZoneId {
   return raw === 2 ? 2 : 1;
 }
 
+function cloneHero(hero: HeroState): HeroState {
+  return {
+    ...hero,
+    deck: hero.deck.map(c => ({ ...c })),
+    boughtShopIds: [...hero.boughtShopIds],
+    pos: { ...hero.pos }
+  };
+}
+
+function normalizeHero(raw: unknown): HeroState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const h = raw as Partial<HeroState>;
+  if (!Array.isArray(h.deck) || h.deck.length === 0) return null;
+  const maxHp = typeof h.maxHp === 'number' && h.maxHp > 0 ? h.maxHp : 20;
+  return {
+    hp: typeof h.hp === 'number' ? Math.max(1, Math.min(maxHp, h.hp)) : maxHp,
+    maxHp,
+    gold: typeof h.gold === 'number' ? Math.max(0, h.gold) : 16,
+    runes: typeof h.runes === 'number' ? Math.max(0, Math.min(5, h.runes)) : 0,
+    stage: typeof h.stage === 'number' ? Math.max(0, h.stage) : 0,
+    bonusDmg: typeof h.bonusDmg === 'number' ? Math.max(0, h.bonusDmg) : 0,
+    deck: h.deck.map(c => ({ ...c })),
+    boughtShopIds: Array.isArray(h.boughtShopIds) ? [...h.boughtShopIds] : [],
+    pos: h.pos && typeof h.pos.r === 'number' && typeof h.pos.c === 'number' ? { r: h.pos.r, c: h.pos.c } : { r: 0, c: 0 }
+  };
+}
+
+function normalizeClearedZones(raw: unknown, bossesDefeated: number): ZoneId[] {
+  const set = new Set<ZoneId>();
+  if (Array.isArray(raw)) {
+    for (const z of raw) {
+      if (z === 1 || z === 2) set.add(z);
+    }
+  }
+  if (set.size === 0 && bossesDefeated > 0) {
+    set.add(1);
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+function profileProgressScore(p: PlayerProfile): number {
+  return (
+    p.clearedZones.length * 100 +
+    p.bossesDefeated * 40 +
+    (p.activeRun ? 25 + p.activeRun.hero.runes * 3 : 0) +
+    (p.savedHero ? 15 + p.savedHero.stage * 10 : 0) +
+    p.stats.matteTotal +
+    p.stats.svTotal
+  );
+}
+
 export function loadProfiles(): PlayerProfile[] {
   try {
     const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
@@ -65,7 +118,8 @@ export function loadProfiles(): PlayerProfile[] {
       .filter((p): p is PlayerProfile => Boolean(p && typeof p.id === 'string' && typeof p.name === 'string'))
       .map(p => {
         const bosses = typeof p.bossesDefeated === 'number' ? p.bossesDefeated : 0;
-        const unlockedZone: ZoneId = p.unlockedZone === 2 || bosses > 0 ? 2 : 1;
+        const clearedZones = normalizeClearedZones(p.clearedZones, bosses);
+        const unlockedZone: ZoneId = p.unlockedZone === 2 || bosses > 0 || clearedZones.includes(1) ? 2 : 1;
         const validRun =
           p.activeRun &&
           p.activeRun.version === 1 &&
@@ -73,12 +127,15 @@ export function loadProfiles(): PlayerProfile[] {
           p.activeRun.map.length === 4 &&
           Array.isArray(p.activeRun.hero?.deck) &&
           p.activeRun.hero.deck.length > 0
-            ? { ...p.activeRun, zone: normalizeZone(p.activeRun.zone) }
+            ? { ...p.activeRun, zone: normalizeZone(p.activeRun.zone), hero: cloneHero(p.activeRun.hero) }
             : null;
+        const savedHero = normalizeHero(p.savedHero) ?? (validRun ? cloneHero(validRun.hero) : null);
         return {
           ...p,
           bossesDefeated: bosses,
           unlockedZone,
+          clearedZones,
+          savedHero,
           settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
           stats: {
             ...emptyStats(),
@@ -121,6 +178,31 @@ export function setActiveProfileId(id: string | null): void {
   }
 }
 
+/**
+ * Finds an existing profile matching rawName (case-insensitive, trimmed).
+ * If duplicates exist from earlier sessions, picks the one with the most saved progress.
+ */
+export function findProfileByName(rawName: string): PlayerProfile | null {
+  const needle = rawName.trim().toLocaleLowerCase('sv');
+  if (!needle) return null;
+  const matches = loadProfiles().filter(p => p.name.trim().toLocaleLowerCase('sv') === needle);
+  if (matches.length === 0) return null;
+  matches.sort((a, b) => profileProgressScore(b) - profileProgressScore(a) || b.updatedAt - a.updatedAt);
+  return matches[0];
+}
+
+export function createOrLoadPlayerProfile(
+  rawName: string,
+  baseSettings?: AdultSettings
+): { profile: PlayerProfile; existed: boolean } {
+  const existing = findProfileByName(rawName);
+  if (existing) {
+    setActiveProfileId(existing.id);
+    return { profile: existing, existed: true };
+  }
+  return { profile: createPlayerProfile(rawName, baseSettings), existed: false };
+}
+
 export function createPlayerProfile(rawName: string, baseSettings?: AdultSettings): PlayerProfile {
   const cleanName = rawName.trim().slice(0, 20) || 'Äventyrare';
   const now = Date.now();
@@ -132,6 +214,8 @@ export function createPlayerProfile(rawName: string, baseSettings?: AdultSetting
     updatedAt: now,
     bossesDefeated: 0,
     unlockedZone: 1,
+    clearedZones: [],
+    savedHero: null,
     settings: { ...DEFAULT_SETTINGS, ...(baseSettings || {}) },
     stats: emptyStats(),
     reviewQueue: [],
@@ -165,7 +249,14 @@ export function getActiveProfile(): PlayerProfile | null {
 export function persistProfileState(
   profileId: string | null,
   state: GameState,
-  options: { saveActiveRun?: boolean; clearActiveRun?: boolean; incrementBoss?: boolean; unlockZone2?: boolean } = {}
+  options: {
+    saveActiveRun?: boolean;
+    clearActiveRun?: boolean;
+    incrementBoss?: boolean;
+    unlockZone2?: boolean;
+    markZoneCleared?: ZoneId;
+    saveCampaignHero?: boolean;
+  } = {}
 ): void {
   if (!profileId) return;
   const profiles = loadProfiles();
@@ -181,24 +272,35 @@ export function persistProfileState(
       version: 1,
       savedAt: Date.now(),
       zone: state.zone,
-      hero: {
-        ...state.hero,
-        deck: state.hero.deck.map(c => ({ ...c })),
-        boughtShopIds: [...state.hero.boughtShopIds],
-        pos: { ...state.hero.pos }
-      },
+      hero: cloneHero(state.hero),
       map: state.map.map(row => row.map(tile => ({ ...tile })))
     };
   }
 
+  let savedHero = existing.savedHero;
+  if ((options.saveCampaignHero || options.saveActiveRun) && state.hero.deck.length > 0) {
+    savedHero = cloneHero(state.hero);
+    if (options.markZoneCleared) {
+      savedHero.hp = savedHero.maxHp;
+      savedHero.runes = 0;
+      savedHero.pos = { r: 0, c: 0 };
+    }
+  }
+
+  const clearedSet = new Set<ZoneId>(existing.clearedZones);
+  if (options.markZoneCleared) clearedSet.add(options.markZoneCleared);
+  const clearedZones = Array.from(clearedSet).sort((a, b) => a - b);
+
   const nextUnlocked: ZoneId =
-    options.unlockZone2 || state.zone === 2 || existing.unlockedZone === 2 ? 2 : 1;
+    options.unlockZone2 || state.zone === 2 || existing.unlockedZone === 2 || clearedZones.includes(1) ? 2 : 1;
 
   profiles[idx] = {
     ...existing,
     updatedAt: Date.now(),
     bossesDefeated: existing.bossesDefeated + (options.incrementBoss ? 1 : 0),
     unlockedZone: nextUnlocked,
+    clearedZones,
+    savedHero,
     settings: { ...state.settings },
     stats: {
       ...state.stats,
@@ -225,12 +327,7 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
 
   if (resumeRun && profile.activeRun) {
     state.zone = normalizeZone(profile.activeRun.zone);
-    state.hero = {
-      ...profile.activeRun.hero,
-      deck: profile.activeRun.hero.deck.map(c => ({ ...c })),
-      boughtShopIds: [...profile.activeRun.hero.boughtShopIds],
-      pos: { ...profile.activeRun.hero.pos }
-    };
+    state.hero = cloneHero(profile.activeRun.hero);
     state.map = profile.activeRun.map.map(row => row.map(tile => ({ ...tile })));
     state.combat = null;
     state.eventData = null;
@@ -269,4 +366,107 @@ export function createInitialState(): GameState {
     eventData: null,
     toast: null
   };
+}
+
+function toBase64Utf8(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Utf8(b64url: string): string {
+  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64url.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Exports a compact portable save code ("FM1-...") so a player can move their
+ * account between devices (e.g. iPad <-> computer).
+ */
+export function exportProfileCode(profile: PlayerProfile): string {
+  const payload = {
+    v: 1,
+    name: profile.name,
+    bossesDefeated: profile.bossesDefeated,
+    unlockedZone: profile.unlockedZone,
+    clearedZones: profile.clearedZones,
+    savedHero: profile.savedHero,
+    settings: profile.settings,
+    stats: profile.stats,
+    activeRun: profile.activeRun
+  };
+  return `FM1-${toBase64Utf8(JSON.stringify(payload))}`;
+}
+
+/**
+ * Imports a "FM1-..." save code. If a profile with the same name already exists
+ * on this device, updates it in place; otherwise adds a new profile and selects it.
+ */
+export function importProfileCode(rawCode: string): PlayerProfile | null {
+  try {
+    const cleaned = rawCode.trim().replace(/\s+/g, '');
+    if (!cleaned.startsWith('FM1-')) return null;
+    const json = fromBase64Utf8(cleaned.slice(4));
+    const data = JSON.parse(json);
+    if (!data || data.v !== 1 || typeof data.name !== 'string' || !data.name.trim()) return null;
+
+    const cleanName = data.name.trim().slice(0, 20);
+    const bosses = typeof data.bossesDefeated === 'number' ? data.bossesDefeated : 0;
+    const clearedZones = normalizeClearedZones(data.clearedZones, bosses);
+    const unlockedZone: ZoneId = data.unlockedZone === 2 || bosses > 0 || clearedZones.includes(1) ? 2 : 1;
+    const activeRun =
+      data.activeRun &&
+      data.activeRun.version === 1 &&
+      Array.isArray(data.activeRun.map) &&
+      data.activeRun.map.length === 4 &&
+      normalizeHero(data.activeRun.hero)
+        ? {
+            version: 1 as const,
+            savedAt: typeof data.activeRun.savedAt === 'number' ? data.activeRun.savedAt : Date.now(),
+            zone: normalizeZone(data.activeRun.zone),
+            hero: normalizeHero(data.activeRun.hero)!,
+            map: data.activeRun.map
+          }
+        : null;
+    const savedHero = normalizeHero(data.savedHero) ?? (activeRun ? cloneHero(activeRun.hero) : null);
+
+    const profiles = loadProfiles();
+    const existing = findProfileByName(cleanName);
+    const now = Date.now();
+
+    const merged: PlayerProfile = {
+      id: existing?.id ?? `p_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      bossesDefeated: bosses,
+      unlockedZone,
+      clearedZones,
+      savedHero,
+      settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
+      stats: {
+        ...emptyStats(),
+        ...(data.stats || {}),
+        missedExamples: Array.isArray(data.stats?.missedExamples) ? data.stats.missedExamples : []
+      },
+      reviewQueue: existing?.reviewQueue ?? [],
+      recentMathKeys: existing?.recentMathKeys ?? [],
+      usedSvPrompts: existing?.usedSvPrompts ?? [],
+      activeRun
+    };
+
+    const nextList = existing
+      ? profiles.map(p => (p.id === existing.id ? merged : p))
+      : [merged, ...profiles];
+
+    saveProfiles(nextList);
+    setActiveProfileId(merged.id);
+    return merged;
+  } catch {
+    return null;
+  }
 }
