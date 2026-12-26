@@ -102,6 +102,17 @@ export interface EncounterEnv {
   fallbackGradient: string;
 }
 
+export type CombatVfx =
+  | ''
+  | 'fireball'
+  | 'lightning'
+  | 'ultimate'
+  | 'shield'
+  | 'perfect_block'
+  | 'heal'
+  | 'enemy_hit'
+  | 'slime_splash';
+
 export interface CombatState {
   tile: MapTile;
   envId: string;
@@ -119,6 +130,9 @@ export interface CombatState {
   enemyAnim: string;
   heroFloat: string;
   enemyFloat: string;
+  vfx: CombatVfx;
+  vfxSeq: number;
+  arenaShake: boolean;
   chargeProgress: number;
   chargeGoal: number;
   chargeTimeLeft: number;
@@ -175,6 +189,7 @@ export interface HeroState {
   runes: number;
   stage: number;
   bonusDmg: number;
+  magicCharge: number;
   deck: Card[];
   boughtShopIds: string[];
   pos: { r: number; c: number };

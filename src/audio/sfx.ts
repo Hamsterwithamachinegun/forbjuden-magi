@@ -184,6 +184,30 @@ export class SoundEngine {
     this.tone(115, 0.36, 'sawtooth', 0.16, 0.22, 85);
     this.noiseBurst(0.24, 'lowpass', 500, 180, 0.12, 0.18);
   }
+
+  /** Metallic parry clang + bright counter-strike hit for Perfect Block! */
+  perfectBlock(): void {
+    this.tone(1046, 0.16, 'triangle', 0.16, 0, 1568);
+    this.tone(784, 0.22, 'sine', 0.14, 0.02, 1175);
+    this.noiseBurst(0.11, 'highpass', 3200, 1400, 0.12, 0);
+    // Punchy counter-hit boom right after the parry clang
+    this.tone(190, 0.18, 'sine', 0.22, 0.09, 48);
+    this.tone(587, 0.18, 'triangle', 0.13, 0.11, 880);
+  }
+
+  /** Massive forbidden-red Blodstorm Ultimate blast! */
+  ultimate(): void {
+    // Rising dark arcane charge
+    this.tone(110, 0.22, 'sawtooth', 0.13, 0, 440);
+    this.tone(220, 0.22, 'triangle', 0.11, 0.02, 660);
+    // Thunderous impact explosion
+    this.tone(150, 0.44, 'sine', 0.28, 0.16, 28);
+    this.noiseBurst(0.42, 'bandpass', 2400, 220, 0.28, 0.15);
+    this.tone(330, 0.3, 'sawtooth', 0.14, 0.17, 110);
+    // Heroic crimson power chord ring-out
+    this.tone(587.33, 0.38, 'triangle', 0.12, 0.22);
+    this.tone(880, 0.44, 'sine', 0.1, 0.26);
+  }
 }
 
 export const SFX = new SoundEngine();

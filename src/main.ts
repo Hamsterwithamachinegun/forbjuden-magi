@@ -28,7 +28,7 @@ import {
 } from './game/state';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
-import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question, ZoneId } from './types';
+import type { AdultSettings, CombatVfx, EnemyMove, EnemyTemplate, MapTile, Question, ZoneId } from './types';
 import { renderApp } from './ui/render';
 
 const root = document.getElementById('app')!;
@@ -150,6 +150,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
       runes: 0,
       stage: 1,
       bonusDmg: 0,
+      magicCharge: 0,
       deck: [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }],
       boughtShopIds: [],
       pos: { r: 0, c: 0 }
@@ -162,6 +163,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
       runes: 0,
       stage: 0,
       bonusDmg: 0,
+      magicCharge: 0,
       deck: STARTER_DECK.map(c => ({ ...c })),
       boughtShopIds: [],
       pos: { r: 0, c: 0 }
@@ -458,6 +460,9 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     enemyAnim: '',
     heroFloat: '',
     enemyFloat: '',
+    vfx: '',
+    vfxSeq: 0,
+    arenaShake: false,
     chargeProgress: 0,
     chargeGoal: 2,
     chargeTimeLeft: 15
@@ -466,14 +471,54 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
   render();
 }
 
+function triggerVfx(vfx: CombatVfx, shake = false): void {
+  const cb = state.combat;
+  if (!cb) return;
+  cb.vfx = vfx;
+  cb.vfxSeq++;
+  cb.arenaShake = shake;
+}
+
 function clearAnimsSoon(): void {
+  const seq = state.combat?.vfxSeq ?? 0;
   window.setTimeout(() => {
     if (!state.combat) return;
+    if (state.combat.vfxSeq !== seq) return;
     state.combat.heroAnim = '';
     state.combat.enemyAnim = '';
     state.combat.heroFloat = '';
     state.combat.enemyFloat = '';
-  }, 650);
+    state.combat.vfx = '';
+    state.combat.arenaShake = false;
+  }, 760);
+}
+
+function unleashUltimate(): void {
+  const cb = state.combat;
+  if (!cb || cb.phase !== 'choose_card' || state.hero.magicCharge < 4) return;
+  state.hero.magicCharge = 0;
+  const dmg = 12 + state.hero.stage * 2 + state.hero.bonusDmg;
+  cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
+  cb.heroShield += 3;
+  cb.heroAnim = 'anim-lunge-right';
+  cb.enemyAnim = 'anim-shake';
+  cb.heroFloat = '+3 🛡️';
+  cb.enemyFloat = `-${dmg} BLODSTORM!`;
+  triggerVfx('ultimate', true);
+  SFX.ultimate();
+  cb.log = `FÖRBJUDEN SUPERMAGI! Blodstorm slår rakt genom rustning för ${dmg} skada och ger +3 Sköld!`;
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  render();
+  clearAnimsSoon();
+
+  if (cb.enemy.hp <= 0) {
+    cb.phase = 'feedback';
+    cb.feedback = { correct: true, rightAnswer: '', text: cb.log };
+    render();
+    window.setTimeout(() => {
+      if (state.combat) finishCombatWin();
+    }, 900);
+  }
 }
 
 function selectCard(cardIdx: number): void {
@@ -610,18 +655,44 @@ function applyEnemyAttack(rawDmg: number, moveName: string): void {
   }
   state.hero.hp = Math.max(0, state.hero.hp - dmg);
   cb.enemyAnim = 'anim-lunge-left';
+  cb.heroAnim = '';
+  cb.heroFloat = '';
+  cb.enemyFloat = '';
+
+  const isSlime = cb.enemy.kind === 'slime' || cb.enemy.kind === 'toxic_slime' || cb.enemy.kind === 'giant_slime';
+
   if (dmg > 0) {
     cb.heroAnim = 'anim-shake';
     cb.heroFloat = `-${dmg} ❤️`;
+    triggerVfx(isSlime ? 'slime_splash' : 'enemy_hit', true);
     SFX.enemyHit();
+    cb.log =
+      blocked > 0
+        ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
+        : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`;
   } else {
-    cb.heroFloat = 'BLOCKERAD! 🛡️';
-    SFX.shield();
+    // PERFEKT BLOCK! Counter-attack + +1 Red Magic Charge!
+    const counterDmg = 3 + state.hero.stage;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - counterDmg);
+    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
+    cb.enemyAnim = 'anim-shake';
+    cb.heroFloat = 'PERFEKT BLOCK! 🛡️';
+    cb.enemyFloat = `-${counterDmg} MOTATTACK!`;
+    triggerVfx('perfect_block', true);
+    SFX.perfectBlock();
+    cb.log = `PERFEKT BLOCK! Din sköld stoppade hela ${moveName} och slog tillbaka för ${counterDmg} skada (+1 röd laddning)!`;
+
+    if (cb.enemy.hp <= 0) {
+      cb.phase = 'feedback';
+      cb.feedback = { correct: true, rightAnswer: '', text: cb.log };
+      render();
+      clearAnimsSoon();
+      window.setTimeout(() => {
+        if (state.combat) finishCombatWin();
+      }, 850);
+      return;
+    }
   }
-  cb.log =
-    blocked > 0
-      ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
-      : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`;
 
   if (state.hero.hp <= 0) {
     handleDefeat();
@@ -687,9 +758,11 @@ function answerCombatQuestion(choice: string): void {
         SFX.hit(true);
         const stunDmg = state.zone === 2 ? 8 : 6;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
+        state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
         cb.enemyAnim = 'anim-shake';
         cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
-        cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada!`;
+        triggerVfx('lightning', true);
+        cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada (+1 röd laddning)!`;
         cb.combo++;
         if (cb.enemy.hp <= 0) {
           finishCombatWin();
@@ -732,6 +805,7 @@ function answerCombatQuestion(choice: string): void {
 
   if (correct) {
     cb.combo++;
+    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
     const comboBonus = cb.combo >= 2 ? 1 : 0;
     const parts: string[] = [];
 
@@ -747,6 +821,12 @@ function answerCombatQuestion(choice: string): void {
       cb.heroAnim = 'anim-lunge-right';
       cb.enemyAnim = 'anim-shake';
       cb.enemyFloat = `-${totalDmg}${comboBonus ? ' COMBO!' : ''}`;
+      const isBolt =
+        card.id === 'spark' ||
+        card.id === 'lightning_rune' ||
+        card.id === 'rune_storm' ||
+        card.id === 'blood_moon_bolt';
+      triggerVfx(isBolt ? 'lightning' : 'fireball', cb.combo >= 2 || totalDmg >= 8);
       SFX.hit(cb.combo >= 2);
       parts.push(`${totalDmg} skada`);
     }
@@ -755,6 +835,7 @@ function answerCombatQuestion(choice: string): void {
       const totalShield = card.shield + (card.dmg === 0 ? comboBonus : 0);
       cb.heroShield += totalShield;
       cb.heroFloat = `+${totalShield} 🛡️`;
+      if (card.dmg === 0) triggerVfx('shield', false);
       SFX.shield();
       parts.push(`+${totalShield} sköld`);
     }
@@ -762,6 +843,7 @@ function answerCombatQuestion(choice: string): void {
     if (card.heal > 0) {
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + card.heal);
       cb.heroFloat = `+${card.heal} ❤️`;
+      triggerVfx('heal', false);
       SFX.heal();
       parts.push(`+${card.heal} HP`);
     }
@@ -788,6 +870,7 @@ function answerCombatQuestion(choice: string): void {
 
   cb.phase = 'feedback';
   render();
+  clearAnimsSoon();
 
   if (cb.enemy.hp <= 0) {
     window.setTimeout(() => {
@@ -961,6 +1044,7 @@ document.addEventListener('click', e => {
   else if (act === 'start-zone2') startNewGame(2, true);
   else if (act === 'advance-zone2') advanceToZone2();
   else if (act === 'continue-game') continueSavedGame();
+  else if (act === 'cast-ultimate') unleashUltimate();
   else if (act === 'copy-save-code') {
     const cur = getActiveProfile();
     if (!cur) {

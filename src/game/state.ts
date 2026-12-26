@@ -60,6 +60,7 @@ function normalizeZone(raw: unknown): ZoneId {
 function cloneHero(hero: HeroState): HeroState {
   return {
     ...hero,
+    magicCharge: typeof hero.magicCharge === 'number' ? Math.max(0, Math.min(4, hero.magicCharge)) : 0,
     deck: hero.deck.map(c => ({ ...c })),
     boughtShopIds: [...hero.boughtShopIds],
     pos: { ...hero.pos }
@@ -78,6 +79,7 @@ function normalizeHero(raw: unknown): HeroState | null {
     runes: typeof h.runes === 'number' ? Math.max(0, Math.min(5, h.runes)) : 0,
     stage: typeof h.stage === 'number' ? Math.max(0, h.stage) : 0,
     bonusDmg: typeof h.bonusDmg === 'number' ? Math.max(0, h.bonusDmg) : 0,
+    magicCharge: typeof h.magicCharge === 'number' ? Math.max(0, Math.min(4, h.magicCharge)) : 0,
     deck: h.deck.map(c => ({ ...c })),
     boughtShopIds: Array.isArray(h.boughtShopIds) ? [...h.boughtShopIds] : [],
     pos: h.pos && typeof h.pos.r === 'number' && typeof h.pos.c === 'number' ? { r: h.pos.r, c: h.pos.c } : { r: 0, c: 0 }
@@ -356,6 +358,7 @@ export function createInitialState(): GameState {
       runes: 0,
       stage: 0,
       bonusDmg: 0,
+      magicCharge: 0,
       deck: [],
       boughtShopIds: [],
       pos: { r: 0, c: 0 }

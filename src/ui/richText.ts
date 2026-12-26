@@ -161,11 +161,21 @@ export function formatGameText(text: string): string {
     (_m, w) => `<strong class="hl-boss">${w}</strong>`
   );
 
-  // Celebrations & combos
+  // Celebrations, perfect blocks & combos
   out = replacePlainSegments(
     out,
     /\b(GRYMT!|Rätt!|\d+\s+i rad-COMBO!?)\b/g,
     (_m, w) => `<strong class="hl-gold">${w}</strong>`
+  );
+  out = replacePlainSegments(
+    out,
+    /(PERFEKT BLOCK!)/g,
+    (_m, w) => `<strong class="hl-shield">${w}</strong>`
+  );
+  out = replacePlainSegments(
+    out,
+    /(FÖRBJUDEN SUPERMAGI!|Blodstorm|\+1 röd laddning)/g,
+    (_m, w) => `<strong class="hl-dmg">${w}</strong>`
   );
 
   // Damage & red magic

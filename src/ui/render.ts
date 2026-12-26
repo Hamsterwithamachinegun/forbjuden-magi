@@ -483,18 +483,115 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
   `;
 }
 
+function renderCombatVfx(vfx: string, seq: number): string {
+  if (!vfx) return '';
+  if (vfx === 'fireball') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-fireball"></div>
+        <div class="vfx-impact-red"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'lightning') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <svg class="vfx-bolt" viewBox="0 0 100 180" aria-hidden="true">
+          <polyline points="56,4 32,74 58,78 26,174 74,90 48,86 76,12" fill="#fde047" stroke="#ef4444" stroke-width="5" stroke-linejoin="round" />
+        </svg>
+        <div class="vfx-impact-red"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'ultimate') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-ult-flash"></div>
+        <div class="vfx-ult-beam"></div>
+        <svg class="vfx-bolt vfx-bolt-ult" viewBox="0 0 100 180" aria-hidden="true">
+          <polyline points="56,4 28,74 60,78 22,174 78,88 46,84 78,10" fill="#fef08a" stroke="#dc2626" stroke-width="6" stroke-linejoin="round" />
+        </svg>
+        <div class="vfx-ult-ring"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'shield') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-shield-dome"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'perfect_block') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-shield-dome vfx-shield-perfect"></div>
+        <div class="vfx-counter-beam"></div>
+        <div class="vfx-impact-blue"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'heal') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-heal-aura"></div>
+        <span class="vfx-spark s1">✦</span>
+        <span class="vfx-spark s2">✦</span>
+        <span class="vfx-spark s3">✦</span>
+      </div>
+    `;
+  }
+  if (vfx === 'slime_splash') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-slime-glob"></div>
+        <div class="vfx-impact-green"></div>
+      </div>
+    `;
+  }
+  if (vfx === 'enemy_hit') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-enemy-slash"></div>
+      </div>
+    `;
+  }
+  return '';
+}
+
 function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: ProfileViewContext): string {
   const cb = state.combat!;
   const h = state.hero;
   const e = cb.enemy;
   const heroPct = Math.round((h.hp / h.maxHp) * 100);
   const enemyPct = Math.round((e.hp / e.maxHp) * 100);
+  const charge = Math.max(0, Math.min(4, h.magicCharge ?? 0));
+  const ultReady = charge >= 4;
+  const ultDmg = 12 + h.stage * 2 + h.bonusDmg;
+
+  const chargeOrbs = Array.from({ length: 4 }, (_, i) =>
+    `<span class="magic-orb ${i < charge ? 'filled' : ''}"></span>`
+  ).join('');
+
+  const ultimateBarHtml = `
+    <div class="ult-bar ${ultReady ? 'ready' : ''}">
+      <div class="ult-bar-left">
+        <span class="ult-title">🔥 Röd Supermagi</span>
+        <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
+        <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+      </div>
+      ${ultReady && cb.phase === 'choose_card'
+        ? `<button data-action="cast-ultimate" class="btn-ult">🔥 SLÄPP LOSS BLODSTORM (${ultDmg}⚔️ + 3🛡️)</button>`
+        : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
+    </div>
+  `;
 
   let actionPanel = '';
 
   if (cb.phase === 'choose_card') {
     actionPanel = `
       <div style="display:flex;flex-direction:column;gap:12px;">
+        ${ultimateBarHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
           ${cb.combo >= 2 ? `<span class="pill pill-attack">🔥 ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
@@ -588,8 +685,9 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack">
-      <div class="arena">
+      <div class="arena ${cb.arenaShake ? 'arena-shake' : ''}">
         ${renderEnvLayer(cb.envId)}
+        ${renderCombatVfx(cb.vfx, cb.vfxSeq)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
           <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite')}</div>
