@@ -1,11 +1,12 @@
-import type { AdultSettings, Question } from '../types';
-import { pickOne, shuffle } from './rng';
+import type { AdultSettings, Question, ZoneId } from '../types';
+import { pickOne, randFloat, shuffle } from './rng';
 
 interface SwedishItem {
   prompt: string;
   choices: string[];
   answer: string;
   topic: string;
+  zone?: ZoneId;
 }
 
 export const SV_READING: SwedishItem[] = [
@@ -34,7 +35,18 @@ export const SV_READING: SwedishItem[] = [
   { prompt: 'Spejaren tappar sin tunga hjälm i leran när han springer efter dig. Nu har han inget skydd på huvudet. Vad tappade han?', choices: ['Sin hjälm', 'Sin häst', 'Sin bok', 'Sin mat'], answer: 'Sin hjälm', topic: 'Läsa & förstå' },
   { prompt: 'Det finns tre dörrar i berget. Bakom dörr ett hörs vatten. Bakom dörr två hörs vildsvin. Dörr tre är tyst. Vilken dörr är lugnast?', choices: ['Dörr tre', 'Dörr ett', 'Dörr två', 'Alla dörrar'], answer: 'Dörr tre', topic: 'Läsa & förstå' },
   { prompt: 'Smugglaren har glömt sin lykta, så han ser knappt sina mynt i mörkret. Vad saknar han?', choices: ['Ljus', 'Vatten', 'Snö', 'Skor'], answer: 'Ljus', topic: 'Läsa & förstå' },
-  { prompt: 'Vilket av orden är INTE ett vapen eller skydd?', choices: ['Kudde', 'Svärd', 'Sköld', 'Spjut'], answer: 'Kudde', topic: 'Läsa & förstå' }
+  { prompt: 'Vilket av orden är INTE ett vapen eller skydd?', choices: ['Kudde', 'Svärd', 'Sköld', 'Spjut'], answer: 'Kudde', topic: 'Läsa & förstå' },
+  // Zon 2: Giftträsket & Slemgrottan
+  { prompt: 'I Giftträsket bubblar den gröna pölen högt. Bredvid ligger stadiga stenar som bildar en torr väg. Var ska du sätta fötterna?', choices: ['På stenarna', 'I den gröna pölen', 'I djupa leran', 'På ett löv'], answer: 'På stenarna', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'En Slime Blob har svalt en glänsande dolk. Den syns tydligt genom den gröna magen. Varför kan man se dolken?', choices: ['Slemmet är genomskinligt', 'Dolken flyger ovanför', 'Slime Blob har en ficka', 'Magen är av trä'], answer: 'Slemmet är genomskinligt', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'Giftig Slime har vassa kristaller på ryggen, men tål inte het röd eld. Vilket kort passar bäst mot den?', choices: ['Ett eldkort', 'En isbit', 'Ett träsvärd', 'En snöboll'], answer: 'Ett eldkort', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'Dimman i träsket ligger så tät att du knappt ser dina stövlar. Men din röda kristallstav lyser upp stigen framför dig. Vad hjälper dig att se?', choices: ['Kristallstaven', 'Dimman', 'Stövlarna', 'Ett träd'], answer: 'Kristallstaven', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'På grottväggen står en varning: "Kliva aldrig i gröna vattenfall, det fräter på skorna!" Vad ska du INTE göra?', choices: ['Gå i gröna vattenfallet', 'Läsa varningen', 'Tända en fackla', 'Hålla i staven'], answer: 'Gå i gröna vattenfallet', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'Giant Slime Blob skakar och drar ihop sig innan en Syra-tsunami. Då vet du att en jätteattack kommer snart. Vad är smart att göra?', choices: ['Förbereda skydd eller bryta den', 'Stå helt stilla och blunda', 'Slänga bort skölden', 'Ta av rustningen'], answer: 'Förbereda skydd eller bryta den', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'Smugglaren i träsket har gömt sin båt under hängande mossa så vakterna inte ska hitta den. Varför täckte han båten?', choices: ['För att gömma den', 'För att måla den röd', 'För att sova i den', 'För att göra den tung'], answer: 'För att gömma den', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'I Slemgrottan droppar kallt vatten från taket och facklorna fladdrar. Vilket ord passar bäst i meningen? "Grottan är mörk och ___."', choices: ['fuktig', 'randig', 'söt', 'fyrkantig'], answer: 'fuktig', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'En Träskvakt tappar sin gyllene sköld i gyttjan och får inte upp den igen. Vad har hänt med skölden?', choices: ['Den fastnade i leran', 'Den flög iväg', 'Den blev till guldmynt', 'Den försvann i himlen'], answer: 'Den fastnade i leran', topic: 'Läsa & förstå', zone: 2 },
+  { prompt: 'Vilket ord betyder nästan samma sak som "giftig"?', choices: ['Farlig att äta', 'Jättegod', 'Mjuk och varm', 'Helt osynlig'], answer: 'Farlig att äta', topic: 'Läsa & förstå', zone: 2 }
 ];
 
 export const SV_SPELLING: SwedishItem[] = [
@@ -63,7 +75,16 @@ export const SV_SPELLING: SwedishItem[] = [
   { prompt: 'Vilka bokstäver saknas i runordet?   F A _ _ L A', choices: ['CK', 'K', 'GG', 'KK'], answer: 'CK', topic: 'Runstavning' },
   { prompt: 'Vilken bokstav saknas i runordet?   S T _ Ä R N A', choices: ['J', 'G', 'K', 'H'], answer: 'J', topic: 'Runstavning' },
   { prompt: 'Vilka bokstäver saknas i runordet?   V A _ _ E N', choices: ['TT', 'T', 'DD', 'DT'], answer: 'TT', topic: 'Runstavning' },
-  { prompt: 'Vilka bokstäver saknas i runordet?   K U _ _', choices: ['NG', 'GN', 'NK', 'GG'], answer: 'NG', topic: 'Runstavning' }
+  { prompt: 'Vilka bokstäver saknas i runordet?   K U _ _', choices: ['NG', 'GN', 'NK', 'GG'], answer: 'NG', topic: 'Runstavning' },
+  // Zon 2: Träsk-stavning & runord
+  { prompt: 'Hur stavas det kladdiga och blöta i träsket?', choices: ['gyttja', 'gytja', 'jyttja', 'gyttia'], answer: 'gyttja', topic: 'Stavning', zone: 2 },
+  { prompt: 'Välj rätt stavning på det som växer grönt på stenarna:', choices: ['mossa', 'mosa', 'måssa', 'mossaa'], answer: 'mossa', topic: 'Stavning', zone: 2 },
+  { prompt: 'Hur stavas det vita diset över träsket?', choices: ['dimma', 'dima', 'dimmaa', 'demma'], answer: 'dimma', topic: 'Stavning', zone: 2 },
+  { prompt: 'Välj rätt stavning på platsen där Giant Slime Blob bor:', choices: ['grotta', 'grota', 'gråtta', 'grottta'], answer: 'grotta', topic: 'Stavning', zone: 2 },
+  { prompt: 'Hur stavas stenen på toppen av Skuggmästarens stav?', choices: ['kristall', 'kristal', 'krystall', 'cristall'], answer: 'kristall', topic: 'Stavning', zone: 2 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   D I _ _ A', choices: ['MM', 'M', 'NN', 'MN'], answer: 'MM', topic: 'Runstavning', zone: 2 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   G R O _ _ A', choices: ['TT', 'T', 'DD', 'PP'], answer: 'TT', topic: 'Runstavning', zone: 2 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   S L E _ _ I G', choices: ['MM', 'M', 'NN', 'BB'], answer: 'MM', topic: 'Runstavning', zone: 2 }
 ];
 
 export const SV_OPPOSITES: SwedishItem[] = [
@@ -94,10 +115,21 @@ export const SV_OPPOSITES: SwedishItem[] = [
   { prompt: 'Bygg ett sammansatt ord!  ELD + ___  (en brinnande magiattack)', choices: ['klot', 'kudde', 'spade', 'byxa'], answer: 'klot', topic: 'Sammansatta ord' },
   { prompt: 'Bygg ett sammansatt ord!  STÅL + ___  (skydd på huvudet)', choices: ['hjälm', 'kaka', 'pinne', 'fågel'], answer: 'hjälm', topic: 'Sammansatta ord' },
   { prompt: 'Bygg ett sammansatt ord!  NATT + ___  (någon som vaktar i mörkret)', choices: ['vakt', 'sol', 'glass', 'blomma'], answer: 'vakt', topic: 'Sammansatta ord' },
-  { prompt: 'Bygg ett sammansatt ord!  PANSAR + ___  (ett bepansrat vildsvin)', choices: ['galt', 'sked', 'sko', 'tröja'], answer: 'galt', topic: 'Sammansatta ord' }
+  { prompt: 'Bygg ett sammansatt ord!  PANSAR + ___  (ett bepansrat vildsvin)', choices: ['galt', 'sked', 'sko', 'tröja'], answer: 'galt', topic: 'Sammansatta ord' },
+  // Zon 2: Träsk-motsatser & sammansatta ord
+  { prompt: 'Vad är motsatsen till DJUP?', choices: ['Grund', 'Grön', 'Tung', 'Vass'], answer: 'Grund', topic: 'Motsatser', zone: 2 },
+  { prompt: 'Vad är motsatsen till SÄKER?', choices: ['Farlig', 'Snäll', 'Kort', 'Hög'], answer: 'Farlig', topic: 'Motsatser', zone: 2 },
+  { prompt: 'Bygg ett sammansatt ord!  GIFT + ___  (en farlig våtmark)', choices: ['träsk', 'kudde', 'glass', 'penna'], answer: 'träsk', topic: 'Sammansatta ord', zone: 2 },
+  { prompt: 'Bygg ett sammansatt ord!  SLEM + ___  (där jätteslemmet bor)', choices: ['grotta', 'cykel', 'mössa', 'bok'], answer: 'grotta', topic: 'Sammansatta ord', zone: 2 },
+  { prompt: 'Bygg ett sammansatt ord!  SKUGG + ___  (din nya form i Zon 2)', choices: ['mästare', 'stol', 'säng', 'kaka'], answer: 'mästare', topic: 'Sammansatta ord', zone: 2 },
+  { prompt: 'Bygg ett sammansatt ord!  BLOD + ___  (ett starkt blixtkort)', choices: ['måne', 'sked', 'dörr', 'tröja'], answer: 'måne', topic: 'Sammansatta ord', zone: 2 }
 ];
 
-export function generateSwedishQuestion(settings: AdultSettings, usedPrompts: string[]): Question {
+export function generateSwedishQuestion(
+  settings: AdultSettings,
+  usedPrompts: string[],
+  zone: ZoneId = 1
+): Question {
   const pools: SwedishItem[] = [];
   if (settings.svReading) pools.push(...SV_READING);
   if (settings.svSpelling) pools.push(...SV_SPELLING);
@@ -109,7 +141,10 @@ export function generateSwedishQuestion(settings: AdultSettings, usedPrompts: st
     usedPrompts.length = 0;
     fresh = list;
   }
-  const item = pickOne(fresh);
+
+  // In Zone 2, prefer fresh swamp-themed Swedish questions ~55% of the time when available
+  const swampFresh = zone === 2 ? fresh.filter(it => it.zone === 2) : [];
+  const item = swampFresh.length > 0 && randFloat() < 0.55 ? pickOne(swampFresh) : pickOne(fresh);
   usedPrompts.push(item.prompt);
 
   return {

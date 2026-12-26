@@ -309,9 +309,9 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Svenska (80 varierade uppgifter)</div>
+          <div class="eyebrow">Svenska (104 varierade uppgifter)</div>
           <div class="grid-3">
-            ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Lagom korta äventyrstexter')}
+            ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Skog & träsk-äventyrstexter')}
             ${toggleBtn('svSpelling', 'Stavning & runord', 'Åk 2-3 • Dubbelteckning, sj/tj/ng & luckor')}
             ${toggleBtn('svOpposites', 'Motsatser & sammansatta ord', 'Åk 1-3 • Ordförråd & ordbygge')}
           </div>
@@ -353,6 +353,7 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     enemy: { icon: '⚔️', label: 'Fiende', sub: 'Strid -> 1 Runa' },
     trap: { icon: '⚠️', label: state.zone === 2 ? 'Träskfälla' : 'Fälla', sub: 'Desarmera' },
     chest: { icon: '📦', label: 'Runkista', sub: 'Skatt & HP' },
+    choice: { icon: '🔮', label: 'Mystiskt val', sub: 'Välj belöning' },
     shop: { icon: '🛒', label: 'Smugglare', sub: 'Köp kort' },
     boss: { icon: state.zone === 2 ? '🟢' : '🐗', label: zMeta.bossName, sub: bossUnlocked ? 'UTMANA BOSS!' : `Kräver ${h.runes}/5 runor` }
   };
@@ -368,7 +369,10 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     else if (tile.type === 'boss' && bossUnlocked) classes.push('boss-ready');
     else if (!revealed) classes.push('hidden-tile');
     else if (tile.cleared && tile.type !== 'camp' && tile.type !== 'shop') classes.push('cleared-tile');
-    else if (clickable) classes.push('clickable-tile');
+    else if (clickable) {
+      classes.push('clickable-tile');
+      if (tile.type === 'choice') classes.push('choice-tile');
+    }
 
     let tileArtHtml = `<div style="font-size:28px;line-height:1;">${meta.icon}</div>`;
     let tileLabel = meta.label;
@@ -379,6 +383,8 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
       tileArtHtml = spriteImg('trap', 56, 'Fälla', 'tile-sprite');
     } else if (tile.type === 'chest') {
       tileArtHtml = spriteImg('chest', 56, 'Runkista', 'tile-sprite');
+    } else if (tile.type === 'choice') {
+      tileArtHtml = spriteImg('runestone', 54, 'Mystiskt val', 'tile-sprite anim-rune');
     } else if (tile.type === 'shop' && READY_OPTIONAL_ART.shopIcon) {
       tileArtHtml = spriteImg('shop', 56, 'Smugglare', 'tile-sprite');
     } else if (tile.type === 'enemy') {
@@ -621,6 +627,79 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
 
 function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
   const ev = state.eventData!;
+
+  if (ev.kind === 'choice' && ev.scenario) {
+    const sc = ev.scenario;
+    const pickedOpt = ev.chosenOption ?? null;
+    const q = ev.question ?? null;
+
+    return `
+      ${renderTopBar(state, ctx)}
+      <section class="panel section-stack anim-pop event-card" style="max-width:720px;margin:0 auto;width:100%;">
+        <div class="event-banner">
+          ${renderEnvLayer(ev.envId)}
+          <div class="event-banner-inner">
+            <div style="display:flex;align-items:center;gap:14px;">
+              ${spriteImg(sc.art, 78, sc.title)}
+              <div>
+                <div class="eyebrow" style="color:var(--brass);">✨ Mystisk händelse</div>
+                <h2 class="title-md">${sc.title}</h2>
+                <p class="small muted" style="margin:5px 0 0;"><em>${formatGameText(sc.story)}</em></p>
+              </div>
+            </div>
+            ${q ? '<button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>' : ''}
+          </div>
+        </div>
+
+        ${!pickedOpt ? `
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <strong class="small" style="text-align:center;">Vad väljer du, ${playerDisplayName(ctx)}?</strong>
+            <div class="grid-2">
+              ${sc.options.map(opt => {
+                const cantAfford = opt.goldCost > 0 && state.hero.gold < opt.goldCost;
+                const isBrave = opt.id === 'brave';
+                return `
+                  <button data-choice-opt="${opt.id}" ${cantAfford ? 'disabled' : ''} class="hand-card ${isBrave ? 'card-attack' : 'card-shield'}" style="${cantAfford ? 'opacity:0.48;cursor:not-allowed;' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <span class="pill ${isBrave ? 'pill-attack' : 'pill-shield'}">${opt.badge}</span>
+                      ${opt.goldCost > 0 ? `<span class="pill hl-gold">🪙 ${opt.goldCost} guld</span>` : '<span class="pill pill-swamp">Gratis</span>'}
+                    </div>
+                    <div>
+                      <div class="card-title">${opt.title}</div>
+                      <div class="card-desc">${formatGameText(opt.desc)}</div>
+                    </div>
+                    <div class="xs" style="color:${cantAfford ? '#fca5a5' : 'var(--brass)'};font-weight:900;padding-top:8px;border-top:1px solid var(--border);">
+                      ${cantAfford ? `Kräver ${opt.goldCost} guld` : 'Välj detta →'}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : q ? `
+          <div class="event-q-box anim-pop">
+            <div class="eyebrow" style="margin-bottom:8px;">${pickedOpt.badge} • ${q.topic}</div>
+            ${q.visualHtml || ''}
+            <div class="${q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short'}">${formatQuestionPrompt(q.prompt, q.subject)}</div>
+          </div>
+
+          ${!ev.resolved ? `
+            <div class="answer-grid">
+              ${q.choices.map(ch => `
+                <button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn">${escapeHtml(ch)}</button>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="banner ${ev.won ? 'ok' : 'warn'} anim-pop" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+              <div style="font-weight:800;font-size:17px;">${formatGameText(ev.resultText ?? '')}</div>
+              <button data-action="back-to-map" class="btn-primary">Fortsätt utforska →</button>
+            </div>
+          `}
+        ` : ''}
+      </section>
+    `;
+  }
+
   const isTrap = ev.kind === 'trap';
   const q = ev.question!;
   const promptClass = q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short';

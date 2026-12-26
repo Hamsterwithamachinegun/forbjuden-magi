@@ -3,6 +3,7 @@ import { SFX, speakSv } from './audio/sfx';
 import {
   artUrl,
   getBossTemplate,
+  getChoiceScenarios,
   getEnemyTemplates,
   getZoneEnvironments,
   getZoneMeta,
@@ -282,7 +283,47 @@ function handleTileClick(r: number, c: number): void {
     startEvent('trap', tile);
   } else if (tile.type === 'chest') {
     startEvent('chest', tile);
+  } else if (tile.type === 'choice') {
+    startChoiceEvent(tile);
   }
+}
+
+let lastChoiceId = '';
+
+function startChoiceEvent(tile: MapTile): void {
+  const scenarios = getChoiceScenarios(state.zone);
+  const pool = scenarios.filter(s => s.id !== lastChoiceId);
+  const scenario = pickOne(pool.length ? pool : scenarios);
+  lastChoiceId = scenario.id;
+  state.eventData = {
+    kind: 'choice',
+    tile,
+    envId: pickRandomEnvId(false),
+    scenario,
+    chosenOption: null,
+    resolved: false,
+    won: false,
+    picked: null
+  };
+  state.screen = 'event';
+  render();
+}
+
+function pickChoiceOption(optId: 'brave' | 'safe'): void {
+  const ev = state.eventData;
+  if (!ev || ev.kind !== 'choice' || !ev.scenario || ev.chosenOption) return;
+  const opt = ev.scenario.options.find(o => o.id === optId);
+  if (!opt) return;
+  if (opt.goldCost > 0 && state.hero.gold < opt.goldCost) {
+    SFX.wrong();
+    showToast(`Du behöver ${opt.goldCost} guld för det modiga valet! Prova det trygga valet i stället.`);
+    return;
+  }
+  SFX.click();
+  ev.chosenOption = opt;
+  ev.question = nextQuestion(state, opt.subject, opt.diff, true);
+  render();
+  if (state.settings.autoRead) speakSv(ev.question.prompt);
 }
 
 function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
@@ -310,6 +351,66 @@ function answerEvent(choice: string): void {
   ev.won = correct;
   ev.picked = choice;
   ev.tile.cleared = true;
+
+  if (ev.kind === 'choice' && ev.chosenOption) {
+    const opt = ev.chosenOption;
+    if (opt.goldCost > 0) {
+      state.hero.gold = Math.max(0, state.hero.gold - opt.goldCost);
+    }
+
+    if (correct) {
+      const gained: string[] = [];
+      const r = opt.reward;
+      if (r.bonusDmg) {
+        state.hero.bonusDmg += r.bonusDmg;
+        gained.push(`+${r.bonusDmg} extra skada på alla attackkort`);
+        SFX.levelUp();
+      }
+      if (r.maxHp) {
+        state.hero.maxHp += r.maxHp;
+        state.hero.hp += r.maxHp;
+        gained.push(`+${r.maxHp} Max-HP`);
+        if (!r.bonusDmg) SFX.levelUp();
+      }
+      if (r.fullHeal) {
+        state.hero.hp = state.hero.maxHp;
+        gained.push('full HP');
+        if (!r.bonusDmg && !r.maxHp) SFX.heal();
+      } else if (r.heal) {
+        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + r.heal);
+        gained.push(`+${r.heal} HP`);
+        if (!r.bonusDmg && !r.maxHp) SFX.heal();
+      }
+      if (r.gold) {
+        state.hero.gold += r.gold;
+        gained.push(`+${r.gold} guld`);
+        if (!r.bonusDmg && !r.maxHp && !r.fullHeal && !r.heal) SFX.coin();
+      }
+      ev.resultText = `✨ Rätt svar! Du vann ${gained.join(' & ')}!`;
+    } else {
+      const notes: string[] = [];
+      if (opt.failDamage) {
+        state.hero.hp = Math.max(1, state.hero.hp - opt.failDamage);
+        notes.push(`-${opt.failDamage} HP`);
+        SFX.enemyHit();
+      } else {
+        SFX.wrong();
+      }
+      if (opt.failGold) {
+        state.hero.gold += opt.failGold;
+        notes.push(`+${opt.failGold} guld tröstpris`);
+      }
+      if (opt.failHeal) {
+        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + opt.failHeal);
+        notes.push(`+${opt.failHeal} HP`);
+      }
+      const suffix = notes.length ? ` (${notes.join(', ')})` : '';
+      ev.resultText = `💡 Nästan! Rätt svar var "${ev.question.answer}"${suffix}.`;
+    }
+    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+    render();
+    return;
+  }
 
   if (correct) {
     SFX.coin();
@@ -841,6 +942,11 @@ document.addEventListener('click', e => {
 
   if (btn.dataset.evAnswer !== undefined) {
     answerEvent(decodeURIComponent(btn.dataset.evAnswer));
+    return;
+  }
+
+  if (btn.dataset.choiceOpt === 'brave' || btn.dataset.choiceOpt === 'safe') {
+    pickChoiceOption(btn.dataset.choiceOpt);
     return;
   }
 

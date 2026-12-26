@@ -5,9 +5,10 @@ import { getEnemyTemplates } from './data';
 export function createZoneMap(zone: ZoneId = 1): MapTile[][] {
   const enemies = getEnemyTemplates(zone);
   const pool: TileType[] = [
-    'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy',
-    'trap', 'trap', 'trap',
+    'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy',
+    'trap', 'trap',
     'chest', 'chest',
+    'choice', 'choice',
     'shop', 'shop'
   ];
   const shuffled = shuffle(pool);

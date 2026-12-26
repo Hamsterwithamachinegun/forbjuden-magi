@@ -1,4 +1,4 @@
-import type { Card, EncounterEnv, EnemyTemplate, ShopItem, ZoneId } from '../types';
+import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, ShopItem, ZoneId } from '../types';
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
@@ -405,4 +405,197 @@ export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {
 
 export function getBossTemplate(zone: ZoneId): EnemyTemplate {
   return zone === 2 ? GIANT_SLIME_BOSS : GIANT_BOAR_BOSS;
+}
+
+export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
+  {
+    id: 'z1_blood_altar',
+    zone: 1,
+    title: 'Blodrunans altare',
+    story: 'En uråldrig röd runsten pulserar på en mossig sten. Du känner hur den förbjudna magin viskar efter mod.',
+    art: 'runestone',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Offra 10 guld och väck runan',
+        desc: 'Klurigare matte • Vinst: +1 extra skada på alla attackkort!',
+        goldCost: 10,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { bonusDmg: 1 },
+        failDamage: 3
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Hämta kraft lugnt från runan',
+        desc: 'Lätt svenska • Vinst: +6 HP & +10 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { heal: 6, gold: 10 },
+        failGold: 4
+      }
+    ]
+  },
+  {
+    id: 'z1_wanderer',
+    zone: 1,
+    title: 'Den gamle vandraren',
+    story: 'Vid stigen sitter en ärrad magiker i trasig mantel. Han håller fram en förseglad rulle med lila vax.',
+    art: 'shop',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Köp hemliga rullen (12 guld)',
+        desc: 'Mellanuppgift i svenska • Vinst: +3 Max-HP & full HP!',
+        goldCost: 12,
+        subject: 'svenska',
+        diff: 'normal',
+        reward: { maxHp: 3, fullHeal: true },
+        failDamage: 2
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Hjälp honom räkna sina mynt',
+        desc: 'Lätt matte • Vinst: +16 guld i tackgåva.',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'easy',
+        reward: { gold: 16 },
+        failGold: 5
+      }
+    ]
+  },
+  {
+    id: 'z1_guard_wagon',
+    zone: 1,
+    title: 'Ljusvaktens övergivna vagn',
+    story: 'En vält vagn från Ljusgudens vakter ligger i diket. En låst vapenlåda och en hel lila brygd glimmar där inne.',
+    art: 'chest',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Bryt upp skattlådan',
+        desc: 'Klurigare matte • Vinst: +26 guld!',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { gold: 26 },
+        failDamage: 3
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Ta lila brygden och smyg vidare',
+        desc: 'Lätt svenska • Vinst: full HP & +8 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { fullHeal: true, gold: 8 },
+        failHeal: 4
+      }
+    ]
+  },
+  {
+    id: 'z2_brew_cauldron',
+    zone: 2,
+    title: 'Det bubblande brygdkaret',
+    story: 'Mellan krokiga träskträd står en rykande kittel full med stark lila brygd och blanka guldmynt på botten.',
+    art: 'shop',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Drick av den starka lila brygden',
+        desc: 'Klurigare matte • Vinst: +4 Max-HP & full HP!',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { maxHp: 4, fullHeal: true },
+        failDamage: 4
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Fiska upp mynten ur gyttjan',
+        desc: 'Mellanuppgift i svenska • Vinst: +22 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'normal',
+        reward: { gold: 22 },
+        failGold: 6
+      }
+    ]
+  },
+  {
+    id: 'z2_cavern_rift',
+    zone: 2,
+    title: 'Slemgrottans glödande spricka',
+    story: 'En röd magispricka lyser rakt genom grottväggen. Luften sprakar av uråldrig förbjuden kraft.',
+    art: 'runestone',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Satsa 12 guld i run-sprickan',
+        desc: 'Klurigare matte • Vinst: +1 extra skada & +10 guld!',
+        goldCost: 12,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { bonusDmg: 1, gold: 10 },
+        failDamage: 4
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Läs runorna på grottväggen',
+        desc: 'Lätt svenska • Vinst: +16 guld & +5 HP.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 16, heal: 5 },
+        failGold: 5
+      }
+    ]
+  },
+  {
+    id: 'z2_mist_smuggler',
+    zone: 2,
+    title: 'Smugglaren i träskdimman',
+    story: 'En vilsekommen smugglare vinkar med sin gröna lykta och erbjuder ett hemligt vad i dimman.',
+    art: 'chest',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Satsa 10 guld på smugglarens skatt',
+        desc: 'Blandad mellanuppgift • Vinst: +34 guld & +5 HP!',
+        goldCost: 10,
+        subject: 'mix',
+        diff: 'normal',
+        reward: { gold: 34, heal: 5 },
+        failDamage: 3
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Visa honom vägen ut ur träsket',
+        desc: 'Lätt svenska • Vinst: +18 guld i belöning.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 18 },
+        failGold: 6
+      }
+    ]
+  }
+];
+
+export function getChoiceScenarios(zone: ZoneId): ChoiceScenario[] {
+  return CHOICE_SCENARIOS.filter(s => s.zone === zone);
 }

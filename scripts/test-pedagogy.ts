@@ -1,5 +1,12 @@
 import { createZone1Map, createZoneMap } from '../src/game/map';
-import { getBossTemplate, getEnemyTemplates, getShopCatalogForZone, STARTER_DECK, UPGRADE_CARD } from '../src/game/data';
+import {
+  getBossTemplate,
+  getChoiceScenarios,
+  getEnemyTemplates,
+  getShopCatalogForZone,
+  STARTER_DECK,
+  UPGRADE_CARD
+} from '../src/game/data';
 import {
   createInitialState,
   createOrLoadPlayerProfile,
@@ -92,10 +99,15 @@ if (loadProfiles().length !== 1 || getActiveProfile()?.id !== imported.id) {
   throw new Error('deletePlayerProfile did not switch active profile cleanly!');
 }
 
-// 2. Test Zone 1 & Zone 2 data integrity
+// 2. Test Zone 1 & Zone 2 data integrity + choice tiles & scenarios
 const z1Map = createZone1Map();
 const z2Map = createZoneMap(2);
 if (z1Map.length !== 4 || z2Map.length !== 4) throw new Error('Expected 4x4 maps for both zones');
+if (z1Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 1 map');
+if (z2Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 2 map');
+if (getChoiceScenarios(1).length !== 3 || getChoiceScenarios(2).length !== 3) {
+  throw new Error('Expected 3 choice scenarios per zone');
+}
 if (getEnemyTemplates(2).length !== 3 || getBossTemplate(2).kind !== 'giant_slime') {
   throw new Error('Zone 2 enemy/boss templates mismatch');
 }
@@ -103,8 +115,22 @@ if (getShopCatalogForZone(2).length <= getShopCatalogForZone(1).length) {
   throw new Error('Zone 2 shop should include Zone 2 exclusive cards');
 }
 
-// 3. Test pedagogy engine across all 14 topics (240 questions)
+// Verify every single Swedish item (all 104) has 4 unique choices including answer & valid richText
+const allSwedish = [...SV_READING, ...SV_SPELLING, ...SV_OPPOSITES];
+if (allSwedish.length !== 104) throw new Error(`Expected 104 Swedish items, got ${allSwedish.length}`);
+for (const it of allSwedish) {
+  if (it.choices.length !== 4 || new Set(it.choices).size !== 4 || !it.choices.includes(it.answer)) {
+    throw new Error(`Invalid Swedish item: ${it.prompt}`);
+  }
+  const h = formatQuestionPrompt(it.prompt, 'svenska');
+  const op = (h.match(/<(span|strong|em)\b/g) || []).length;
+  const cl = (h.match(/<\/(span|strong|em)>/g) || []).length;
+  if (op !== cl) throw new Error(`Unbalanced richText in Swedish item: ${it.prompt}`);
+}
+
+// 3. Test pedagogy engine across all 14 topics (240 questions across Zone 1 & Zone 2)
 const st = createInitialState();
+st.zone = 2;
 st.settings = {
   mathAdd20: true,
   mathAdd100: true,

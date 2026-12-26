@@ -44,6 +44,6 @@ export function nextQuestion(
   }
 
   return chosen === 'svenska'
-    ? generateSwedishQuestion(state.settings, state.usedSvPrompts)
-    : generateMathQuestion(state.settings, difficulty, allowStory, state.recentMathKeys);
+    ? generateSwedishQuestion(state.settings, state.usedSvPrompts, state.zone)
+    : generateMathQuestion(state.settings, difficulty, allowStory, state.recentMathKeys, state.zone);
 }

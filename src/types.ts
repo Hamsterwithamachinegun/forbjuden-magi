@@ -3,7 +3,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
 export type ZoneId = 1 | 2;
 export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar' | 'slime' | 'toxic_slime' | 'giant_slime';
-export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'boss';
+export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' | 'boss';
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 
 export interface AdultSettings {
@@ -125,14 +125,46 @@ export interface CombatState {
   winReward?: { goldGain: number; runeGain: number };
 }
 
+export interface ChoiceOption {
+  id: 'brave' | 'safe';
+  badge: string;
+  title: string;
+  desc: string;
+  goldCost: number;
+  subject: Subject | 'mix';
+  diff: Difficulty;
+  reward: {
+    gold?: number;
+    heal?: number;
+    fullHeal?: boolean;
+    maxHp?: number;
+    bonusDmg?: number;
+  };
+  failDamage?: number;
+  failGold?: number;
+  failHeal?: number;
+}
+
+export interface ChoiceScenario {
+  id: string;
+  zone: ZoneId;
+  title: string;
+  story: string;
+  art: 'runestone' | 'chest' | 'shop' | 'camp';
+  options: [ChoiceOption, ChoiceOption];
+}
+
 export interface EventData {
-  kind?: 'trap' | 'chest';
+  kind?: 'trap' | 'chest' | 'choice';
   tile?: MapTile;
   envId?: string;
+  scenario?: ChoiceScenario;
+  chosenOption?: ChoiceOption | null;
   question?: Question;
   resolved?: boolean;
   won?: boolean;
   picked?: string | null;
+  resultText?: string;
   lostGold?: number;
 }
 

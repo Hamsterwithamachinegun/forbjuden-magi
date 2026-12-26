@@ -1,4 +1,4 @@
-import type { AdultSettings, Difficulty, Question } from '../types';
+import type { AdultSettings, Difficulty, Question, ZoneId } from '../types';
 import { pickOne, randFloat, randInt, shuffle } from './rng';
 
 function makeMathChoices(ans: number, spread = 4): string[] {
@@ -59,55 +59,85 @@ function formatSwedishClock(hour12: number, minute: number): string {
   return `kvart i ${nextH}`;
 }
 
-function storyAdd(a: number, b: number): string {
-  return pickOne([
+function storyAdd(a: number, b: number, zone: ZoneId): string {
+  const z2 = [
+    `I Giftträsket kryper ${a} Slime Blobs upp ur leran och sedan ${b} till. Hur många slem är det totalt?`,
+    `Du fiskar upp ${a} guldmynt ur träsket och hittar ${b} mynt i Slemgrottan. Hur många mynt blir det ihop?`,
+    `Skuggmästarens röda kristallstav laddar ${a} gnistor och suger in ${b} till. Hur många gnistor har den nu?`,
+    `Smugglaren i träsket kokar ${a} lila brygder och häller upp ${b} flaskor till. Hur många flaskor är det?`
+  ];
+  const z1 = [
     `Du laddar ${a} röda gnistor och samlar ${b} till. Hur många gnistor har du nu?`,
     `Du hittar ${a} guldmynt i en säck och ${b} mynt under en sten. Hur många mynt är det?`,
     `Din första runa gör ${a} skada och nästa gör ${b} skada. Hur mycket skada blir det ihop?`,
     `Smugglaren har ${a} lila brygder framme och tar fram ${b} till. Hur många brygder finns det?`,
     `Först kommer ${a} vildsvin ur skogen, sedan ${b} till. Hur många vildsvin är det totalt?`,
     `Du tänder ${a} röda runor på porten och ${b} på muren. Hur många runor lyser nu?`
-  ]);
+  ];
+  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
 }
 
-function storySub(a: number, b: number): string {
-  return pickOne([
+function storySub(a: number, b: number, zone: ZoneId): string {
+  const z2 = [
+    `Giant Slime Blob har ${a} liv. Din Slem-brännare gör ${b} skada. Hur mycket liv har slemmet kvar?`,
+    `I träskpölen bubblar ${a} gröna bubblor. ${b} bubblor spricker med ett plask. Hur många är kvar?`,
+    `Du bär ${a} guldmynt genom dimman och ger ${b} mynt till träsksmugglaren. Hur många mynt har du kvar?`,
+    `Giftig Slime har ${a} sköldpoäng. Din Blodmåne-blixt slår bort ${b}. Hur mycket sköld har den kvar?`
+  ];
+  const z1 = [
     `Galten har ${a} liv. Din röda magi gör ${b} skada. Hur mycket liv har galten kvar?`,
     `Du bär på ${a} guldmynt och köper ett kort för ${b} mynt. Hur många mynt har du kvar?`,
     `Smugglaren har ${a} lila brygder, men säljer ${b} stycken. Hur många flaskor är kvar?`,
     `Det står ${a} ljusvakter vid bron. ${b} av dem går hem. Hur många vakter är kvar?`,
     `Du har ${a} sköldpoäng. Fienden slår för ${b} skada. Hur mycket sköld har du kvar?`,
     `I kistan låg ${a} ädelstenar. Du tappar ${b} på vägen. Hur många har du kvar?`
-  ]);
+  ];
+  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
 }
 
-function storyMissingAdd(a: number, sum: number): string {
-  return pickOne([
+function storyMissingAdd(a: number, sum: number, zone: ZoneId): string {
+  const z2 = [
+    `Slemgrottans port kräver ${sum} röda gnistor. Du har redan ${a}. Hur många gnistor fattas?`,
+    `En Lila Superbrygd kostar ${sum} guld. Du har ${a} guld i börsen. Hur mycket guld saknas?`
+  ];
+  const z1 = [
     `Runporten kräver ${sum} magipoäng. Du har redan ${a}. Hur många poäng fattas?`,
     `Ett nytt kort kostar ${sum} guld. Du har ${a} guld i börsen. Hur mycket guld saknas?`,
     `Staven behöver ${sum} röda gnistor för full kraft. Du har ${a}. Hur många till behövs?`
-  ]);
+  ];
+  return pickOne(zone === 2 && randFloat() < 0.6 ? z2 : z1);
 }
 
-function storyMul(a: number, b: number): string {
-  return pickOne([
+function storyMul(a: number, b: number, zone: ZoneId): string {
+  const z2 = [
+    `Det kommer ${a} Slime Blobs ur dimman och varje bär på ${b} guldmynt. Hur många guldmynt blir det?`,
+    `På ${a} murkna plankor hänger ${b} gröna lyktor på varje. Hur många lyktor lyser i träsket?`,
+    `Din röda kristallstav skickar ${a} blixtar med ${b} skada på varje. Hur mycket skada blir det totalt?`
+  ];
+  const z1 = [
     `Smugglaren har ${a} hyllor med ${b} lila brygder på varje hylla. Hur många brygder är det?`,
     `Du öppnar ${a} små kistor med ${b} guldmynt i varje. Hur många guldmynt får du?`,
     `Din röda blixt träffar ${a} gånger och gör ${b} skada varje gång. Hur mycket skada blir det?`,
     `Det kommer ${a} vildsvin med ${b} vassa tänder var. Hur många tänder är det totalt?`,
     `På kartan finns ${a} läger med ${b} vakter i varje läger. Hur många vakter är det ihop?`
-  ]);
+  ];
+  return pickOne(zone === 2 && randFloat() < 0.65 ? z2 : z1);
 }
 
-function storyDiv(total: number, groups: number): string {
-  return pickOne([
+function storyDiv(total: number, groups: number, zone: ZoneId): string {
+  const z2 = [
+    `Du hittar ${total} guldmynt i träsket och delar dem lika i ${groups} skinnpåsar. Hur många mynt i varje påse?`,
+    `Skuggmästaren delar ${total} lila droppar lika i ${groups} glasflaskor. Hur många droppar i varje flaska?`
+  ];
+  const z1 = [
     `Du delar ${total} guldmynt lika i ${groups} påsar. Hur många mynt ligger i varje påse?`,
     `Smugglaren packar ${total} lila brygder lika i ${groups} lådor. Hur många i varje låda?`,
     `Du har ${total} röda runor och lägger dem lika på ${groups} kort. Hur många runor på varje kort?`
-  ]);
+  ];
+  return pickOne(zone === 2 && randFloat() < 0.6 ? z2 : z1);
 }
 
-function generateClockOrDoubleQuestion(allowStory: boolean): Question {
+function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Question {
   if (randFloat() < 0.55) {
     const hour = randInt(1, 12);
     const minute = pickOne([0, 30, 15, 45] as const);
@@ -121,12 +151,21 @@ function generateClockOrDoubleQuestion(allowStory: boolean): Question {
       set.add(formatSwedishClock(fh, fm));
     }
     const prompt = allowStory
-      ? pickOne([
-          'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
-          'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
-          'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
-          'Titta på urtavlan! Hur mycket är klockan nu?'
-        ])
+      ? pickOne(
+          zone === 2
+            ? [
+                'Dimman lättar i Giftträsket när klockan visar så här. Vad är klockan?',
+                'Träskvakten byter vakt vid den här tiden. Vad är klockan?',
+                'Slemgrottans port öppnas exakt när klockan visar detta. Vad är klockan?',
+                'Titta på urtavlan! Hur mycket är klockan nu?'
+              ]
+            : [
+                'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
+                'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
+                'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
+                'Titta på urtavlan! Hur mycket är klockan nu?'
+              ]
+        )
       : 'Vad är klockan?';
     return {
       subject: 'matte',
@@ -146,7 +185,9 @@ function generateClockOrDoubleQuestion(allowStory: boolean): Question {
     const prompt = allowStory
       ? pickOne([
           `Din röda runa gör DUBBELT så mycket skada! Vad är dubbelt av ${n}?`,
-          `Två vildsvin har ${n} liv var. Hur mycket liv har de tillsammans?`,
+          zone === 2
+            ? `Två Slime Blobs har ${n} liv var. Hur mycket liv har de tillsammans?`
+            : `Två vildsvin har ${n} liv var. Hur mycket liv har de tillsammans?`,
           `Du hittar två lika stora högar med ${n} guldmynt i varje. Hur många mynt blir det?`
         ])
       : `Vad är dubbelt av ${n}?`;
@@ -165,7 +206,9 @@ function generateClockOrDoubleQuestion(allowStory: boolean): Question {
   const prompt = allowStory
     ? pickOne([
         `Du har ${total} guldmynt och delar dem i HÄLFTEN med smugglaren. Hur många får du?`,
-        `Galten hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`,
+        zone === 2
+          ? `Giant Slime Blob hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`
+          : `Galten hade ${total} liv men tappade hälften av en röd blixt. Hur mycket liv är kvar?`,
         `Du häller upp hälften av ${total} lila droppar i en flaska. Hur många droppar blir det?`
       ])
     : `Vad är hälften av ${total}?`;
@@ -183,7 +226,8 @@ export function generateMathQuestion(
   settings: AdultSettings,
   difficulty: Difficulty = 'normal',
   allowStory = true,
-  recentKeys: string[] = []
+  recentKeys: string[] = [],
+  zone: ZoneId = 1
 ): Question {
   const pools: string[] = [];
   if (settings.mathAdd20) pools.push('add20');
@@ -206,7 +250,7 @@ export function generateMathQuestion(
     let q: Question | null = null;
 
     if (pick === 'clockDouble') {
-      q = generateClockOrDoubleQuestion(useStory);
+      q = generateClockOrDoubleQuestion(useStory, zone);
     } else if (pick === 'add20') {
       const roll = randFloat();
       if (roll < 0.42) {
@@ -216,7 +260,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Plus/Minus 0-20',
-          prompt: useStory ? storyAdd(a, b) : `${a} + ${b} = ?`,
+          prompt: useStory ? storyAdd(a, b, zone) : `${a} + ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
           key: `a20:${a}+${b}`
@@ -228,7 +272,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Plus/Minus 0-20',
-          prompt: useStory ? storySub(a, b) : `${a} - ${b} = ?`,
+          prompt: useStory ? storySub(a, b, zone) : `${a} - ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
           key: `s20:${a}-${b}`
@@ -240,7 +284,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Okänd term',
-          prompt: useStory ? storyMissingAdd(a, sum) : `? + ${a} = ${sum}`,
+          prompt: useStory ? storyMissingAdd(a, sum, zone) : `? + ${a} = ${sum}`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
           key: `m20:${a}:${sum}`
@@ -255,7 +299,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Plus/Minus 0-100',
-          prompt: useStory ? storyAdd(a, b) : `${a} + ${b} = ?`,
+          prompt: useStory ? storyAdd(a, b, zone) : `${a} + ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 10),
           key: `a100:${a}+${b}`
@@ -267,7 +311,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Plus/Minus 0-100',
-          prompt: useStory ? storySub(a, b) : `${a} - ${b} = ?`,
+          prompt: useStory ? storySub(a, b, zone) : `${a} - ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 10),
           key: `s100:${a}-${b}`
@@ -282,7 +326,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Gånger 2-5',
-          prompt: useStory ? storyMul(a, b) : `${a} × ${b} = ?`,
+          prompt: useStory ? storyMul(a, b, zone) : `${a} × ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 6),
           key: `m5:${a}x${b}`
@@ -292,7 +336,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Division 2-5',
-          prompt: useStory ? storyDiv(total, a) : `${total} ÷ ${a} = ?`,
+          prompt: useStory ? storyDiv(total, a, zone) : `${total} ÷ ${a} = ?`,
           answer: String(b),
           choices: makeMathChoices(b, 4),
           key: `d5:${total}/${a}`
@@ -307,7 +351,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Gånger 6-10',
-          prompt: useStory ? storyMul(a, b) : `${a} × ${b} = ?`,
+          prompt: useStory ? storyMul(a, b, zone) : `${a} × ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 10),
           key: `m10:${a}x${b}`
@@ -317,7 +361,7 @@ export function generateMathQuestion(
         q = {
           subject: 'matte',
           topic: 'Division 6-10',
-          prompt: useStory ? storyDiv(total, a) : `${total} ÷ ${a} = ?`,
+          prompt: useStory ? storyDiv(total, a, zone) : `${total} ÷ ${a} = ?`,
           answer: String(b),
           choices: makeMathChoices(b, 4),
           key: `d10:${total}/${a}`
