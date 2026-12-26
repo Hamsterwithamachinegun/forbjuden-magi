@@ -2,6 +2,7 @@ import './styles/main.css';
 import { SFX, speakSv } from './audio/sfx';
 import {
   artUrl,
+  cardElement,
   getBossTemplate,
   getChoiceScenarios,
   getEnemyTemplates,
@@ -446,16 +447,18 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
       moveIdx: 0
     },
     heroShield: 0,
+    heroPoison: 0,
     combo: 0,
     turn: 1,
     hand: drawHand(state.hero.deck, 3),
     phase: 'choose_card',
     selectedCard: null,
     question: null,
+    questionShownAt: 0,
     feedback: null,
     log: template.isBoss
       ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
-      : `${template.name} blockerar vägen! Kolla fiendens kort innan du väljer.`,
+      : `${template.name} blockerar vägen! Kolla fiendens svaghet och kort innan du väljer.`,
     heroAnim: '',
     enemyAnim: '',
     heroFloat: '',
@@ -528,6 +531,7 @@ function selectCard(cardIdx: number): void {
   const card = cb.hand[cardIdx];
   cb.selectedCard = card;
   cb.question = nextQuestion(state, card.subject, card.diff, true);
+  cb.questionShownAt = Date.now();
   cb.phase = 'question';
   render();
   if (state.settings.autoRead) speakSv(cb.question.prompt);
@@ -538,6 +542,7 @@ function startChargeQuestion(): void {
   if (!cb) return;
   clearBossTimer();
   cb.question = nextQuestion(state, 'mix', 'easy', false);
+  cb.questionShownAt = Date.now();
   cb.phase = 'charge_question';
   cb.chargeTimeLeft = 15;
   render();
@@ -643,7 +648,26 @@ function handleDefeat(): void {
   render();
 }
 
-function applyEnemyAttack(rawDmg: number, moveName: string): void {
+function tickHeroPoisonAndAdvance(): void {
+  const cb = state.combat;
+  if (!cb) return;
+  if (cb.heroPoison > 0) {
+    cb.heroPoison--;
+    if (state.hero.hp > 1) {
+      state.hero.hp = Math.max(1, state.hero.hp - 1);
+      cb.log += ` (☣️ Gift svider: -1 HP!)`;
+    }
+  }
+  cb.heroShield = Math.floor(cb.heroShield / 2);
+  cb.enemy.moveIdx++;
+  cb.turn++;
+  cb.hand = drawHand(state.hero.deck, 3);
+  cb.phase = 'choose_card';
+  render();
+  clearAnimsSoon();
+}
+
+function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0): void {
   const cb = state.combat;
   if (!cb) return;
   let dmg = rawDmg;
@@ -663,15 +687,20 @@ function applyEnemyAttack(rawDmg: number, moveName: string): void {
 
   if (dmg > 0) {
     cb.heroAnim = 'anim-shake';
-    cb.heroFloat = `-${dmg} ❤️`;
+    let poisonNote = '';
+    if (inflictsPoison > 0) {
+      cb.heroPoison = Math.min(4, cb.heroPoison + inflictsPoison);
+      poisonNote = ' Du blev förgiftad (☣️ Gift - drick Lila Brygd för att bota)!';
+    }
+    cb.heroFloat = inflictsPoison > 0 ? `-${dmg} ❤️ ☣️` : `-${dmg} ❤️`;
     triggerVfx(isSlime ? 'slime_splash' : 'enemy_hit', true);
     SFX.enemyHit();
     cb.log =
-      blocked > 0
+      (blocked > 0
         ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
-        : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`;
+        : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`) + poisonNote;
   } else {
-    // PERFEKT BLOCK! Counter-attack + +1 Red Magic Charge!
+    // PERFEKT BLOCK! Counter-attack + +1 Red Magic Charge + blocks poison!
     const counterDmg = 3 + state.hero.stage;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - counterDmg);
     state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
@@ -699,13 +728,7 @@ function applyEnemyAttack(rawDmg: number, moveName: string): void {
     return;
   }
 
-  cb.heroShield = Math.floor(cb.heroShield / 2);
-  cb.enemy.moveIdx++;
-  cb.turn++;
-  cb.hand = drawHand(state.hero.deck, 3);
-  cb.phase = 'choose_card';
-  render();
-  clearAnimsSoon();
+  tickHeroPoisonAndAdvance();
 }
 
 function executeEnemyTurn(): void {
@@ -727,16 +750,11 @@ function executeEnemyTurn(): void {
     cb.enemy.shield += move.val;
     cb.enemyFloat = `+${move.val} 🛡️`;
     cb.log = `${cb.enemy.name} spelade ${move.name} (+${move.val} Sköld).`;
-    cb.enemy.moveIdx++;
-    cb.turn++;
-    cb.hand = drawHand(state.hero.deck, 3);
-    cb.phase = 'choose_card';
-    render();
-    clearAnimsSoon();
+    tickHeroPoisonAndAdvance();
     return;
   }
 
-  applyEnemyAttack(move.val, move.name);
+  applyEnemyAttack(move.val, move.name, move.inflictsPoison ?? 0);
 }
 
 function answerCombatQuestion(choice: string): void {
@@ -768,12 +786,7 @@ function answerCombatQuestion(choice: string): void {
           finishCombatWin();
           return;
         }
-        cb.enemy.moveIdx++;
-        cb.turn++;
-        cb.hand = drawHand(state.hero.deck, 3);
-        cb.phase = 'choose_card';
-        render();
-        clearAnimsSoon();
+        tickHeroPoisonAndAdvance();
         return;
       }
       cb.log = `1 av ${cb.chargeGoal} klar! En snabb uppgift till för att stoppa laddningen!`;
@@ -798,6 +811,7 @@ function answerCombatQuestion(choice: string): void {
   }
 
   const card = cb.selectedCard!;
+  const elem = cardElement(card);
   cb.heroAnim = '';
   cb.enemyAnim = '';
   cb.heroFloat = '';
@@ -807,34 +821,47 @@ function answerCombatQuestion(choice: string): void {
     cb.combo++;
     state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
     const comboBonus = cb.combo >= 2 ? 1 : 0;
+
+    // Blixtsnabb CRIT (positive reward only, zero penalty if slower!)
+    const elapsedMs = cb.questionShownAt > 0 ? Date.now() - cb.questionShownAt : 99999;
+    const critWindowMs = cb.question.prompt.length > 36 ? 10000 : 6500;
+    const isSpeedCrit = state.settings.speedCrit && elapsedMs <= critWindowMs;
+    const critBonus = isSpeedCrit ? 2 : 0;
+
     const parts: string[] = [];
+    const extras: string[] = [];
 
     if (card.dmg > 0) {
-      const totalDmg = card.dmg + state.hero.bonusDmg + comboBonus;
+      const fireWeakBonus = elem === 'fire' && cb.enemy.weakness === 'fire' ? 2 : 0;
+      const boltPierces = elem === 'bolt';
+      const hadEnemyShield = cb.enemy.shield > 0;
+      const armorCrushBonus = boltPierces && hadEnemyShield ? 1 : 0;
+
+      const totalDmg = card.dmg + state.hero.bonusDmg + comboBonus + critBonus + fireWeakBonus + armorCrushBonus;
       let remaining = totalDmg;
-      if (cb.enemy.shield > 0) {
+      if (cb.enemy.shield > 0 && !boltPierces) {
         const absorbed = Math.min(cb.enemy.shield, remaining);
         cb.enemy.shield -= absorbed;
         remaining -= absorbed;
+      } else if (boltPierces && hadEnemyShield) {
+        // Bolt slices straight through enemy shield!
+        cb.enemy.shield = 0;
       }
       cb.enemy.hp = Math.max(0, cb.enemy.hp - remaining);
       cb.heroAnim = 'anim-lunge-right';
       cb.enemyAnim = 'anim-shake';
-      cb.enemyFloat = `-${totalDmg}${comboBonus ? ' COMBO!' : ''}`;
-      const isBolt =
-        card.id === 'spark' ||
-        card.id === 'lightning_rune' ||
-        card.id === 'rune_storm' ||
-        card.id === 'blood_moon_bolt';
-      triggerVfx(isBolt ? 'lightning' : 'fireball', cb.combo >= 2 || totalDmg >= 8);
-      SFX.hit(cb.combo >= 2);
+      cb.enemyFloat = `-${totalDmg}${isSpeedCrit ? ' ⚡CRIT!' : fireWeakBonus ? ' 🔥SVAGHET!' : armorCrushBonus ? ' ⚡PANSARKROSS!' : comboBonus ? ' COMBO!' : ''}`;
+      triggerVfx(boltPierces ? 'lightning' : 'fireball', isSpeedCrit || cb.combo >= 2 || totalDmg >= 8);
+      SFX.hit(isSpeedCrit || cb.combo >= 2 || fireWeakBonus > 0);
       parts.push(`${totalDmg} skada`);
+      if (fireWeakBonus > 0) extras.push('SVAG MOT ELD +2!');
+      if (armorCrushBonus > 0) extras.push('PANSAR KROSSAT!');
     }
 
     if (card.shield > 0) {
-      const totalShield = card.shield + (card.dmg === 0 ? comboBonus : 0);
+      const totalShield = card.shield + (card.dmg === 0 ? comboBonus + critBonus : 0);
       cb.heroShield += totalShield;
-      cb.heroFloat = `+${totalShield} 🛡️`;
+      cb.heroFloat = `+${totalShield} 🛡️${isSpeedCrit && card.dmg === 0 ? ' ⚡CRIT!' : ''}`;
       if (card.dmg === 0) triggerVfx('shield', false);
       SFX.shield();
       parts.push(`+${totalShield} sköld`);
@@ -842,13 +869,21 @@ function answerCombatQuestion(choice: string): void {
 
     if (card.heal > 0) {
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + card.heal);
-      cb.heroFloat = `+${card.heal} ❤️`;
+      const curedPoison = cb.heroPoison > 0;
+      if (curedPoison) {
+        cb.heroPoison = 0;
+        extras.push('Gift botat!');
+      }
+      cb.heroFloat = curedPoison ? `+${card.heal} ❤️ ✨BOTAD!` : `+${card.heal} ❤️`;
       triggerVfx('heal', false);
       SFX.heal();
       parts.push(`+${card.heal} HP`);
     }
 
-    cb.log = `Rätt! ${card.name} gav ${parts.join(' och ')}.${cb.combo >= 2 ? ` (${cb.combo} i rad-COMBO!)` : ''}`;
+    if (isSpeedCrit) extras.push('BLIXT-CRIT +2!');
+    if (cb.combo >= 2) extras.push(`${cb.combo} i rad-COMBO!`);
+
+    cb.log = `Rätt! ${card.name} gav ${parts.join(' och ')}.${extras.length ? ` (${extras.join(' • ')})` : ''}`;
     cb.feedback = { correct: true, rightAnswer: cb.question.answer, text: cb.log };
   } else {
     cb.combo = 0;

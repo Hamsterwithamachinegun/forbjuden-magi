@@ -142,6 +142,7 @@ st.settings = {
   svSpelling: true,
   svOpposites: true,
   bossTimer: true,
+  speedCrit: true,
   autoRead: false,
   sound: false
 };

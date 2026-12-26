@@ -174,8 +174,18 @@ export function formatGameText(text: string): string {
   );
   out = replacePlainSegments(
     out,
-    /(FÖRBJUDEN SUPERMAGI!|Blodstorm|\+1 röd laddning)/g,
+    /(BLIXT-CRIT \+2!|PANSAR KROSSAT!)/g,
+    (_m, w) => `<strong class="hl-gold">${w}</strong>`
+  );
+  out = replacePlainSegments(
+    out,
+    /(FÖRBJUDEN SUPERMAGI!|Blodstorm|\+1 röd laddning|SVAG MOT ELD \+2!)/g,
     (_m, w) => `<strong class="hl-dmg">${w}</strong>`
+  );
+  out = replacePlainSegments(
+    out,
+    /(Gift botat!|☣️ Gift)/g,
+    (_m, w) => `<strong class="hl-heal">${w}</strong>`
   );
 
   // Damage & red magic

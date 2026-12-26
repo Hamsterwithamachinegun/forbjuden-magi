@@ -4,6 +4,7 @@ import {
   type ArtKey,
   artUrl,
   assetUrl,
+  cardElement,
   getEnemyTemplates,
   getEnvById,
   getShopCatalogForZone,
@@ -319,7 +320,8 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
 
         <div style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
           <div class="eyebrow">Spelkänsla & Hjälpmedel</div>
-          <div class="grid-3">
+          <div class="grid-2">
+            ${toggleBtn('speedCrit', '⚡ Blixtsnabb CRIT (+2 bonus)', 'Snabbt rätt svar ger extraskada (noll straff om man tar god tid)')}
             ${toggleBtn('bossTimer', 'Tidspress på Boss-laddning', 'Spännande 15s-räddning (av = lugnt läge)')}
             ${toggleBtn('autoRead', 'Läs upp frågor automatiskt', 'Svenskt röststöd för åk 1-2')}
             ${toggleBtn('sound', 'Ljudeffekter', 'Strids-, mynt- och runljud')}
@@ -594,19 +596,34 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ${ultimateBarHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
-          ${cb.combo >= 2 ? `<span class="pill pill-attack">🔥 ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${state.settings.speedCrit ? '<span class="pill hl-gold">⚡ Snabbt rätt svar = +2 CRIT!</span>' : ''}
+            ${cb.combo >= 2 ? `<span class="pill pill-attack">🔥 ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
+          </div>
         </div>
         <div class="grid-3">
           ${cb.hand.map((card, idx) => {
             const typeTag = card.type === 'attack' ? 'Attack' : card.type === 'shield' ? 'Skydd' : 'Special';
             const pillClass = card.type === 'attack' ? 'pill-attack' : card.type === 'shield' ? 'pill-shield' : 'pill-special';
             const cardClass = `card-${card.type}`;
+            const elem = cardElement(card);
+            const fireBonus = card.dmg > 0 && elem === 'fire' && e.weakness === 'fire';
+            const boltBonus = card.dmg > 0 && elem === 'bolt' && (e.shield > 0 || e.weakness === 'bolt');
+            const curesPoison = card.heal > 0 && cb.heroPoison > 0;
+            const smartTip = fireBonus
+              ? '<span class="smart-tag smart-fire">🔥 +2 SVAGHET!</span>'
+              : boltBonus
+                ? `<span class="smart-tag smart-bolt">⚡ ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
+                : curesPoison
+                  ? '<span class="smart-tag smart-cure">✨ BOTAR GIFT!</span>'
+                  : '';
             return `
-              <button data-card="${idx}" class="hand-card ${cardClass}">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
+              <button data-card="${idx}" class="hand-card ${cardClass} ${smartTip ? 'hand-card-smart' : ''}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                   <span style="font-size:26px;">${card.icon}</span>
                   <span class="pill ${pillClass}">${typeTag}</span>
                 </div>
+                ${smartTip}
                 <div>
                   <div class="card-title">${card.name}</div>
                   <div class="card-desc">
@@ -682,6 +699,13 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
     `;
   }
 
+  const weaknessBadge =
+    e.weakness === 'fire'
+      ? '<span class="pill pill-attack" style="font-size:12px;">🔥 Svag mot Eld (+2)</span>'
+      : e.weakness === 'bolt'
+        ? '<span class="pill pill-shield" style="font-size:12px;">⚡ Blixt slår genom sköld</span>'
+        : '';
+
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack">
@@ -690,6 +714,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ${renderCombatVfx(cb.vfx, cb.vfxSeq)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
+          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">☣️ Gift (${cb.heroPoison} tur) • Lila Brygd botar</span>` : ''}
           <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
@@ -706,6 +731,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             <span>${currentMove.icon}</span>
             <span>Fiendens kort: <strong>${currentMove.name}</strong> (${currentMove.type === 'charge' ? `<span class="hl-dmg">${currentMove.val}⚔️!</span>` : formatGameText(currentMove.desc)})</span>
           </div>
+          ${weaknessBadge}
           <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, e.isBoss ? 162 : 144, e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">

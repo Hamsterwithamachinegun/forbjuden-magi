@@ -1589,3 +1589,40 @@ button {
   50% { transform: translate(-50%, -50%) rotate(-32deg) scaleX(1.25); opacity: 1; }
   100% { transform: translate(-50%, -50%) rotate(-32deg) scaleX(1.4); opacity: 0; }
 }
+
+/* Tactical Smart Card Tags */
+.hand-card-smart {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 190, 0.16),
+    0 0 14px rgba(251, 191, 36, 0.28),
+    0 6px 14px rgba(0, 0, 0, 0.36);
+}
+
+.smart-tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.smart-fire {
+  background: rgba(239, 68, 68, 0.26);
+  border: 1px solid #f87171;
+  color: #fde047;
+}
+
+.smart-bolt {
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid #7dd3fc;
+  color: #e0f2fe;
+}
+
+.smart-cure {
+  background: rgba(74, 222, 128, 0.24);
+  border: 1px solid #86efac;
+  color: #dcfce7;
+}

@@ -145,25 +145,37 @@ export function artUrl(key: ArtKey): string {
   return assetUrl(ART_FILES[key]);
 }
 
+export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt' | 'shadow' | undefined {
+  if (card.element) return card.element;
+  if (card.id === 'spark' || card.id === 'lightning_rune' || card.id === 'rune_storm' || card.id === 'blood_moon_bolt') {
+    return 'bolt';
+  }
+  if (card.id === 'shadow_bolt' || card.id === 'forbidden_fire' || card.id === 'slime_burn') {
+    return 'fire';
+  }
+  return undefined;
+}
+
 export const STARTER_DECK: readonly Card[] = [
-  { id: 'spark', name: 'Röd Gnista', type: 'attack', dmg: 4, shield: 0, heal: 0, diff: 'easy', subject: 'matte', desc: '4 skada • Lätt uppgift', icon: '⚡' },
-  { id: 'shadow_bolt', name: 'Skuggskott', type: 'attack', dmg: 5, shield: 0, heal: 0, diff: 'normal', subject: 'matte', desc: '5 skada • Mellanuppgift', icon: '🔥' },
-  { id: 'forbidden_fire', name: 'Förbjuden Eld', type: 'attack', dmg: 7, shield: 0, heal: 0, diff: 'hard', subject: 'matte', desc: '7 skada • Klurigare uppgift', icon: '☄️' },
+  { id: 'spark', name: 'Röd Gnista', type: 'attack', element: 'bolt', dmg: 4, shield: 0, heal: 0, diff: 'easy', subject: 'matte', desc: '4 skada • Blixt (slår genom sköld)', icon: '⚡' },
+  { id: 'shadow_bolt', name: 'Skuggskott', type: 'attack', element: 'fire', dmg: 5, shield: 0, heal: 0, diff: 'normal', subject: 'matte', desc: '5 skada • Eld (extra mot slem)', icon: '🔥' },
+  { id: 'forbidden_fire', name: 'Förbjuden Eld', type: 'attack', element: 'fire', dmg: 7, shield: 0, heal: 0, diff: 'hard', subject: 'matte', desc: '7 skada • Stark eldattack', icon: '☄️' },
   { id: 'rune_shield', name: 'Runsköld', type: 'shield', dmg: 0, shield: 5, heal: 0, diff: 'easy', subject: 'matte', desc: '+5 Sköld mot fiendens kort', icon: '🛡️' },
-  { id: 'shadow_cloak', name: 'Skuggmantel', type: 'shield', dmg: 2, shield: 4, heal: 0, diff: 'normal', subject: 'svenska', desc: '+4 Sköld & 2 skada', icon: '🧥' },
-  { id: 'rune_mend', name: 'Lila Brygd', type: 'special', dmg: 2, shield: 0, heal: 5, diff: 'normal', subject: 'svenska', desc: '+5 HP & 2 skada', icon: '💜' }
+  { id: 'shadow_cloak', name: 'Skuggmantel', type: 'shield', element: 'shadow', dmg: 2, shield: 4, heal: 0, diff: 'normal', subject: 'svenska', desc: '+4 Sköld & 2 skada', icon: '🧥' },
+  { id: 'rune_mend', name: 'Lila Brygd', type: 'special', dmg: 2, shield: 0, heal: 5, diff: 'normal', subject: 'svenska', desc: '+5 HP, 2 skada & botar gift', icon: '💜' }
 ];
 
 export const UPGRADE_CARD: Card = {
   id: 'rune_storm',
   name: 'Röd Runstorm',
   type: 'attack',
+  element: 'bolt',
   dmg: 8,
   shield: 2,
   heal: 0,
   diff: 'normal',
   subject: 'matte',
-  desc: '8 skada & +2 Sköld!',
+  desc: '8 skada (genom sköld) & +2 Sköld!',
   icon: '🌪️'
 };
 
@@ -171,12 +183,13 @@ export const UPGRADE_CARD_STAGE2: Card = {
   id: 'blood_moon_bolt',
   name: 'Blodmåne-blixt',
   type: 'attack',
+  element: 'bolt',
   dmg: 10,
   shield: 3,
   heal: 0,
   diff: 'normal',
   subject: 'matte',
-  desc: '10 skada & +3 Sköld!',
+  desc: '10 skada (genom sköld) & +3 Sköld!',
   icon: '🩸'
 };
 
@@ -186,18 +199,19 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     kind: 'card',
     price: 24,
     name: 'Blixtruna (Kort)',
-    desc: 'Nytt kort i leken: 8 skada!',
+    desc: 'Nytt kort i leken: 8 skada rakt genom sköld!',
     icon: '⚡',
     card: {
       id: 'lightning_rune',
       name: 'Blixtruna',
       type: 'attack',
+      element: 'bolt',
       dmg: 8,
       shield: 0,
       heal: 0,
       diff: 'normal',
       subject: 'matte',
-      desc: '8 skada • Kraftfull röd runa',
+      desc: '8 skada • Blixt (slår genom sköld)',
       icon: '⚡'
     }
   },
@@ -227,18 +241,19 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     price: 30,
     zones: [2],
     name: 'Slem-brännare (Zon 2)',
-    desc: 'Nytt kort i leken: 10 skada mot träskmonster!',
+    desc: 'Nytt kort i leken: 10 eldskada (+2 mot slem)!',
     icon: '🔥',
     card: {
       id: 'slime_burn',
       name: 'Slem-brännare',
       type: 'attack',
+      element: 'fire',
       dmg: 10,
       shield: 0,
       heal: 0,
       diff: 'hard',
       subject: 'matte',
-      desc: '10 skada • Bränner slem & pansar',
+      desc: '10 skada • Eld (bränner slem!)',
       icon: '🔥'
     }
   },
@@ -269,7 +284,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     price: 26,
     zones: [2],
     name: 'Lila Superbrygd (Zon 2)',
-    desc: 'Nytt kort: +8 HP & +3 Sköld!',
+    desc: 'Nytt kort: +8 HP, +3 Sköld & botar gift!',
     icon: '🧪',
     card: {
       id: 'super_brew',
@@ -280,7 +295,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       heal: 8,
       diff: 'normal',
       subject: 'svenska',
-      desc: '+8 HP & +3 Sköld',
+      desc: '+8 HP, +3 Sköld & botar gift',
       icon: '🧪'
     }
   },
@@ -300,6 +315,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 13,
     gold: 14,
     isBoss: false,
+    weakness: 'fire',
     moves: [
       { name: 'Grymt-stångning', type: 'attack', val: 4, icon: '🐗', desc: '4 skada' },
       { name: 'Lerskutt', type: 'shield', val: 3, icon: '🪨', desc: '+3 Sköld' },
@@ -312,6 +328,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 16,
     gold: 18,
     isBoss: false,
+    weakness: 'bolt',
     moves: [
       { name: 'Tung tackling', type: 'attack', val: 5, icon: '💥', desc: '5 skada' },
       { name: 'Hård rygg', type: 'shield', val: 4, icon: '🛡️', desc: '+4 Sköld' },
@@ -324,6 +341,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 15,
     gold: 17,
     isBoss: false,
+    weakness: 'bolt',
     moves: [
       { name: 'Ljusspjut', type: 'attack', val: 5, icon: '☀️', desc: '5 skada' },
       { name: 'Solsköld', type: 'shield', val: 4, icon: '🛡️', desc: '+4 Sköld' },
@@ -339,6 +357,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 18,
     gold: 18,
     isBoss: false,
+    weakness: 'fire',
     moves: [
       { name: 'Slem-smäll', type: 'attack', val: 5, icon: '🟢', desc: '5 skada' },
       { name: 'Studsgelé', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
@@ -351,10 +370,11 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 21,
     gold: 22,
     isBoss: false,
+    weakness: 'fire',
     moves: [
-      { name: 'Syrataggar', type: 'attack', val: 6, icon: '☣️', desc: '6 skada' },
+      { name: 'Syrataggar', type: 'attack', val: 6, icon: '☣️', desc: '6 skada & Gift', inflictsPoison: 2 },
       { name: 'Kristallhud', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
-      { name: 'Giftexplosion', type: 'attack', val: 7, icon: '💥', desc: '7 skada' }
+      { name: 'Giftexplosion', type: 'attack', val: 7, icon: '💥', desc: '7 skada & Gift', inflictsPoison: 2 }
     ]
   },
   {
@@ -363,6 +383,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     hp: 20,
     gold: 21,
     isBoss: false,
+    weakness: 'bolt',
     moves: [
       { name: 'Solhugg', type: 'attack', val: 6, icon: '☀️', desc: '6 skada' },
       { name: 'Gyllene sköld', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
@@ -377,6 +398,7 @@ export const GIANT_BOAR_BOSS: EnemyTemplate = {
   hp: 28,
   gold: 45,
   isBoss: true,
+  weakness: 'bolt',
   moves: [
     { name: 'Skogs-kross', type: 'attack', val: 6, icon: '🐗', desc: '6 skada' },
     { name: 'JÄTTERUSNING!', type: 'charge', val: 10, icon: '🚨', desc: 'Laddar 10 skada! Bryt med 2 snabba svar!' },
@@ -391,11 +413,12 @@ export const GIANT_SLIME_BOSS: EnemyTemplate = {
   hp: 38,
   gold: 65,
   isBoss: true,
+  weakness: 'fire',
   moves: [
     { name: 'Jätteplask', type: 'attack', val: 7, icon: '🟢', desc: '7 skada' },
     { name: 'SYRA-TSUNAMI!', type: 'charge', val: 12, icon: '🚨', desc: 'Laddar 12 skada! Bryt med 2 snabba svar!' },
     { name: 'Slemborg', type: 'shield', val: 7, icon: '🛡️', desc: '+7 Sköld' },
-    { name: 'Frätande våg', type: 'attack', val: 8, icon: '☣️', desc: '8 skada' }
+    { name: 'Frätande våg', type: 'attack', val: 8, icon: '☣️', desc: '8 skada & Gift', inflictsPoison: 2 }
   ]
 };
 

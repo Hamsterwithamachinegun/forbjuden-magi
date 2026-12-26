@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: AdultSettings = {
   svSpelling: true,
   svOpposites: false,
   bossTimer: true,
+  speedCrit: true,
   autoRead: false,
   sound: true
 };

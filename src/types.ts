@@ -1,6 +1,7 @@
 export type Subject = 'matte' | 'svenska';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
+export type CardElement = 'fire' | 'bolt' | 'shadow';
 export type ZoneId = 1 | 2;
 export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar' | 'slime' | 'toxic_slime' | 'giant_slime';
 export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' | 'boss';
@@ -17,6 +18,7 @@ export interface AdultSettings {
   svSpelling: boolean;
   svOpposites: boolean;
   bossTimer: boolean;
+  speedCrit: boolean;
   autoRead: boolean;
   sound: boolean;
 }
@@ -36,6 +38,7 @@ export interface Card {
   id: string;
   name: string;
   type: CardType;
+  element?: CardElement;
   dmg: number;
   shield: number;
   heal: number;
@@ -62,6 +65,7 @@ export interface EnemyMove {
   val: number;
   icon: string;
   desc: string;
+  inflictsPoison?: number;
 }
 
 export interface EnemyTemplate {
@@ -70,6 +74,7 @@ export interface EnemyTemplate {
   hp: number;
   gold: number;
   isBoss: boolean;
+  weakness?: 'fire' | 'bolt';
   moves: EnemyMove[];
 }
 
@@ -118,12 +123,14 @@ export interface CombatState {
   envId: string;
   enemy: ActiveEnemy;
   heroShield: number;
+  heroPoison: number;
   combo: number;
   turn: number;
   hand: Card[];
   phase: 'choose_card' | 'question' | 'feedback' | 'charge_question' | 'win';
   selectedCard: Card | null;
   question: Question | null;
+  questionShownAt: number;
   feedback: CombatFeedback | null;
   log: string;
   heroAnim: string;
