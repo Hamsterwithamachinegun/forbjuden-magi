@@ -1,0 +1,161 @@
+export type Subject = 'matte' | 'svenska';
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export type CardType = 'attack' | 'shield' | 'special';
+export type EnemyKind = 'boar' | 'armored_boar' | 'guard' | 'giant_boar';
+export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'boss';
+export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
+
+export interface AdultSettings {
+  mathAdd20: boolean;
+  mathAdd100: boolean;
+  mathMul5: boolean;
+  mathMul10: boolean;
+  mathClockDouble: boolean;
+  mathStories: boolean;
+  svReading: boolean;
+  svSpelling: boolean;
+  svOpposites: boolean;
+  bossTimer: boolean;
+  autoRead: boolean;
+  sound: boolean;
+}
+
+export interface Question {
+  subject: Subject;
+  topic: string;
+  prompt: string;
+  choices: string[];
+  answer: string;
+  visualHtml?: string;
+  key?: string;
+  isReview?: boolean;
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  type: CardType;
+  dmg: number;
+  shield: number;
+  heal: number;
+  diff: Difficulty;
+  subject: Subject;
+  desc: string;
+  icon: string;
+}
+
+export interface ShopItem {
+  id: string;
+  kind: 'card' | 'heal' | 'passive_hp' | 'passive_dmg';
+  price: number;
+  name: string;
+  desc: string;
+  icon: string;
+  card?: Card;
+}
+
+export interface EnemyMove {
+  name: string;
+  type: 'attack' | 'shield' | 'charge';
+  val: number;
+  icon: string;
+  desc: string;
+}
+
+export interface EnemyTemplate {
+  kind: EnemyKind;
+  name: string;
+  hp: number;
+  gold: number;
+  isBoss: boolean;
+  moves: EnemyMove[];
+}
+
+export interface ActiveEnemy extends EnemyTemplate {
+  maxHp: number;
+  shield: number;
+  moveIdx: number;
+}
+
+export interface MapTile {
+  r: number;
+  c: number;
+  type: TileType;
+  cleared: boolean;
+  visited: boolean;
+  enemyIdx: number;
+}
+
+export interface CombatFeedback {
+  correct: boolean;
+  rightAnswer: string;
+  text: string;
+}
+
+export interface CombatState {
+  tile: MapTile;
+  enemy: ActiveEnemy;
+  heroShield: number;
+  combo: number;
+  turn: number;
+  hand: Card[];
+  phase: 'choose_card' | 'question' | 'feedback' | 'charge_question' | 'win';
+  selectedCard: Card | null;
+  question: Question | null;
+  feedback: CombatFeedback | null;
+  log: string;
+  heroAnim: string;
+  enemyAnim: string;
+  heroFloat: string;
+  enemyFloat: string;
+  chargeProgress: number;
+  chargeGoal: number;
+  chargeTimeLeft: number;
+  winReward?: { goldGain: number; runeGain: number };
+}
+
+export interface EventData {
+  kind?: 'trap' | 'chest';
+  tile?: MapTile;
+  question?: Question;
+  resolved?: boolean;
+  won?: boolean;
+  picked?: string | null;
+  lostGold?: number;
+}
+
+export interface HeroState {
+  hp: number;
+  maxHp: number;
+  gold: number;
+  runes: number;
+  stage: number;
+  bonusDmg: number;
+  deck: Card[];
+  boughtShopIds: string[];
+  pos: { r: number; c: number };
+}
+
+export interface SessionStats {
+  matteRight: number;
+  matteTotal: number;
+  svRight: number;
+  svTotal: number;
+  missedExamples: string[];
+}
+
+export interface GameState {
+  screen: ScreenName;
+  showParentModal: boolean;
+  settings: AdultSettings;
+  stats: SessionStats;
+  reviewQueue: Question[];
+  recentMathKeys: string[];
+  usedSvPrompts: string[];
+  hero: HeroState;
+  map: MapTile[][];
+  activeTile: MapTile | null;
+  combat: CombatState | null;
+  eventData: EventData | null;
+  toast: string | null;
+}

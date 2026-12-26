@@ -1,0 +1,616 @@
+import './styles/main.css';
+import { SFX, speakSv } from './audio/sfx';
+import { ENEMY_TEMPLATES, GIANT_BOAR_BOSS, SHOP_CATALOG, STARTER_DECK, UPGRADE_CARD } from './game/data';
+import { canStepTo, createZone1Map, drawHand } from './game/map';
+import { createInitialState, saveSettings } from './game/state';
+import { nextQuestion } from './pedagogy/engine';
+import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question } from './types';
+import { renderApp } from './ui/render';
+
+const root = document.getElementById('app')!;
+const state = createInitialState();
+let timerHandle: number | null = null;
+
+function clearBossTimer(): void {
+  if (timerHandle !== null) {
+    window.clearInterval(timerHandle);
+    timerHandle = null;
+  }
+}
+
+function currentEnemyMove(): EnemyMove | undefined {
+  if (!state.combat) return undefined;
+  const e = state.combat.enemy;
+  return e.moves[e.moveIdx % e.moves.length];
+}
+
+function render(): void {
+  renderApp(root, state, currentEnemyMove());
+}
+
+function showToast(msg: string): void {
+  state.toast = msg;
+  render();
+  window.setTimeout(() => {
+    if (state.toast === msg) {
+      state.toast = null;
+      render();
+    }
+  }, 2600);
+}
+
+function recordAnswer(q: Question, correct: boolean): void {
+  if (q.subject === 'matte') {
+    state.stats.matteTotal++;
+    if (correct) state.stats.matteRight++;
+  } else {
+    state.stats.svTotal++;
+    if (correct) state.stats.svRight++;
+  }
+  if (!correct) {
+    if (!state.reviewQueue.some(r => r.prompt === q.prompt)) {
+      state.reviewQueue.push({ ...q });
+    }
+    if (state.stats.missedExamples.length < 12) {
+      state.stats.missedExamples.unshift(`${q.prompt} (Rätt: ${q.answer})`);
+    }
+  }
+}
+
+function startNewGame(): void {
+  clearBossTimer();
+  SFX.enabled = state.settings.sound;
+  SFX.rune();
+  state.hero = {
+    hp: 20,
+    maxHp: 20,
+    gold: 16,
+    runes: 0,
+    stage: 0,
+    bonusDmg: 0,
+    deck: STARTER_DECK.map(c => ({ ...c })),
+    boughtShopIds: [],
+    pos: { r: 0, c: 0 }
+  };
+  state.map = createZone1Map();
+  state.activeTile = null;
+  state.combat = null;
+  state.eventData = null;
+  state.screen = 'map';
+  render();
+}
+
+function handleTileClick(r: number, c: number): void {
+  const tile = state.map[r][c];
+  if (!canStepTo(state, tile)) return;
+  SFX.click();
+
+  if (tile.type === 'boss' && state.hero.runes < 5) {
+    SFX.wrong();
+    showToast(`Runporten är låst! Samla ${5 - state.hero.runes} röda runstenar till för att väcka Giant Boar.`);
+    return;
+  }
+
+  state.hero.pos = { r, c };
+  tile.visited = true;
+  state.activeTile = tile;
+
+  if (tile.type === 'camp') {
+    if (state.hero.hp < state.hero.maxHp) {
+      state.hero.hp = state.hero.maxHp;
+      SFX.heal();
+      showToast('Du vilade vid lägerelden och fick full HP!');
+    } else {
+      showToast('Lägret är lugnt. Välj ett kort att utforska!');
+    }
+    render();
+    return;
+  }
+
+  if (tile.type === 'shop') {
+    state.screen = 'shop';
+    render();
+    return;
+  }
+
+  if (tile.cleared) {
+    render();
+    return;
+  }
+
+  if (tile.type === 'enemy') {
+    startCombat(ENEMY_TEMPLATES[tile.enemyIdx], tile);
+  } else if (tile.type === 'boss') {
+    startCombat(GIANT_BOAR_BOSS, tile);
+  } else if (tile.type === 'trap') {
+    startEvent('trap', tile);
+  } else if (tile.type === 'chest') {
+    startEvent('chest', tile);
+  }
+}
+
+function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
+  const q = nextQuestion(state, 'svenska', 'normal', true);
+  state.eventData = { kind, tile, question: q, resolved: false, won: false, picked: null };
+  state.screen = 'event';
+  render();
+  if (state.settings.autoRead) speakSv(q.prompt);
+}
+
+function answerEvent(choice: string): void {
+  const ev = state.eventData;
+  if (!ev || ev.resolved || !ev.question || !ev.tile) return;
+  const correct = choice === ev.question.answer;
+  recordAnswer(ev.question, correct);
+  ev.resolved = true;
+  ev.won = correct;
+  ev.picked = choice;
+  ev.tile.cleared = true;
+
+  if (correct) {
+    SFX.coin();
+    if (ev.kind === 'trap') {
+      state.hero.gold += 12;
+    } else {
+      state.hero.gold += 22;
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
+    }
+  } else {
+    SFX.hit();
+    if (ev.kind === 'trap') {
+      state.hero.hp = Math.max(1, state.hero.hp - 3);
+    } else {
+      state.hero.gold += 6;
+    }
+  }
+  render();
+}
+
+function startCombat(template: EnemyTemplate, tile: MapTile): void {
+  clearBossTimer();
+  state.combat = {
+    tile,
+    enemy: {
+      ...template,
+      maxHp: template.hp,
+      shield: 0,
+      moveIdx: 0
+    },
+    heroShield: 0,
+    combo: 0,
+    turn: 1,
+    hand: drawHand(state.hero.deck, 3),
+    phase: 'choose_card',
+    selectedCard: null,
+    question: null,
+    feedback: null,
+    log: template.isBoss
+      ? 'GIANT BOAR vrålar och skakar marken! Använd dina kort smart!'
+      : `${template.name} blockerar vägen! Kolla fiendens kort innan du väljer.`,
+    heroAnim: '',
+    enemyAnim: '',
+    heroFloat: '',
+    enemyFloat: '',
+    chargeProgress: 0,
+    chargeGoal: 2,
+    chargeTimeLeft: 15
+  };
+  state.screen = 'combat';
+  render();
+}
+
+function clearAnimsSoon(): void {
+  window.setTimeout(() => {
+    if (!state.combat) return;
+    state.combat.heroAnim = '';
+    state.combat.enemyAnim = '';
+    state.combat.heroFloat = '';
+    state.combat.enemyFloat = '';
+  }, 650);
+}
+
+function selectCard(cardIdx: number): void {
+  const cb = state.combat;
+  if (!cb || cb.phase !== 'choose_card') return;
+  SFX.click();
+  const card = cb.hand[cardIdx];
+  cb.selectedCard = card;
+  cb.question = nextQuestion(state, card.subject, card.diff, true);
+  cb.phase = 'question';
+  render();
+  if (state.settings.autoRead) speakSv(cb.question.prompt);
+}
+
+function startChargeQuestion(): void {
+  const cb = state.combat;
+  if (!cb) return;
+  clearBossTimer();
+  cb.question = nextQuestion(state, 'mix', 'easy', false);
+  cb.phase = 'charge_question';
+  cb.chargeTimeLeft = 15;
+  render();
+  if (state.settings.autoRead) speakSv(cb.question.prompt);
+
+  if (state.settings.bossTimer) {
+    timerHandle = window.setInterval(() => {
+      if (!state.combat || state.combat.phase !== 'charge_question') {
+        clearBossTimer();
+        return;
+      }
+      state.combat.chargeTimeLeft--;
+      const bar = document.getElementById('charge-timer-text');
+      const fill = document.getElementById('charge-timer-fill');
+      if (bar) bar.textContent = `${state.combat.chargeTimeLeft}s`;
+      if (fill) fill.style.width = `${Math.max(0, (state.combat.chargeTimeLeft / 15) * 100)}%`;
+
+      if (state.combat.chargeTimeLeft <= 0) {
+        clearBossTimer();
+        SFX.wrong();
+        state.combat.log = 'Tiden tog slut! Giant Boar kraschar rakt in!';
+        applyEnemyAttack(10, 'JÄTTERUSNING!');
+      }
+    }, 1000);
+  }
+}
+
+function finishCombatWin(): void {
+  clearBossTimer();
+  const cb = state.combat!;
+  cb.tile.cleared = true;
+  const goldGain = cb.enemy.gold;
+  state.hero.gold += goldGain;
+
+  if (cb.enemy.isBoss) {
+    SFX.levelUp();
+    state.combat = null;
+    state.screen = 'victory';
+    render();
+    return;
+  }
+
+  SFX.rune();
+  const prevRunes = state.hero.runes;
+  state.hero.runes = Math.min(5, state.hero.runes + 1);
+  const justUpgraded = prevRunes < 5 && state.hero.runes === 5 && state.hero.stage === 0;
+
+  if (justUpgraded) {
+    state.hero.stage = 1;
+    state.hero.maxHp += 4;
+    state.hero.hp = state.hero.maxHp;
+    state.hero.deck.push({ ...UPGRADE_CARD });
+    SFX.levelUp();
+    state.combat = null;
+    state.screen = 'upgrade';
+    render();
+    return;
+  }
+
+  state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 3);
+  cb.phase = 'win';
+  cb.winReward = { goldGain, runeGain: prevRunes < 5 ? 1 : 0 };
+  render();
+}
+
+function handleDefeat(): void {
+  clearBossTimer();
+  SFX.wrong();
+  const lostGold = Math.floor(state.hero.gold * 0.4);
+  state.hero.gold = Math.max(0, state.hero.gold - lostGold);
+  state.hero.hp = state.hero.maxHp;
+  state.hero.pos = { r: 0, c: 0 };
+  state.combat = null;
+  state.eventData = { lostGold };
+  state.screen = 'defeat';
+  render();
+}
+
+function applyEnemyAttack(rawDmg: number, moveName: string): void {
+  const cb = state.combat;
+  if (!cb) return;
+  let dmg = rawDmg;
+  let blocked = 0;
+  if (cb.heroShield > 0) {
+    blocked = Math.min(cb.heroShield, dmg);
+    cb.heroShield -= blocked;
+    dmg -= blocked;
+  }
+  state.hero.hp = Math.max(0, state.hero.hp - dmg);
+  cb.enemyAnim = 'anim-lunge-left';
+  if (dmg > 0) {
+    cb.heroAnim = 'anim-shake';
+    cb.heroFloat = `-${dmg} ❤️`;
+    SFX.hit();
+  } else {
+    cb.heroFloat = 'BLOCKERAD! 🛡️';
+    SFX.shield();
+  }
+  cb.log =
+    blocked > 0
+      ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
+      : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`;
+
+  if (state.hero.hp <= 0) {
+    handleDefeat();
+    return;
+  }
+
+  cb.heroShield = Math.floor(cb.heroShield / 2);
+  cb.enemy.moveIdx++;
+  cb.turn++;
+  cb.hand = drawHand(state.hero.deck, 3);
+  cb.phase = 'choose_card';
+  render();
+  clearAnimsSoon();
+}
+
+function executeEnemyTurn(): void {
+  const cb = state.combat;
+  const move = currentEnemyMove();
+  if (!cb || !move) return;
+
+  if (move.type === 'charge') {
+    SFX.bossWarn();
+    cb.chargeProgress = 0;
+    cb.chargeGoal = 2;
+    cb.log = 'VARNING! Giant Boar laddar JÄTTERUSNING! Svara rätt på 2 snabba uppgifter för att avbryta!';
+    startChargeQuestion();
+    return;
+  }
+
+  if (move.type === 'shield') {
+    SFX.shield();
+    cb.enemy.shield += move.val;
+    cb.enemyFloat = `+${move.val} 🛡️`;
+    cb.log = `${cb.enemy.name} spelade ${move.name} (+${move.val} Sköld).`;
+    cb.enemy.moveIdx++;
+    cb.turn++;
+    cb.hand = drawHand(state.hero.deck, 3);
+    cb.phase = 'choose_card';
+    render();
+    clearAnimsSoon();
+    return;
+  }
+
+  applyEnemyAttack(move.val, move.name);
+}
+
+function answerCombatQuestion(choice: string): void {
+  const cb = state.combat;
+  if (!cb || !cb.question || (cb.phase !== 'question' && cb.phase !== 'charge_question')) return;
+
+  const correct = choice === cb.question.answer;
+  recordAnswer(cb.question, correct);
+
+  if (cb.phase === 'charge_question') {
+    clearBossTimer();
+    if (correct) {
+      SFX.shield();
+      cb.chargeProgress++;
+      if (cb.chargeProgress >= cb.chargeGoal) {
+        SFX.hit();
+        const stunDmg = 6;
+        cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
+        cb.enemyAnim = 'anim-shake';
+        cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
+        cb.log = `GRYMT! Du bröt Giant Boars Jätterusning och gjorde ${stunDmg} bonusskada!`;
+        cb.combo++;
+        if (cb.enemy.hp <= 0) {
+          finishCombatWin();
+          return;
+        }
+        cb.enemy.moveIdx++;
+        cb.turn++;
+        cb.hand = drawHand(state.hero.deck, 3);
+        cb.phase = 'choose_card';
+        render();
+        clearAnimsSoon();
+        return;
+      }
+      cb.log = `1 av ${cb.chargeGoal} klar! En snabb uppgift till för att stoppa laddningen!`;
+      startChargeQuestion();
+      return;
+    }
+
+    SFX.wrong();
+    cb.combo = 0;
+    cb.feedback = {
+      correct: false,
+      rightAnswer: cb.question.answer,
+      text: `Hoppsan! Rätt svar var "${cb.question.answer}". Giant Boar kraschar in!`
+    };
+    cb.phase = 'feedback';
+    render();
+    window.setTimeout(() => {
+      if (!state.combat) return;
+      applyEnemyAttack(10, 'JÄTTERUSNING!');
+    }, 1450);
+    return;
+  }
+
+  const card = cb.selectedCard!;
+  cb.heroAnim = '';
+  cb.enemyAnim = '';
+  cb.heroFloat = '';
+  cb.enemyFloat = '';
+
+  if (correct) {
+    cb.combo++;
+    const comboBonus = cb.combo >= 2 ? 1 : 0;
+    const parts: string[] = [];
+
+    if (card.dmg > 0) {
+      const totalDmg = card.dmg + state.hero.bonusDmg + comboBonus;
+      let remaining = totalDmg;
+      if (cb.enemy.shield > 0) {
+        const absorbed = Math.min(cb.enemy.shield, remaining);
+        cb.enemy.shield -= absorbed;
+        remaining -= absorbed;
+      }
+      cb.enemy.hp = Math.max(0, cb.enemy.hp - remaining);
+      cb.heroAnim = 'anim-lunge-right';
+      cb.enemyAnim = 'anim-shake';
+      cb.enemyFloat = `-${totalDmg}${comboBonus ? ' COMBO!' : ''}`;
+      SFX.hit();
+      parts.push(`${totalDmg} skada`);
+    }
+
+    if (card.shield > 0) {
+      const totalShield = card.shield + (card.dmg === 0 ? comboBonus : 0);
+      cb.heroShield += totalShield;
+      cb.heroFloat = `+${totalShield} 🛡️`;
+      SFX.shield();
+      parts.push(`+${totalShield} sköld`);
+    }
+
+    if (card.heal > 0) {
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + card.heal);
+      cb.heroFloat = `+${card.heal} ❤️`;
+      SFX.heal();
+      parts.push(`+${card.heal} HP`);
+    }
+
+    cb.log = `Rätt! ${card.name} gav ${parts.join(' och ')}.${cb.combo >= 2 ? ` (${cb.combo} i rad-COMBO!)` : ''}`;
+    cb.feedback = { correct: true, rightAnswer: cb.question.answer, text: cb.log };
+  } else {
+    cb.combo = 0;
+    SFX.wrong();
+    if (card.shield > 0) {
+      cb.heroShield += 1;
+      cb.heroFloat = '+1 🛡️';
+    } else {
+      cb.enemy.hp = Math.max(0, cb.enemy.hp - 1);
+      cb.enemyFloat = '-1 (svag)';
+    }
+    cb.feedback = {
+      correct: false,
+      rightAnswer: cb.question.answer,
+      text: `Nästan! Rätt svar var "${cb.question.answer}". Magin blev svag.`
+    };
+    cb.log = cb.feedback.text;
+  }
+
+  cb.phase = 'feedback';
+  render();
+
+  if (cb.enemy.hp <= 0) {
+    window.setTimeout(() => {
+      if (state.combat) finishCombatWin();
+    }, 900);
+    return;
+  }
+
+  window.setTimeout(() => {
+    if (!state.combat) return;
+    executeEnemyTurn();
+  }, correct ? 950 : 1650);
+}
+
+function buyShopItem(itemId: string): void {
+  const item = SHOP_CATALOG.find(i => i.id === itemId);
+  if (!item) return;
+  if (state.hero.gold < item.price) {
+    SFX.wrong();
+    showToast('Inte nog med guld! Vinn en strid eller öppna en kista först.');
+    return;
+  }
+  if (item.kind !== 'heal' && state.hero.boughtShopIds.includes(item.id)) return;
+
+  state.hero.gold -= item.price;
+  if (item.kind === 'heal') {
+    state.hero.hp = state.hero.maxHp;
+    SFX.heal();
+    showToast('Du drack Lila Hälsodryck och fick full HP!');
+  } else {
+    state.hero.boughtShopIds.push(item.id);
+    SFX.coin();
+    if (item.kind === 'card' && item.card) {
+      state.hero.deck.push({ ...item.card });
+      showToast(`Nytt kort i leken: ${item.card.name}!`);
+    } else if (item.kind === 'passive_hp') {
+      state.hero.maxHp += 4;
+      state.hero.hp += 4;
+      showToast('Röd Run-amulett utrustad! +4 Max-HP!');
+    } else if (item.kind === 'passive_dmg') {
+      state.hero.bonusDmg += 1;
+      showToast('Förbjuden Gnista aktiv! +1 skada på alla attackkort!');
+    }
+  }
+  render();
+}
+
+document.addEventListener('click', e => {
+  const target = e.target as HTMLElement | null;
+  const btn = target?.closest('button');
+  if (!btn || btn.disabled) return;
+
+  if (btn.dataset.toggle) {
+    const key = btn.dataset.toggle as keyof AdultSettings;
+    state.settings[key] = !state.settings[key];
+    saveSettings(state.settings);
+    if (key === 'sound') SFX.enabled = state.settings.sound;
+    SFX.click();
+    render();
+    return;
+  }
+
+  if (btn.dataset.tile) {
+    const [r, c] = btn.dataset.tile.split(',').map(Number);
+    handleTileClick(r, c);
+    return;
+  }
+
+  if (btn.dataset.card !== undefined) {
+    selectCard(Number(btn.dataset.card));
+    return;
+  }
+
+  if (btn.dataset.answer !== undefined) {
+    answerCombatQuestion(decodeURIComponent(btn.dataset.answer));
+    return;
+  }
+
+  if (btn.dataset.evAnswer !== undefined) {
+    answerEvent(decodeURIComponent(btn.dataset.evAnswer));
+    return;
+  }
+
+  if (btn.dataset.buy) {
+    buyShopItem(btn.dataset.buy);
+    return;
+  }
+
+  const act = btn.dataset.action;
+  if (act === 'start-game') startNewGame();
+  else if (act === 'to-setup') {
+    clearBossTimer();
+    state.showParentModal = false;
+    state.screen = 'setup';
+    render();
+  } else if (act === 'back-to-map') {
+    clearBossTimer();
+    state.combat = null;
+    state.screen = 'map';
+    render();
+  } else if (act === 'go-camp') handleTileClick(0, 0);
+  else if (act === 'toggle-parent') {
+    state.showParentModal = !state.showParentModal;
+    render();
+  } else if (act === 'toggle-sound') {
+    state.settings.sound = !state.settings.sound;
+    saveSettings(state.settings);
+    SFX.enabled = state.settings.sound;
+    render();
+  } else if (act === 'speak-q' && state.combat?.question) speakSv(state.combat.question.prompt);
+  else if (act === 'speak-ev' && state.eventData?.question) speakSv(state.eventData.question.prompt);
+});
+
+document.addEventListener('keydown', e => {
+  if (state.screen === 'combat' && state.combat?.question && (state.combat.phase === 'question' || state.combat.phase === 'charge_question')) {
+    const idx = ['1', '2', '3', '4'].indexOf(e.key);
+    if (idx !== -1 && state.combat.question.choices[idx] !== undefined) {
+      answerCombatQuestion(state.combat.question.choices[idx]);
+    }
+  }
+});
+
+render();
