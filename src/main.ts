@@ -11,7 +11,16 @@ import {
   ZONE1_ENVIRONMENTS
 } from './game/data';
 import { canStepTo, createZone1Map, drawHand } from './game/map';
-import { createInitialState, saveSettings } from './game/state';
+import {
+  createInitialState,
+  createPlayerProfile,
+  deletePlayerProfile,
+  getActiveProfile,
+  loadProfileIntoState,
+  loadProfiles,
+  persistProfileState,
+  setActiveProfileId
+} from './game/state';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
 import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question } from './types';
@@ -25,6 +34,23 @@ let lastEnvId = '';
 if (READY_OPTIONAL_ART.bgTile) {
   document.body.classList.add('has-bg-tile');
   document.body.style.setProperty('--bg-tile-url', `url("${artUrl('bg_zone1')}")`);
+}
+
+function activeProfileId(): string | null {
+  return getActiveProfile()?.id ?? null;
+}
+
+function ensureProfileBeforePlay(): string {
+  const input = document.getElementById('new-profile-name') as HTMLInputElement | null;
+  const typed = input?.value.trim() ?? '';
+  if (typed) {
+    const created = createPlayerProfile(typed, state.settings);
+    return created.id;
+  }
+  const existing = getActiveProfile();
+  if (existing) return existing.id;
+  const fallback = createPlayerProfile('Äventyrare', state.settings);
+  return fallback.id;
 }
 
 function pickRandomEnvId(isBoss = false): string {
@@ -49,7 +75,9 @@ function currentEnemyMove(): EnemyMove | undefined {
 }
 
 function render(): void {
-  renderApp(root, state, currentEnemyMove());
+  const profiles = loadProfiles();
+  const activeProfile = getActiveProfile();
+  renderApp(root, state, { profiles, activeProfile }, currentEnemyMove());
 }
 
 function showToast(msg: string): void {
@@ -79,10 +107,12 @@ function recordAnswer(q: Question, correct: boolean): void {
       state.stats.missedExamples.unshift(`${q.prompt} (Rätt: ${q.answer})`);
     }
   }
+  persistProfileState(activeProfileId(), state);
 }
 
 function startNewGame(): void {
   clearBossTimer();
+  const profileId = ensureProfileBeforePlay();
   SFX.enabled = state.settings.sound;
   SFX.rune();
   state.hero = {
@@ -101,6 +131,27 @@ function startNewGame(): void {
   state.combat = null;
   state.eventData = null;
   state.screen = 'map';
+  persistProfileState(profileId, state, { saveActiveRun: true });
+  render();
+}
+
+function continueSavedGame(): void {
+  clearBossTimer();
+  const active = getActiveProfile();
+  if (!active || !active.activeRun) {
+    startNewGame();
+    return;
+  }
+  // Keep any settings the adult just toggled on the setup screen
+  persistProfileState(active.id, state);
+  const refreshed = getActiveProfile();
+  if (!refreshed || !refreshed.activeRun) {
+    startNewGame();
+    return;
+  }
+  SFX.enabled = state.settings.sound;
+  SFX.click();
+  loadProfileIntoState(state, refreshed, true);
   render();
 }
 
@@ -118,11 +169,13 @@ function handleTileClick(r: number, c: number): void {
   state.hero.pos = { r, c };
   tile.visited = true;
   state.activeTile = tile;
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
 
   if (tile.type === 'camp') {
     if (state.hero.hp < state.hero.maxHp) {
       state.hero.hp = state.hero.maxHp;
       SFX.heal();
+      persistProfileState(activeProfileId(), state, { saveActiveRun: true });
       showToast('Du vilade vid lägerelden och fick full HP!');
     } else {
       showToast('Lägret är lugnt. Välj ett kort att utforska!');
@@ -195,6 +248,7 @@ function answerEvent(choice: string): void {
       state.hero.gold += 6;
     }
   }
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
 
@@ -297,6 +351,7 @@ function finishCombatWin(): void {
     SFX.levelUp();
     state.combat = null;
     state.screen = 'victory';
+    persistProfileState(activeProfileId(), state, { clearActiveRun: true, incrementBoss: true });
     render();
     return;
   }
@@ -314,6 +369,7 @@ function finishCombatWin(): void {
     SFX.levelUp();
     state.combat = null;
     state.screen = 'upgrade';
+    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
     render();
     return;
   }
@@ -321,6 +377,7 @@ function finishCombatWin(): void {
   state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 3);
   cb.phase = 'win';
   cb.winReward = { goldGain, runeGain: prevRunes < 5 ? 1 : 0 };
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
 
@@ -334,6 +391,7 @@ function handleDefeat(): void {
   state.combat = null;
   state.eventData = { lostGold };
   state.screen = 'defeat';
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
 
@@ -568,18 +626,50 @@ function buyShopItem(itemId: string): void {
       showToast('Förbjuden Gnista aktiv! +1 skada på alla attackkort!');
     }
   }
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
+
+document.addEventListener('submit', e => {
+  const form = e.target as HTMLFormElement | null;
+  if (form?.id === 'new-profile-form') {
+    e.preventDefault();
+    const input = document.getElementById('new-profile-name') as HTMLInputElement | null;
+    const raw = input?.value.trim() ?? '';
+    if (!raw) {
+      SFX.wrong();
+      showToast('Skriv ett namn först!');
+      return;
+    }
+    const created = createPlayerProfile(raw, state.settings);
+    loadProfileIntoState(state, created, false);
+    SFX.rune();
+    showToast(`Konto skapat för ${created.name}!`);
+  }
+});
 
 document.addEventListener('click', e => {
   const target = e.target as HTMLElement | null;
   const btn = target?.closest('button');
   if (!btn || btn.disabled) return;
 
+  if (btn.dataset.selectProfile) {
+    const id = btn.dataset.selectProfile;
+    const picked = loadProfiles().find(p => p.id === id);
+    if (picked) {
+      setActiveProfileId(picked.id);
+      loadProfileIntoState(state, picked, false);
+      SFX.enabled = state.settings.sound;
+      SFX.click();
+      render();
+    }
+    return;
+  }
+
   if (btn.dataset.toggle) {
     const key = btn.dataset.toggle as keyof AdultSettings;
     state.settings[key] = !state.settings[key];
-    saveSettings(state.settings);
+    persistProfileState(activeProfileId(), state);
     if (key === 'sound') SFX.enabled = state.settings.sound;
     SFX.click();
     render();
@@ -614,6 +704,7 @@ document.addEventListener('click', e => {
 
   const act = btn.dataset.action;
   if (act === 'start-game') startNewGame();
+  else if (act === 'continue-game') continueSavedGame();
   else if (act === 'to-setup') {
     clearBossTimer();
     state.showParentModal = false;
@@ -630,9 +721,23 @@ document.addEventListener('click', e => {
     render();
   } else if (act === 'toggle-sound') {
     state.settings.sound = !state.settings.sound;
-    saveSettings(state.settings);
+    persistProfileState(activeProfileId(), state);
     SFX.enabled = state.settings.sound;
     render();
+  } else if (act === 'reset-save') {
+    persistProfileState(activeProfileId(), state, { clearActiveRun: true });
+    state.showParentModal = false;
+    state.screen = 'setup';
+    showToast('Pågående runda rensades (kontot och ämnesvalen är kvar).');
+  } else if (act === 'delete-profile') {
+    const cur = getActiveProfile();
+    if (cur) {
+      const rest = deletePlayerProfile(cur.id);
+      state.showParentModal = false;
+      state.screen = 'setup';
+      if (rest[0]) loadProfileIntoState(state, rest[0], false);
+      showToast(`Kontot "${cur.name}" togs bort.`);
+    }
   } else if (act === 'speak-q' && state.combat?.question) speakSv(state.combat.question.prompt);
   else if (act === 'speak-ev' && state.eventData?.question) speakSv(state.eventData.question.prompt);
 });

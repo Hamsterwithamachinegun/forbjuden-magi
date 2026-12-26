@@ -313,6 +313,60 @@ button {
   color: var(--muted);
 }
 
+/* Player Profiles */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.profile-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+}
+
+.profile-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.profile-card.active {
+  border-color: var(--crimson-bright);
+  background: var(--crimson-soft);
+}
+
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.name-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+}
+
+.name-input:focus {
+  border-color: var(--crimson-bright);
+}
+
 /* Map Screen */
 .map-layout {
   display: grid;
