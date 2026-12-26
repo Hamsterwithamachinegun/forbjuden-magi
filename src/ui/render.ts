@@ -30,13 +30,13 @@ function spriteImg(key: ArtKey, size = 112, alt = '', extraClass = ''): string {
   return `<img src="${artUrl(key)}" width="${size}" height="${size}" alt="${alt}" draggable="false" class="sprite-img ${extraClass}" style="width:${size}px;height:${size}px;" />`;
 }
 
-function heroImg(stage: number, size = 112): string {
-  return spriteImg(stage >= 1 ? 'hero1' : 'hero0', size, stage >= 1 ? 'Runlärling' : 'Vanlig människa');
+function heroImg(stage: number, size = 112, extraClass = ''): string {
+  return spriteImg(stage >= 1 ? 'hero1' : 'hero0', size, stage >= 1 ? 'Runlärling' : 'Vanlig människa', extraClass);
 }
 
-function enemyImg(kind: string, size = 112): string {
+function enemyImg(kind: string, size = 112, extraClass = ''): string {
   const key = (kind in ART_FILES ? kind : 'boar') as ArtKey;
-  return spriteImg(key, size, kind);
+  return spriteImg(key, size, kind, extraClass);
 }
 
 function svgRuneStone(filled: boolean, size = 22): string {
@@ -77,15 +77,21 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const stageLabel = h.stage >= 1 ? 'Runlärling' : 'Vanlig människa';
   const name = playerDisplayName(ctx);
 
+  const backBtn =
+    state.screen === 'map'
+      ? '<button data-action="to-setup" class="btn-back" aria-label="Tillbaka till menyn">← Meny</button>'
+      : '<button data-action="back-to-map" class="btn-back" aria-label="Tillbaka till kortkartan">← Tillbaka till kartan</button>';
+
   return `
     <header class="panel topbar">
       <div class="topbar-left">
+        ${backBtn}
         <div class="hero-badge-img">${heroImg(h.stage, 44)}</div>
         <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:15px;">${name}</strong>
             <span class="pill">${stageLabel}</span>
-            <span class="pill">Zon 1: Utmarken</span>
+            <span class="pill">Zon 1</span>
           </div>
           <div class="stat-row">
             <span title="Hälsa">❤️ ${h.hp}/${h.maxHp}</span>
@@ -287,21 +293,21 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     let tileLabel = meta.label;
 
     if (tile.type === 'camp') {
-      tileArtHtml = spriteImg('camp', 56, 'Läger');
+      tileArtHtml = spriteImg('camp', 56, 'Läger', 'tile-sprite');
     } else if (tile.type === 'trap') {
-      tileArtHtml = spriteImg('trap', 56, 'Fälla');
+      tileArtHtml = spriteImg('trap', 56, 'Fälla', 'tile-sprite');
     } else if (tile.type === 'chest') {
-      tileArtHtml = spriteImg('chest', 56, 'Runkista');
+      tileArtHtml = spriteImg('chest', 56, 'Runkista', 'tile-sprite');
     } else if (tile.type === 'shop' && READY_OPTIONAL_ART.shopIcon) {
-      tileArtHtml = spriteImg('shop', 56, 'Smugglare');
+      tileArtHtml = spriteImg('shop', 56, 'Smugglare', 'tile-sprite');
     } else if (tile.type === 'enemy') {
       const tpl = ENEMY_TEMPLATES[tile.enemyIdx];
-      tileArtHtml = spriteImg(tpl.kind, 58, tpl.name);
+      tileArtHtml = spriteImg(tpl.kind, 58, tpl.name, 'tile-sprite');
       tileLabel = tpl.name;
     } else if (tile.type === 'boss') {
       tileArtHtml = `
         <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
-          ${spriteImg('giant_boar', 62, 'Giant Boar', bossUnlocked ? '' : 'sprite-locked')}
+          ${spriteImg('giant_boar', 62, 'Giant Boar', bossUnlocked ? 'tile-sprite' : 'tile-sprite sprite-locked')}
           ${!bossUnlocked ? '<span style="position:absolute;font-size:20px;">🔒</span>' : ''}
         </div>
       `;
@@ -484,7 +490,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ${renderEnvLayer(cb.envId)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
-          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 140)}</div>
+          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 140, 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
               <span>${playerDisplayName(ctx)}</span>
@@ -500,7 +506,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             <span>${currentMove.icon}</span>
             <span>Fiendens kort: ${currentMove.name} (${currentMove.type === 'charge' ? '10⚔️!' : currentMove.desc})</span>
           </div>
-          <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, e.isBoss ? 158 : 140)}</div>
+          <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, e.isBoss ? 158 : 140, e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
               <span>${e.name}</span>
@@ -582,7 +588,7 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
           <h2 class="title-md">🛒 Smugglarshopen</h2>
           <p class="xs muted" style="margin:3px 0 0;">"Psst! Förbjudna kort och lila brygder som Ljusguden inte vill att du ska ha..."</p>
         </div>
-        <button data-action="back-to-map" class="btn-secondary">← Tillbaka till kartan</button>
+        <button data-action="back-to-map" class="btn-back">← Tillbaka till kartan</button>
       </div>
 
       <div class="grid-2">

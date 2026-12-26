@@ -1,5 +1,6 @@
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   public enabled = true;
 
   private ensureContext(): AudioContext | null {
@@ -14,7 +15,28 @@ export class SoundEngine {
     return this.ctx;
   }
 
-  private tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.12, delay = 0): void {
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const len = Math.floor(ctx.sampleRate * 0.6);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  private tone(
+    freq: number,
+    dur: number,
+    type: OscillatorType = 'triangle',
+    vol = 0.12,
+    delay = 0,
+    endFreq?: number
+  ): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -23,54 +45,144 @@ export class SoundEngine {
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+    }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + dur + 0.02);
+    osc.stop(now + dur + 0.03);
   }
 
-  click(): void { this.tone(520, 0.06, 'triangle', 0.08); }
+  private noiseBurst(
+    dur: number,
+    filterType: BiquadFilterType,
+    startFreq: number,
+    endFreq: number,
+    vol = 0.18,
+    delay = 0
+  ): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
 
-  hit(): void {
-    this.tone(180, 0.12, 'sawtooth', 0.14);
-    this.tone(95, 0.18, 'square', 0.11, 0.04);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(startFreq, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+    filter.Q.setValueAtTime(1.2, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  }
+
+  click(): void {
+    this.tone(540, 0.055, 'triangle', 0.08, 0, 620);
+  }
+
+  /** Punchy forbidden-magic spell hit when the player answers right! */
+  hit(isCombo = false): void {
+    // 1. Deep sub-bass impact thump
+    this.tone(165, 0.19, 'sine', 0.24, 0, 38);
+    // 2. Crisp fiery magic crackle/whoosh
+    this.noiseBurst(0.16, 'bandpass', 1900, 360, 0.22, 0);
+    // 3. Arcane crimson snap & satisfying chime confirm
+    this.tone(420, 0.14, 'sawtooth', 0.11, 0, 140);
+    this.tone(660, 0.11, 'triangle', 0.11, 0.03, 880);
+    if (isCombo) {
+      // Extra critical-hit sparkle on combos!
+      this.tone(880, 0.14, 'triangle', 0.12, 0.07, 1320);
+      this.tone(1320, 0.18, 'sine', 0.1, 0.11);
+    }
+  }
+
+  /** Heavier dull thud when the enemy hits the hero */
+  enemyHit(): void {
+    this.tone(125, 0.22, 'sawtooth', 0.16, 0, 42);
+    this.noiseBurst(0.14, 'lowpass', 720, 140, 0.2, 0);
   }
 
   shield(): void {
-    this.tone(420, 0.12, 'sine', 0.12);
-    this.tone(640, 0.16, 'triangle', 0.12, 0.06);
+    this.tone(392, 0.12, 'sine', 0.13, 0, 523);
+    this.tone(659, 0.18, 'triangle', 0.13, 0.05, 784);
+    this.noiseBurst(0.09, 'highpass', 2400, 1200, 0.06, 0.02);
   }
 
   heal(): void {
-    this.tone(523, 0.12, 'sine', 0.1);
-    this.tone(659, 0.12, 'sine', 0.1, 0.08);
-    this.tone(784, 0.2, 'sine', 0.12, 0.16);
+    this.tone(523, 0.14, 'sine', 0.11);
+    this.tone(659, 0.14, 'sine', 0.11, 0.08);
+    this.tone(784, 0.22, 'sine', 0.13, 0.16);
+    this.tone(1046, 0.24, 'triangle', 0.08, 0.22);
   }
 
   wrong(): void {
-    this.tone(220, 0.14, 'sawtooth', 0.11);
-    this.tone(165, 0.22, 'sawtooth', 0.11, 0.1);
+    this.tone(220, 0.15, 'sawtooth', 0.11, 0, 195);
+    this.tone(165, 0.24, 'sawtooth', 0.11, 0.11, 130);
   }
 
   coin(): void {
-    this.tone(987, 0.08, 'sine', 0.1);
-    this.tone(1318, 0.18, 'sine', 0.11, 0.07);
+    this.tone(987, 0.08, 'sine', 0.11);
+    this.tone(1318, 0.2, 'sine', 0.12, 0.07);
   }
 
   rune(): void {
     [440, 554, 659, 880].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.11, i * 0.08));
   }
 
+  /** Dramatic monster collapse + triumphant fantasy fanfare! */
+  monsterDefeated(): void {
+    // 1. Monster collapse boom + poof
+    this.tone(140, 0.28, 'sine', 0.24, 0, 32);
+    this.noiseBurst(0.26, 'lowpass', 1200, 180, 0.22, 0.02);
+    // 2. Heroic victory arpeggio (D major chord + high sparkle)
+    const notes = [293.66, 369.99, 440, 587.33];
+    notes.forEach((f, i) => {
+      const t = 0.16 + i * 0.085;
+      this.tone(f, 0.28, 'triangle', 0.13, t);
+      this.tone(f * 2, 0.2, 'sine', 0.05, t + 0.01);
+    });
+    // Final resonant chord swell
+    this.tone(587.33, 0.45, 'triangle', 0.11, 0.44);
+    this.tone(880, 0.48, 'sine', 0.08, 0.46);
+  }
+
+  /** Epic boss defeat explosion + grand victory fanfare! */
+  bossDefeated(): void {
+    this.tone(120, 0.4, 'sine', 0.26, 0, 28);
+    this.noiseBurst(0.42, 'lowpass', 1600, 140, 0.26, 0);
+    const melody = [293.66, 369.99, 440, 587.33, 440, 587.33, 739.99, 880];
+    melody.forEach((f, i) => {
+      const t = 0.22 + i * 0.095;
+      this.tone(f, 0.34, 'triangle', 0.14, t);
+      this.tone(f * 0.5, 0.32, 'sine', 0.09, t);
+    });
+  }
+
   levelUp(): void {
-    [392, 493, 587, 784, 987].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.13, i * 0.09));
+    [392, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
+      this.tone(f, 0.3, 'triangle', 0.13, i * 0.09);
+      this.tone(f * 1.5, 0.22, 'sine', 0.05, i * 0.09 + 0.02);
+    });
   }
 
   bossWarn(): void {
-    this.tone(140, 0.25, 'sawtooth', 0.15);
-    this.tone(110, 0.35, 'sawtooth', 0.15, 0.22);
+    this.tone(150, 0.26, 'sawtooth', 0.15, 0, 120);
+    this.tone(115, 0.36, 'sawtooth', 0.16, 0.22, 85);
+    this.noiseBurst(0.24, 'lowpass', 500, 180, 0.12, 0.18);
   }
 }
 

@@ -241,7 +241,7 @@ function answerEvent(choice: string): void {
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
     }
   } else {
-    SFX.hit();
+    SFX.enemyHit();
     if (ev.kind === 'trap') {
       state.hero.hp = Math.max(1, state.hero.hp - 3);
     } else {
@@ -348,7 +348,7 @@ function finishCombatWin(): void {
   state.hero.gold += goldGain;
 
   if (cb.enemy.isBoss) {
-    SFX.levelUp();
+    SFX.bossDefeated();
     state.combat = null;
     state.screen = 'victory';
     persistProfileState(activeProfileId(), state, { clearActiveRun: true, incrementBoss: true });
@@ -356,7 +356,6 @@ function finishCombatWin(): void {
     return;
   }
 
-  SFX.rune();
   const prevRunes = state.hero.runes;
   state.hero.runes = Math.min(5, state.hero.runes + 1);
   const justUpgraded = prevRunes < 5 && state.hero.runes === 5 && state.hero.stage === 0;
@@ -366,7 +365,7 @@ function finishCombatWin(): void {
     state.hero.maxHp += 4;
     state.hero.hp = state.hero.maxHp;
     state.hero.deck.push({ ...UPGRADE_CARD });
-    SFX.levelUp();
+    SFX.bossDefeated();
     state.combat = null;
     state.screen = 'upgrade';
     persistProfileState(activeProfileId(), state, { saveActiveRun: true });
@@ -374,6 +373,7 @@ function finishCombatWin(): void {
     return;
   }
 
+  SFX.monsterDefeated();
   state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 3);
   cb.phase = 'win';
   cb.winReward = { goldGain, runeGain: prevRunes < 5 ? 1 : 0 };
@@ -410,7 +410,7 @@ function applyEnemyAttack(rawDmg: number, moveName: string): void {
   if (dmg > 0) {
     cb.heroAnim = 'anim-shake';
     cb.heroFloat = `-${dmg} ❤️`;
-    SFX.hit();
+    SFX.enemyHit();
   } else {
     cb.heroFloat = 'BLOCKERAD! 🛡️';
     SFX.shield();
@@ -478,7 +478,7 @@ function answerCombatQuestion(choice: string): void {
       SFX.shield();
       cb.chargeProgress++;
       if (cb.chargeProgress >= cb.chargeGoal) {
-        SFX.hit();
+        SFX.hit(true);
         const stunDmg = 6;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
         cb.enemyAnim = 'anim-shake';
@@ -541,7 +541,7 @@ function answerCombatQuestion(choice: string): void {
       cb.heroAnim = 'anim-lunge-right';
       cb.enemyAnim = 'anim-shake';
       cb.enemyFloat = `-${totalDmg}${comboBonus ? ' COMBO!' : ''}`;
-      SFX.hit();
+      SFX.hit(cb.combo >= 2);
       parts.push(`${totalDmg} skada`);
     }
 
