@@ -92,8 +92,17 @@ export interface CombatFeedback {
   text: string;
 }
 
+export interface EncounterEnv {
+  id: string;
+  name: string;
+  icon: string;
+  artFile: string;
+  fallbackGradient: string;
+}
+
 export interface CombatState {
   tile: MapTile;
+  envId: string;
   enemy: ActiveEnemy;
   heroShield: number;
   combo: number;
@@ -117,6 +126,7 @@ export interface CombatState {
 export interface EventData {
   kind?: 'trap' | 'chest';
   tile?: MapTile;
+  envId?: string;
   question?: Question;
   resolved?: boolean;
   won?: boolean;

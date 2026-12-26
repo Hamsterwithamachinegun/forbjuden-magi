@@ -1,5 +1,14 @@
 import type { AdultSettings, EnemyMove, GameState } from '../types';
-import { ART_FILES, type ArtKey, artUrl, ENEMY_TEMPLATES, SHOP_CATALOG } from '../game/data';
+import {
+  ART_FILES,
+  type ArtKey,
+  artUrl,
+  assetUrl,
+  ENEMY_TEMPLATES,
+  getEnvById,
+  READY_OPTIONAL_ART,
+  SHOP_CATALOG
+} from '../game/data';
 import { canStepTo, isTileRevealed } from '../game/map';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
 
@@ -17,6 +26,9 @@ function enemyImg(kind: string, size = 112): string {
 }
 
 function svgRuneStone(filled: boolean, size = 22): string {
+  if (READY_OPTIONAL_ART.runestoneIcon) {
+    return `<img src="${artUrl('runestone')}" width="${size + 4}" height="${size + 4}" alt="Runsten" draggable="false" class="${filled ? 'anim-rune' : 'sprite-locked'}" style="width:${size + 4}px;height:${size + 4}px;object-fit:contain;" />`;
+  }
   return `
     <svg viewBox="0 0 36 42" width="${size}" height="${Math.round(size * 1.15)}" class="${filled ? 'anim-rune' : ''}" style="opacity:${filled ? 1 : 0.3}">
       <polygon points="18,2 32,12 29,36 18,40 7,36 4,12"
@@ -27,6 +39,17 @@ function svgRuneStone(filled: boolean, size = 22): string {
         stroke="${filled ? '#fef2f2' : '#11161d'}"
         stroke-width="2.4" stroke-linecap="round" fill="none" />
     </svg>
+  `;
+}
+
+function renderEnvLayer(envId?: string): string {
+  const env = getEnvById(envId);
+  const bgStyle = READY_OPTIONAL_ART.envBackdrops
+    ? `background-image: linear-gradient(180deg, rgba(17,22,29,0.28) 0%, rgba(17,22,29,0.82) 100%), url('${assetUrl(env.artFile)}');`
+    : `background: ${env.fallbackGradient};`;
+  return `
+    <div class="env-layer ${READY_OPTIONAL_ART.envBackdrops ? 'has-photo' : ''}" style="${bgStyle}"></div>
+    <span class="env-badge">${env.icon} ${env.name}</span>
   `;
 }
 
@@ -180,6 +203,8 @@ function renderMapScreen(state: GameState): string {
       tileArtHtml = spriteImg('trap', 56, 'Fälla');
     } else if (tile.type === 'chest') {
       tileArtHtml = spriteImg('chest', 56, 'Runkista');
+    } else if (tile.type === 'shop' && READY_OPTIONAL_ART.shopIcon) {
+      tileArtHtml = spriteImg('shop', 56, 'Smugglare');
     } else if (tile.type === 'enemy') {
       const tpl = ENEMY_TEMPLATES[tile.enemyIdx];
       tileArtHtml = spriteImg(tpl.kind, 58, tpl.name);
@@ -367,6 +392,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove): string {
     ${renderTopBar(state)}
     <section class="panel section-stack">
       <div class="arena">
+        ${renderEnvLayer(cb.envId)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
           <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 140)}</div>
@@ -410,18 +436,21 @@ function renderEventScreen(state: GameState): string {
 
   return `
     ${renderTopBar(state)}
-    <section class="panel section-stack anim-pop" style="max-width:680px;margin:0 auto;width:100%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          ${spriteImg(isTrap ? 'trap' : 'chest', 76, isTrap ? 'Fälla' : 'Runkista')}
-          <div>
-            <h2 class="title-md">${isTrap ? 'En dold fälla i skogen!' : 'En låst runkista!'}</h2>
-            <p class="xs muted" style="margin:3px 0 0;">
-              ${isTrap ? 'Svara rätt för att desarmera fällan och hitta +12 guld.' : 'Lös runlåset för +22 guld och +4 HP!'}
-            </p>
+    <section class="panel section-stack anim-pop event-card" style="max-width:680px;margin:0 auto;width:100%;">
+      <div class="event-banner">
+        ${renderEnvLayer(ev.envId)}
+        <div class="event-banner-inner">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${spriteImg(isTrap ? 'trap' : 'chest', 76, isTrap ? 'Fälla' : 'Runkista')}
+            <div>
+              <h2 class="title-md">${isTrap ? 'En dold fälla i skogen!' : 'En låst runkista!'}</h2>
+              <p class="xs muted" style="margin:3px 0 0;">
+                ${isTrap ? 'Svara rätt för att desarmera fällan och hitta +12 guld.' : 'Lös runlåset för +22 guld och +4 HP!'}
+              </p>
+            </div>
           </div>
+          <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
         </div>
-        <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
       </div>
 
       <div style="padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--border);text-align:center;">

@@ -1,4 +1,4 @@
-import type { Card, EnemyTemplate, ShopItem } from '../types';
+import type { Card, EncounterEnv, EnemyTemplate, ShopItem } from '../types';
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
@@ -9,13 +9,63 @@ export const ART_FILES = {
   giant_boar: 'art/boss_giant_boar.webp',
   camp: 'art/tile_camp.webp',
   trap: 'art/tile_trap.webp',
-  chest: 'art/tile_chest.webp'
+  chest: 'art/tile_chest.webp',
+  shop: 'art/tile_shop.webp',
+  runestone: 'art/ui_runestone.webp',
+  bg_zone1: 'art/bg_zone1_tile.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;
 
+// Toggles switched to true as soon as the scheduled Nano Banana batch generates the files
+export const READY_OPTIONAL_ART = {
+  bgTile: false,
+  envBackdrops: false,
+  shopIcon: false,
+  runestoneIcon: false
+};
+
+export const ZONE1_ENVIRONMENTS: readonly EncounterEnv[] = [
+  {
+    id: 'oak_forest',
+    name: 'Mörk ekskog',
+    icon: '🌲',
+    artFile: 'art/env_oak_forest.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 20%, rgba(34, 65, 52, 0.55) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  },
+  {
+    id: 'misty_bridge',
+    name: 'Dimmig träbro',
+    icon: '🌉',
+    artFile: 'art/env_misty_bridge.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 25%, rgba(39, 64, 88, 0.55) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  },
+  {
+    id: 'rune_glade',
+    name: 'Uråldrig runglänta',
+    icon: '🪨',
+    artFile: 'art/env_rune_glade.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(110, 28, 38, 0.45) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  },
+  {
+    id: 'boar_ravine',
+    name: 'Vildsvinsravin',
+    icon: '⛰️',
+    artFile: 'art/env_boar_ravine.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 22%, rgba(88, 52, 34, 0.52) 0%, rgba(17, 22, 29, 0.94) 78%)'
+  }
+];
+
+export function getEnvById(id?: string): EncounterEnv {
+  return ZONE1_ENVIRONMENTS.find(e => e.id === id) ?? ZONE1_ENVIRONMENTS[0];
+}
+
+export function assetUrl(relPath: string): string {
+  return `${import.meta.env.BASE_URL}${relPath}`;
+}
+
 export function artUrl(key: ArtKey): string {
-  return `${import.meta.env.BASE_URL}${ART_FILES[key]}`;
+  return assetUrl(ART_FILES[key]);
 }
 
 export const STARTER_DECK: readonly Card[] = [

@@ -1,15 +1,39 @@
 import './styles/main.css';
 import { SFX, speakSv } from './audio/sfx';
-import { ENEMY_TEMPLATES, GIANT_BOAR_BOSS, SHOP_CATALOG, STARTER_DECK, UPGRADE_CARD } from './game/data';
+import {
+  artUrl,
+  ENEMY_TEMPLATES,
+  GIANT_BOAR_BOSS,
+  READY_OPTIONAL_ART,
+  SHOP_CATALOG,
+  STARTER_DECK,
+  UPGRADE_CARD,
+  ZONE1_ENVIRONMENTS
+} from './game/data';
 import { canStepTo, createZone1Map, drawHand } from './game/map';
 import { createInitialState, saveSettings } from './game/state';
 import { nextQuestion } from './pedagogy/engine';
+import { pickOne } from './pedagogy/rng';
 import type { AdultSettings, EnemyMove, EnemyTemplate, MapTile, Question } from './types';
 import { renderApp } from './ui/render';
 
 const root = document.getElementById('app')!;
 const state = createInitialState();
 let timerHandle: number | null = null;
+let lastEnvId = '';
+
+if (READY_OPTIONAL_ART.bgTile) {
+  document.body.classList.add('has-bg-tile');
+  document.body.style.setProperty('--bg-tile-url', `url("${artUrl('bg_zone1')}")`);
+}
+
+function pickRandomEnvId(isBoss = false): string {
+  if (isBoss) return 'boar_ravine';
+  const candidates = ZONE1_ENVIRONMENTS.filter(e => e.id !== lastEnvId);
+  const chosen = pickOne(candidates.length ? candidates : ZONE1_ENVIRONMENTS);
+  lastEnvId = chosen.id;
+  return chosen.id;
+}
 
 function clearBossTimer(): void {
   if (timerHandle !== null) {
@@ -131,7 +155,15 @@ function handleTileClick(r: number, c: number): void {
 
 function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
   const q = nextQuestion(state, 'svenska', 'normal', true);
-  state.eventData = { kind, tile, question: q, resolved: false, won: false, picked: null };
+  state.eventData = {
+    kind,
+    tile,
+    envId: pickRandomEnvId(false),
+    question: q,
+    resolved: false,
+    won: false,
+    picked: null
+  };
   state.screen = 'event';
   render();
   if (state.settings.autoRead) speakSv(q.prompt);
@@ -170,6 +202,7 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
   clearBossTimer();
   state.combat = {
     tile,
+    envId: pickRandomEnvId(template.isBoss),
     enemy: {
       ...template,
       maxHp: template.hp,
