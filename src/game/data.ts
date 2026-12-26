@@ -17,12 +17,11 @@ export const ART_FILES = {
 
 export type ArtKey = keyof typeof ART_FILES;
 
-// Toggles switched to true as soon as the scheduled Nano Banana batch generates the files
 export const READY_OPTIONAL_ART = {
-  bgTile: false,
-  envBackdrops: false,
-  shopIcon: false,
-  runestoneIcon: false
+  bgTile: true,
+  envBackdrops: true,
+  shopIcon: true,
+  runestoneIcon: true
 };
 
 export const ZONE1_ENVIRONMENTS: readonly EncounterEnv[] = [

@@ -46,10 +46,10 @@ body {
 body.has-bg-tile {
   background-color: var(--bg);
   background-image:
-    radial-gradient(circle at top, rgba(17, 22, 29, 0.58) 0%, rgba(17, 22, 29, 0.84) 75%),
+    radial-gradient(circle at top, rgba(17, 22, 29, 0.42) 0%, rgba(17, 22, 29, 0.72) 80%),
     var(--bg-tile-url);
   background-repeat: no-repeat, repeat;
-  background-size: cover, 320px 320px;
+  background-size: cover, 340px 340px;
   background-attachment: fixed, scroll;
 }
 
@@ -573,7 +573,7 @@ button {
 }
 
 .env-layer.has-photo {
-  opacity: 0.34;
+  opacity: 0.44;
   filter: saturate(0.95) contrast(1.06);
 }
 

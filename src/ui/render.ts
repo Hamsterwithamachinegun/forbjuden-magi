@@ -584,9 +584,12 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div>
-          <h2 class="title-md">🛒 Smugglarshopen</h2>
-          <p class="xs muted" style="margin:3px 0 0;">"Psst! Förbjudna kort och lila brygder som Ljusguden inte vill att du ska ha..."</p>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${READY_OPTIONAL_ART.shopIcon ? spriteImg('shop', 74, 'Smugglarshopen') : '<span style="font-size:32px;">🛒</span>'}
+          <div>
+            <h2 class="title-md">Smugglarshopen</h2>
+            <p class="xs muted" style="margin:3px 0 0;">"Psst! Förbjudna kort och lila brygder som Ljusguden inte vill att du ska ha..."</p>
+          </div>
         </div>
         <button data-action="back-to-map" class="btn-back">← Tillbaka till kartan</button>
       </div>
