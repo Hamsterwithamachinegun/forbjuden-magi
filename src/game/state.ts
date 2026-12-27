@@ -57,7 +57,7 @@ export function emptyStats(): SessionStats {
 }
 
 function normalizeZone(raw: unknown): ZoneId {
-  return raw === 3 ? 3 : raw === 2 ? 2 : 1;
+  return raw === 4 ? 4 : raw === 3 ? 3 : raw === 2 ? 2 : 1;
 }
 
 function computeUnlockedZone(
@@ -68,6 +68,7 @@ function computeUnlockedZone(
 ): ZoneId {
   let maxZ: ZoneId = normalizeZone(rawUnlocked);
   if (extraUnlock && extraUnlock > maxZ) maxZ = extraUnlock;
+  if (clearedZones.includes(3) && maxZ < 4) maxZ = 4;
   if (clearedZones.includes(2) && maxZ < 3) maxZ = 3;
   if ((clearedZones.includes(1) || bossesDefeated > 0) && maxZ < 2) maxZ = 2;
   return maxZ;
@@ -106,7 +107,7 @@ function normalizeClearedZones(raw: unknown, bossesDefeated: number): ZoneId[] {
   const set = new Set<ZoneId>();
   if (Array.isArray(raw)) {
     for (const z of raw) {
-      if (z === 1 || z === 2 || z === 3) set.add(z);
+      if (z === 1 || z === 2 || z === 3 || z === 4) set.add(z);
     }
   }
   if (set.size === 0 && bossesDefeated > 0) {

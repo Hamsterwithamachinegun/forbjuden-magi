@@ -56,7 +56,16 @@ export const SV_READING: SwedishItem[] = [
   { prompt: 'På Utpostens mur finns en lapp: "Släck aldrig facklorna, annars kan Runherren smyga in i mörkret!" Vad är vakterna rädda för?', choices: ['Att Runherren smyger in', 'Att det börjar regna', 'Att muren blir grön', 'Att solen försvinner'], answer: 'Att Runherren smyger in', topic: 'Läsa & förstå', zone: 3 },
   { prompt: 'Framför fästningen står tre torn. Det vänstra har en gul flagga, det mittersta har en röd flagga och det högra saknar flagga. Vilket torn har en röd flagga?', choices: ['Det mittersta', 'Det vänstra', 'Det högra', 'Alla tre'], answer: 'Det mittersta', topic: 'Läsa & förstå', zone: 3 },
   { prompt: 'Inne i vapenförrådet hittar du två kistor. På den stora står det "FÄLLA!" och på den lilla står det "GULD". Vilken kista ska du INTE öppna?', choices: ['Den stora', 'Den lilla', 'Ingen kista', 'Låset'], answer: 'Den stora', topic: 'Läsa & förstå', zone: 3 },
-  { prompt: 'Vilket ord passar bäst i meningen? "Runherrens röda blixt slog ___ genom muren."', choices: ['hårt', 'sött', 'mjukt', 'randigt'], answer: 'hårt', topic: 'Läsa & förstå', zone: 3 }
+  { prompt: 'Vilket ord passar bäst i meningen? "Runherrens röda blixt slog ___ genom muren."', choices: ['hårt', 'sött', 'mjukt', 'randigt'], answer: 'hårt', topic: 'Läsa & förstå', zone: 3 },
+  // Zon 4: Ljusets Tempel & Slutbossen Ljusguden
+  { prompt: 'Tempelriddaren håller upp sin stora gyllene solsköld framför sig. Vilket kort går rakt igenom sköldar?', choices: ['Ett blixtkort', 'En träpinne', 'En kudde', 'Ett äpple'], answer: 'Ett blixtkort', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'Solängeln lyfter sin lysande kula för att hela sina egna sår i striden. Vad händer om du väntar för länge?', choices: ['Solängeln får mer liv', 'Solängeln ger dig guld', 'Solängeln somnar', 'Templet försvinner'], answer: 'Solängeln får mer liv', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'Inne i Ljusets Tempel finns tre gyllene portar. Den vänstra är låst, den mittersta har fällor och den högra leder till Ljusguden. Vilken port leder till slutbossen?', choices: ['Den högra', 'Den vänstra', 'Den mittersta', 'Ingen port'], answer: 'Den högra', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'Ärkeinkvisitorn ropar: "All magi är förbjuden i detta tempel!" Vad vill Ärkeinkvisitorn göra?', choices: ['Stoppa din magi', 'Lära dig trolla', 'Baka en tårta', 'Ge dig en skatt'], answer: 'Stoppa din magi', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'När du samlat 5 röda runstenar i templet växer mörka vingar ut på din rygg. Vad heter din mäktigaste form?', choices: ['Skuggfurste', 'Vildsvin', 'Träskvakt', 'Smugglare'], answer: 'Skuggfurste', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'Ljusguden flyger högt upp med sina fyra vingar och börjar ladda upp LJUSDOMEN. Vad måste du göra för att avbryta den?', choices: ['Svara rätt på två snabba frågor', 'Lägga ner din stav', 'Springa ut ur spelet', 'Blunda hårt'], answer: 'Svara rätt på två snabba frågor', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'På marmorgolvet i templet glittrar en lila Evighetsbrygd. Den ger liv, sköld och botar gift. Vad gör brygden INTE?', choices: ['Gör dig förgiftad', 'Ger dig mer liv', 'Ger dig sköld', 'Botar gift'], answer: 'Gör dig förgiftad', topic: 'Läsa & förstå', zone: 4 },
+  { prompt: 'Vilket ord passar bäst i meningen? "Skuggfurstens mörka vingar flaxade ___ genom templet."', choices: ['kraftfullt', 'fyrkantigt', 'surt', 'blött'], answer: 'kraftfullt', topic: 'Läsa & förstå', zone: 4 }
 ];
 
 export const SV_SPELLING: SwedishItem[] = [
@@ -101,7 +110,14 @@ export const SV_SPELLING: SwedishItem[] = [
   { prompt: 'Hur stavas en krigare i Ljusgudens armé?', choices: ['soldat', 'såldat', 'solldat', 'soldatt'], answer: 'soldat', topic: 'Stavning', zone: 3 },
   { prompt: 'Vilka bokstäver saknas i runordet?   F Ä _ _ N I N G', choices: ['ST', 'SD', 'ZT', 'SP'], answer: 'ST', topic: 'Runstavning', zone: 3 },
   { prompt: 'Vilka bokstäver saknas i runordet?   S O _ _ A T', choices: ['LD', 'LL', 'LT', 'DL'], answer: 'LD', topic: 'Runstavning', zone: 3 },
-  { prompt: 'Vilka bokstäver saknas i runordet?   R U _ _ N I N G', choices: ['ST', 'SK', 'SD', 'SS'], answer: 'ST', topic: 'Runstavning', zone: 3 }
+  { prompt: 'Vilka bokstäver saknas i runordet?   R U _ _ N I N G', choices: ['ST', 'SK', 'SD', 'SS'], answer: 'ST', topic: 'Runstavning', zone: 3 },
+  // Zon 4: Ljusets Tempel stavning & runord
+  { prompt: 'Hur stavas Ljusgudens stora sal av guld och marmor?', choices: ['tempel', 'tempell', 'tämpel', 'tenpel'], answer: 'tempel', topic: 'Stavning', zone: 4 },
+  { prompt: 'Välj rätt stavning på den bevingade krigaren i Zon 4:', choices: ['ängel', 'engel', 'änngel', 'ängell'], answer: 'ängel', topic: 'Stavning', zone: 4 },
+  { prompt: 'Hur stavas det som växer ut på Skuggfurstens rygg?', choices: ['vingar', 'vinngar', 'vingarr', 'wingar'], answer: 'vingar', topic: 'Stavning', zone: 4 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   T E _ _ E L', choices: ['MP', 'NP', 'MB', 'PP'], answer: 'MP', topic: 'Runstavning', zone: 4 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   Ä _ _ E L', choices: ['NG', 'GN', 'NK', 'GG'], answer: 'NG', topic: 'Runstavning', zone: 4 },
+  { prompt: 'Vilka bokstäver saknas i runordet?   V I _ _ A R', choices: ['NG', 'GN', 'NN', 'NK'], answer: 'NG', topic: 'Runstavning', zone: 4 }
 ];
 
 export const SV_OPPOSITES: SwedishItem[] = [
@@ -144,7 +160,12 @@ export const SV_OPPOSITES: SwedishItem[] = [
   { prompt: 'Vad är motsatsen till FIENDE?', choices: ['Vän', 'Soldat', 'Präst', 'Vakt'], answer: 'Vän', topic: 'Motsatser', zone: 3 },
   { prompt: 'Bygg ett sammansatt ord!  LJUS + ___  (en fiende som helar sig i Zon 3)', choices: ['präst', 'stol', 'sko', 'glass'], answer: 'präst', topic: 'Sammansatta ord', zone: 3 },
   { prompt: 'Bygg ett sammansatt ord!  RUN + ___  (din mäktiga form i Zon 3)', choices: ['herre', 'penna', 'kudde', 'bil'], answer: 'herre', topic: 'Sammansatta ord', zone: 3 },
-  { prompt: 'Bygg ett sammansatt ord!  JÄRN + ___  (den tunga dörren in till Utposten)', choices: ['port', 'soppa', 'blomma', 'strumpa'], answer: 'port', topic: 'Sammansatta ord', zone: 3 }
+  { prompt: 'Bygg ett sammansatt ord!  JÄRN + ___  (den tunga dörren in till Utposten)', choices: ['port', 'soppa', 'blomma', 'strumpa'], answer: 'port', topic: 'Sammansatta ord', zone: 3 },
+  // Zon 4: Ljusets Tempel sammansatta ord
+  { prompt: 'Bygg ett sammansatt ord!  SOL + ___  (en flygande vakt i templet)', choices: ['ängel', 'sko', 'kaka', 'stol'], answer: 'ängel', topic: 'Sammansatta ord', zone: 4 },
+  { prompt: 'Bygg ett sammansatt ord!  SKUGG + ___  (din mäktigaste form i Zon 4)', choices: ['furste', 'penna', 'soppa', 'boll'], answer: 'furste', topic: 'Sammansatta ord', zone: 4 },
+  { prompt: 'Bygg ett sammansatt ord!  TEMPEL + ___  (en gyllene krigare med solsköld)', choices: ['riddare', 'glass', 'kudde', 'cykel'], answer: 'riddare', topic: 'Sammansatta ord', zone: 4 },
+  { prompt: 'Bygg ett sammansatt ord!  LJUS + ___  (slutbossen i hela äventyret)', choices: ['guden', 'mössa', 'gaffel', 'säng'], answer: 'guden', topic: 'Sammansatta ord', zone: 4 }
 ];
 
 export function generateSwedishQuestion(
@@ -182,7 +203,7 @@ export function generateSwedishQuestion(
     fresh = list;
   }
 
-  // In Zone 2 and Zone 3, prefer fresh zone-themed Swedish questions ~55% of the time when available
+  // In Zone 2, 3 and 4, prefer fresh zone-themed Swedish questions ~55% of the time when available
   const zoneFresh = zone > 1 ? fresh.filter(it => it.zone === zone) : [];
   const item = zoneFresh.length > 0 && randFloat() < 0.55 ? pickOne(zoneFresh) : pickOne(fresh);
   usedPrompts.push(item.prompt);

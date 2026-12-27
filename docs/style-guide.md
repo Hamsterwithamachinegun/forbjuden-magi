@@ -18,15 +18,14 @@ Huvudkaraktären ska inte bara "bli större" eller få mer rustning: från **Sta
 - **Stadie 1 (`hero_stage1`, klar):** *Runlärling*. Mörk mantel, lila brygder i bältet, första röda flammorna och stav.
 - **Stadie 2 (`hero_stage2`, klar):** *Skuggmästare*. Mörk runrustning, röd kristallstav och röda runor.
 - **Stadie 3 (`hero_stage3`, klar - Zon 3):** *Runherre* (första skugg-/demonförvandlingen: böjda obsidianhorn, glödande röda ögon, rökig skuggaura, askgrå runmärkta armar & klohandskar, lila brygder, röd kristallstav).
-- **Stadie 4 (`hero_stage4`, Zon 4 - slutform mot Ljusguden):** *Skuggfurste / Demonmästare* (full förvandling).
-  - Stora obsidianhorn, trasiga rökiga skuggvingar med röd glöd i kanterna, svävande kroppshållning och en halvring av glödande röda runstenar bakom ryggen.
+- **Stadie 4 (`hero_stage4`, klar - Zon 4):** *Skuggfurste* (full förvandling mot Ljusguden: stora obsidianhorn, trasiga rökiga skuggvingar med röd glöd i kanterna, halvring av 5 glödande röda runstenar, röd eldstav och lila brygder i bältet).
 
-## Arbetsflöde för nya sprites (Zon 3-4)
-1. Generera nya bilder på helt platt solid magentabakgrund (`#FF00FF`), utan markskugga eller golv, med `art/masters/hero_stage1.png` (och `hero_stage2.png` / `hero_stage3.png` för Stadie 4) som stilreferens.
-2. Kör friläggningsskriptet för att få ren 1024×1024 RGBA alpha-PNG + 384×384 WebP:
+## Arbetsflöde för nya sprites
+1. Generera nya bilder på helt platt solid magentabakgrund (`#FF00FF`) eller stark grön (`#00FF00` när motivet har lila brygder!), utan markskugga eller golv, med `art/masters/hero_stage1.png` (och `hero_stage3.png`) som stilreferens.
+2. Kör friläggningsskriptet för att få ren 1024×1024 RGBA alpha-PNG + 512×512 WebP:
    ```bash
    python3 scripts/cutout_magenta.py path/to/raw.jpg art/masters/ny_sprite.png public/art/ny_sprite.webp
    ```
-3. **Klara paket:** Zon 1 (komplett), Zon 2 (komplett), Zon 3 (komplett), + **100% målade kortikoner** (`card_bolt`, `card_fire`, `card_storm`, `card_shield`, `card_cloak`, `card_mirror`, `card_potion`, `ui_runestone`).
-4. **Önskat framöver:** Zon 4 (`hero_stage4` full skugg-/demonform med vingar & slutbossen `boss_light_god`) + Sci-Fi-läget *Bobs Gångergalax* (när skisserna på Bob & AI:n laddas upp).
+3. **Klara paket:** Hela kampanjen är komplett! Zon 1 (Utmarken), Zon 2 (Träsket), Zon 3 (Utposten), Zon 4 (Ljusets Tempel & slutbossen `boss_light_god`), + **100% målade kortikoner** (`card_bolt`, `card_fire`, `card_storm`, `card_shield`, `card_cloak`, `card_mirror`, `card_potion`, `ui_runestone`).
+4. **Framtida expansion:** Sci-Fi-läget *Bobs Gångergalax* (när skisserna på Bob & AI:n laddas upp).
 

@@ -12,6 +12,7 @@ export const ART_FILES = {
   hero1: 'art/hero_stage1.webp',
   hero2: 'art/hero_stage2.webp',
   hero3: ZONE3_ART_READY ? 'art/hero_stage3.webp' : 'art/hero_stage2.webp',
+  hero4: 'art/hero_stage4.webp',
   boar: 'art/enemy_boar.webp',
   armored_boar: 'art/enemy_armored_boar.webp',
   guard: 'art/enemy_light_guard.webp',
@@ -23,6 +24,10 @@ export const ART_FILES = {
   priest: ZONE3_ART_READY ? 'art/enemy_priest.webp' : 'art/enemy_light_guard.webp',
   royal_guard: ZONE3_ART_READY ? 'art/enemy_royal_guard.webp' : 'art/enemy_light_guard.webp',
   shadow_team: ZONE3_ART_READY ? 'art/boss_shadow_team.webp' : 'art/enemy_light_guard.webp',
+  templar: 'art/enemy_templar.webp',
+  sun_seraph: 'art/enemy_sun_seraph.webp',
+  inquisitor: 'art/enemy_inquisitor.webp',
+  light_god: 'art/boss_light_god.webp',
   camp: 'art/tile_camp.webp',
   trap: 'art/tile_trap.webp',
   chest: 'art/tile_chest.webp',
@@ -31,6 +36,7 @@ export const ART_FILES = {
   bg_zone1: 'art/bg_zone1_tile.webp',
   bg_zone2: 'art/bg_zone2_tile.webp',
   bg_zone3: ZONE3_ART_READY ? 'art/bg_zone3_tile.webp' : 'art/bg_zone1_tile.webp',
+  bg_zone4: 'art/bg_zone4_tile.webp',
   card_bolt: 'art/card_bolt.webp',
   card_fire: 'art/card_fire.webp',
   card_storm: 'art/card_storm.webp',
@@ -51,16 +57,19 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'shadow_bolt':
     case 'forbidden_fire':
     case 'slime_burn':
+    case 'demon_flame':
     case 'shop_blade':
       return 'card_fire';
     case 'rune_storm':
     case 'blood_moon_bolt':
     case 'shadow_apocalypse':
+    case 'darkness_doom':
       return 'card_storm';
     case 'rune_shield':
     case 'crimson_shield':
       return 'card_shield';
     case 'shadow_cloak':
+    case 'shadow_wings':
       return 'card_cloak';
     case 'mirror_shield':
     case 'dark_fortress':
@@ -68,6 +77,7 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'rune_mend':
     case 'super_brew':
     case 'forbidden_elixir':
+    case 'void_elixir':
     case 'shop_potion':
       return 'card_potion';
     case 'shop_amulet':
@@ -133,6 +143,18 @@ export const ZONE_META: Record<ZoneId, ZoneMeta> = {
     bossName: 'Shadow Control Team',
     bossEnvId: 'shadow_gate',
     targetStage: 3
+  },
+  4: {
+    id: 4,
+    shortLabel: 'Zon 4',
+    name: 'Templet',
+    fullName: 'Zon 4: Ljusets Tempel',
+    subtitle: 'Tempelriddare, Solänglar, Ärkeinkvisitor & Slutbossen Ljusguden',
+    bgArt: 'bg_zone4',
+    bossArt: 'light_god',
+    bossName: 'Ljusguden',
+    bossEnvId: 'light_temple',
+    targetStage: 4
   }
 };
 
@@ -209,15 +231,30 @@ export const ZONE3_ENVIRONMENTS: readonly EncounterEnv[] = [
   ZONE1_ENVIRONMENTS[2]  // Uråldrig runglänta
 ];
 
+export const ZONE4_ENVIRONMENTS: readonly EncounterEnv[] = [
+  {
+    id: 'light_temple',
+    name: 'Ljusets Tempel',
+    icon: '🏛️',
+    artFile: 'art/env_light_temple.webp',
+    fallbackGradient: 'radial-gradient(circle at 50% 20%, rgba(217, 170, 56, 0.52) 0%, rgba(20, 17, 15, 0.94) 78%)'
+  },
+  ZONE3_ENVIRONMENTS[0], // Utpostens borggård
+  ZONE3_ENVIRONMENTS[1], // Skuggkontrollens port
+  ZONE1_ENVIRONMENTS[2]  // Uråldrig runglänta
+];
+
 const ALL_ENVIRONMENTS: readonly EncounterEnv[] = [
   ...ZONE1_ENVIRONMENTS,
   ZONE2_ENVIRONMENTS[0],
   ZONE2_ENVIRONMENTS[1],
   ZONE3_ENVIRONMENTS[0],
-  ZONE3_ENVIRONMENTS[1]
+  ZONE3_ENVIRONMENTS[1],
+  ZONE4_ENVIRONMENTS[0]
 ];
 
 export function getZoneEnvironments(zone: ZoneId): readonly EncounterEnv[] {
+  if (zone === 4) return ZONE4_ENVIRONMENTS;
   if (zone === 3) return ZONE3_ENVIRONMENTS;
   if (zone === 2) return ZONE2_ENVIRONMENTS;
   return ZONE1_ENVIRONMENTS;
@@ -242,7 +279,8 @@ export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt'
     card.id === 'lightning_rune' ||
     card.id === 'rune_storm' ||
     card.id === 'blood_moon_bolt' ||
-    card.id === 'rune_crusher'
+    card.id === 'rune_crusher' ||
+    card.id === 'darkness_doom'
   ) {
     return 'bolt';
   }
@@ -250,9 +288,13 @@ export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt'
     card.id === 'shadow_bolt' ||
     card.id === 'forbidden_fire' ||
     card.id === 'slime_burn' ||
-    card.id === 'shadow_apocalypse'
+    card.id === 'shadow_apocalypse' ||
+    card.id === 'demon_flame'
   ) {
     return 'fire';
+  }
+  if (card.id === 'shadow_cloak' || card.id === 'shadow_wings') {
+    return 'shadow';
   }
   return undefined;
 }
@@ -305,6 +347,20 @@ export const UPGRADE_CARD_STAGE3: Card = {
   diff: 'normal',
   subject: 'matte',
   desc: '12 eldskada & +4 Sköld!',
+  icon: '☄️'
+};
+
+export const UPGRADE_CARD_STAGE4: Card = {
+  id: 'darkness_doom',
+  name: 'Mörkrets Dom',
+  type: 'attack',
+  element: 'bolt',
+  dmg: 15,
+  shield: 5,
+  heal: 0,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '15 blixtskada (genom sköld) & +5 Sköld!',
   icon: '☄️'
 };
 
@@ -418,9 +474,9 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_rune_crusher',
     kind: 'card',
     price: 36,
-    zones: [3],
-    name: 'Run-krossare (Zon 3)',
-    desc: 'Nytt kort: 12 blixtskada rakt genom Royal Guards sköld!',
+    zones: [3, 4],
+    name: 'Run-krossare (Zon 3+)',
+    desc: 'Nytt kort: 12 blixtskada rakt genom sköldar!',
     icon: '⚡',
     card: {
       id: 'rune_crusher',
@@ -440,8 +496,8 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_dark_fortress',
     kind: 'card',
     price: 34,
-    zones: [3],
-    name: 'Mörk Fästning (Zon 3)',
+    zones: [3, 4],
+    name: 'Mörk Fästning (Zon 3+)',
     desc: 'Nytt kort: +10 Sköld & 5 motattack!',
     icon: '🏰',
     card: {
@@ -461,8 +517,8 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     id: 'shop_forbidden_elixir',
     kind: 'card',
     price: 32,
-    zones: [3],
-    name: 'Lila Mästarbrygd (Zon 3)',
+    zones: [3, 4],
+    name: 'Lila Mästarbrygd (Zon 3+)',
     desc: 'Nytt kort: +10 HP, +4 Sköld & botar gift!',
     icon: '💜',
     card: {
@@ -475,6 +531,71 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       diff: 'normal',
       subject: 'svenska',
       desc: '+10 HP, +4 Sköld & botar gift',
+      icon: '💜'
+    }
+  },
+  {
+    id: 'shop_demon_flame',
+    kind: 'card',
+    price: 42,
+    zones: [4],
+    name: 'Demonflamma (Zon 4)',
+    desc: 'Nytt kort: 14 eldskada (+2 mot Solänglar) & +2 Sköld!',
+    icon: '🔥',
+    card: {
+      id: 'demon_flame',
+      name: 'Demonflamma',
+      type: 'attack',
+      element: 'fire',
+      dmg: 14,
+      shield: 2,
+      heal: 0,
+      diff: 'hard',
+      subject: 'matte',
+      desc: '14 eldskada & +2 Sköld!',
+      icon: '🔥'
+    }
+  },
+  {
+    id: 'shop_shadow_wings',
+    kind: 'card',
+    price: 40,
+    zones: [4],
+    name: 'Skuggvingar (Zon 4)',
+    desc: 'Nytt kort: +12 Sköld & 6 skuggskada!',
+    icon: '🦇',
+    card: {
+      id: 'shadow_wings',
+      name: 'Skuggvingar',
+      type: 'shield',
+      element: 'shadow',
+      dmg: 6,
+      shield: 12,
+      heal: 0,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+12 Sköld & 6 skada',
+      icon: '🦇'
+    }
+  },
+  {
+    id: 'shop_void_elixir',
+    kind: 'card',
+    price: 38,
+    zones: [4],
+    name: 'Evighetsbrygd (Zon 4)',
+    desc: 'Nytt kort: +12 HP, +5 Sköld & botar gift!',
+    icon: '💜',
+    card: {
+      id: 'void_elixir',
+      name: 'Evighetsbrygd',
+      type: 'special',
+      dmg: 0,
+      shield: 5,
+      heal: 12,
+      diff: 'normal',
+      subject: 'svenska',
+      desc: '+12 HP, +5 Sköld & botar gift',
       icon: '💜'
     }
   },
@@ -613,6 +734,48 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
   }
 ];
 
+export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
+  {
+    kind: 'templar',
+    name: 'Tempelriddare',
+    hp: 30,
+    gold: 30,
+    isBoss: false,
+    weakness: 'bolt',
+    moves: [
+      { name: 'Solsvärd', type: 'attack', val: 9, icon: '⚔️', desc: '9 skada' },
+      { name: 'Tempelmur', type: 'shield', val: 9, icon: '🛡️', desc: '+9 Sköld' },
+      { name: 'Ljushugg', type: 'attack', val: 10, icon: '☀️', desc: '10 skada' }
+    ]
+  },
+  {
+    kind: 'sun_seraph',
+    name: 'Solängel',
+    hp: 28,
+    gold: 32,
+    isBoss: false,
+    weakness: 'fire',
+    moves: [
+      { name: 'Sollans', type: 'attack', val: 9, icon: '✨', desc: '9 skada' },
+      { name: 'Himmelsk bön', type: 'shield', val: 6, icon: '☀️', desc: '+6 Sköld & +6 HP', healsSelf: 6 },
+      { name: 'Bländande sken', type: 'attack', val: 10, icon: '⚡', desc: '10 skada' }
+    ]
+  },
+  {
+    kind: 'inquisitor',
+    name: 'Ärkeinkvisitor',
+    hp: 32,
+    gold: 34,
+    isBoss: false,
+    weakness: 'bolt',
+    moves: [
+      { name: 'Domarens eld', type: 'attack', val: 10, icon: '🔥', desc: '10 skada' },
+      { name: 'Antimagi-barriär', type: 'shield', val: 10, icon: '🛡️', desc: '+10 Sköld' },
+      { name: 'Förbjud all magi!', type: 'attack', val: 11, icon: '⚡', desc: '11 skada' }
+    ]
+  }
+];
+
 export const GIANT_BOAR_BOSS: EnemyTemplate = {
   kind: 'giant_boar',
   name: 'GIANT BOAR',
@@ -658,13 +821,30 @@ export const SHADOW_TEAM_BOSS: EnemyTemplate = {
   ]
 };
 
+export const LIGHT_GOD_BOSS: EnemyTemplate = {
+  kind: 'light_god',
+  name: 'LJUSGUDEN',
+  hp: 64,
+  gold: 150,
+  isBoss: true,
+  weakness: 'bolt',
+  moves: [
+    { name: 'Solstråle', type: 'attack', val: 10, icon: '☀️', desc: '10 skada' },
+    { name: 'LJUSDOMEN!', type: 'charge', val: 16, icon: '🚨', desc: 'Laddar 16 skada! Bryt med 2 snabba svar!' },
+    { name: 'Solmantel', type: 'shield', val: 10, icon: '🛡️', desc: '+10 Sköld & +5 HP', healsSelf: 5 },
+    { name: 'Himmelsk dom', type: 'attack', val: 12, icon: '⚡', desc: '12 skada' }
+  ]
+};
+
 export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {
+  if (zone === 4) return ZONE4_ENEMY_TEMPLATES;
   if (zone === 3) return ZONE3_ENEMY_TEMPLATES;
   if (zone === 2) return ZONE2_ENEMY_TEMPLATES;
   return ENEMY_TEMPLATES;
 }
 
 export function getBossTemplate(zone: ZoneId): EnemyTemplate {
+  if (zone === 4) return LIGHT_GOD_BOSS;
   if (zone === 3) return SHADOW_TEAM_BOSS;
   if (zone === 2) return GIANT_SLIME_BOSS;
   return GIANT_BOAR_BOSS;
@@ -948,6 +1128,100 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         diff: 'easy',
         reward: { gold: 22 },
         failGold: 7
+      }
+    ]
+  },
+  // Zon 4: Ljusets Tempel
+  {
+    id: 'z4_sun_altar',
+    zone: 4,
+    title: 'Gyllene solaltaret',
+    story: 'Mitt i Ljusets Tempel glöder ett solaltare där beslagtagna röda runstenar hålls fångna bakom en gyllene stråle.',
+    art: 'runestone',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Bryt strålen och sug in runkraften',
+        desc: 'Klurigare matte • Vinst: +2 extra skada på alla attackkort!',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'hard',
+        reward: { bonusDmg: 2 },
+        failDamage: 6
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Samla guldmynt runt altarets fot',
+        desc: 'Lätt svenska • Vinst: +28 guld & +6 HP.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 28, heal: 6 },
+        failGold: 8
+      }
+    ]
+  },
+  {
+    id: 'z4_vault',
+    zone: 4,
+    title: 'Templets skattkammare',
+    story: 'En halvöppen gulddörr visar travar med guldmynt och en uråldrig lila Evighetsbrygd på en sammetskudde.',
+    art: 'chest',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Satsa 16 guld på templets stora valv',
+        desc: 'Blandad mellanuppgift • Vinst: +50 guld & full HP!',
+        goldCost: 16,
+        subject: 'mix',
+        diff: 'normal',
+        reward: { gold: 50, fullHeal: true },
+        failDamage: 5
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Drick Evighetsbrygden vid dörren',
+        desc: 'Lätt matte • Vinst: +5 Max-HP & full HP.',
+        goldCost: 0,
+        subject: 'matte',
+        diff: 'easy',
+        reward: { maxHp: 5, fullHeal: true },
+        failHeal: 6
+      }
+    ]
+  },
+  {
+    id: 'z4_forbidden_library',
+    zone: 4,
+    title: 'Det förbjudna biblioteket',
+    story: 'Ljusguden har låst in alla magiböcker i en hög kammare. En bok med röda runor vibrerar när du närmar dig.',
+    art: 'shop',
+    options: [
+      {
+        id: 'brave',
+        badge: '🔥 Modigt val',
+        title: 'Läs Skuggfurstens hemliga kapitel',
+        desc: 'Klurigare svenska • Vinst: +6 Max-HP & +1 extra skada!',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'hard',
+        reward: { maxHp: 6, bonusDmg: 1, fullHeal: true },
+        failDamage: 5
+      },
+      {
+        id: 'safe',
+        badge: '🛡️ Tryggt val',
+        title: 'Ta en lila brygd och guldkedjan',
+        desc: 'Lätt svenska • Vinst: +30 guld.',
+        goldCost: 0,
+        subject: 'svenska',
+        diff: 'easy',
+        reward: { gold: 30 },
+        failGold: 8
       }
     ]
   }

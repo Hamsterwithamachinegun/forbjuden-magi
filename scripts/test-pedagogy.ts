@@ -1,11 +1,16 @@
 import { createZone1Map, createZoneMap } from '../src/game/map';
 import {
+  cardArtKey,
   getBossTemplate,
   getChoiceScenarios,
   getEnemyTemplates,
   getShopCatalogForZone,
+  SHOP_CATALOG,
   STARTER_DECK,
-  UPGRADE_CARD
+  UPGRADE_CARD,
+  UPGRADE_CARD_STAGE2,
+  UPGRADE_CARD_STAGE3,
+  UPGRADE_CARD_STAGE4
 } from '../src/game/data';
 import {
   createInitialState,
@@ -34,7 +39,7 @@ const store = new Map<string, string>();
   get length() { return store.size; }
 };
 
-// 1. Test multi-profile save/restore/delete + same-name load + Zone 2 & transfer code
+// 1. Test multi-profile save/restore/delete + same-name load + Zones 1-4 & transfer code
 const p1 = createPlayerProfile('Alvin');
 createPlayerProfile('Leo');
 if (loadProfiles().length !== 2) throw new Error('Expected 2 saved profiles');
@@ -75,7 +80,7 @@ if (!imported || imported.name !== 'Alvin' || !imported.clearedZones.includes(1)
   throw new Error('Save code export/import round-trip failed!');
 }
 
-// Now also test active Zone 2 + Zone 3 run & unlock round-trip
+// Now also test active Zone 2 + Zone 3 + Zone 4 run & unlock round-trip
 runState.zone = 2;
 runState.hero.runes = 3;
 runState.hero.gold = 42;
@@ -93,7 +98,7 @@ if (restored.screen !== 'map' || restored.zone !== 2 || restored.hero.gold !== 4
   throw new Error('loadProfileIntoState failed to restore Zone 2 active run!');
 }
 
-// Simulate clearing Zone 2 -> unlocks Zone 3, and save an active Zone 3 run + export/import
+// Simulate clearing Zone 2 & Zone 3 -> unlocks Zone 4, save active Zone 4 run + export/import
 persistProfileState(imported.id, runState, {
   clearActiveRun: true,
   incrementBoss: true,
@@ -101,49 +106,77 @@ persistProfileState(imported.id, runState, {
   markZoneCleared: 2,
   saveCampaignHero: true
 });
-runState.zone = 3;
-runState.hero.stage = 3;
-runState.hero.runes = 4;
-runState.hero.gold = 77;
-runState.map = createZoneMap(3);
-persistProfileState(imported.id, runState, { saveActiveRun: true, unlockZone: 3 });
+persistProfileState(imported.id, runState, {
+  clearActiveRun: true,
+  incrementBoss: true,
+  unlockZone: 4,
+  markZoneCleared: 3,
+  saveCampaignHero: true
+});
+runState.zone = 4;
+runState.hero.stage = 4;
+runState.hero.runes = 5;
+runState.hero.gold = 120;
+runState.map = createZoneMap(4);
+persistProfileState(imported.id, runState, { saveActiveRun: true, unlockZone: 4 });
 
-const z3Code = exportProfileCode(loadProfiles().find(p => p.id === imported.id)!);
+const z4Code = exportProfileCode(loadProfiles().find(p => p.id === imported.id)!);
 store.clear();
-const z3Imported = importProfileCode(z3Code);
-if (!z3Imported || z3Imported.unlockedZone !== 3 || !z3Imported.clearedZones.includes(2) || z3Imported.activeRun?.zone !== 3) {
-  throw new Error('Zone 3 save code export/import round-trip failed!');
+const z4Imported = importProfileCode(z4Code);
+if (
+  !z4Imported ||
+  z4Imported.unlockedZone !== 4 ||
+  !z4Imported.clearedZones.includes(3) ||
+  z4Imported.activeRun?.zone !== 4 ||
+  z4Imported.activeRun?.hero.stage !== 4
+) {
+  throw new Error('Zone 4 save code export/import round-trip failed!');
 }
 
 const pExtra = createPlayerProfile('Leo');
 deletePlayerProfile(pExtra.id);
-if (loadProfiles().length !== 1 || getActiveProfile()?.id !== z3Imported.id) {
+if (loadProfiles().length !== 1 || getActiveProfile()?.id !== z4Imported.id) {
   throw new Error('deletePlayerProfile did not switch active profile cleanly!');
 }
 
-// 2. Test Zone 1, Zone 2 & Zone 3 data integrity + choice tiles & scenarios
+// 2. Test Zone 1-4 data integrity, choice tiles, scenarios, and 100% card art coverage
 const z1Map = createZone1Map();
 const z2Map = createZoneMap(2);
 const z3Map = createZoneMap(3);
-if (z1Map.length !== 4 || z2Map.length !== 4 || z3Map.length !== 4) {
-  throw new Error('Expected 4x4 maps for all 3 zones');
+const z4Map = createZoneMap(4);
+if (z1Map.length !== 4 || z2Map.length !== 4 || z3Map.length !== 4 || z4Map.length !== 4) {
+  throw new Error('Expected 4x4 maps for all 4 zones');
 }
-if (z1Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 1 map');
-if (z2Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 2 map');
-if (z3Map.flat().filter(t => t.type === 'choice').length !== 2) throw new Error('Expected 2 choice tiles on Zone 3 map');
-if (getChoiceScenarios(1).length !== 3 || getChoiceScenarios(2).length !== 3 || getChoiceScenarios(3).length !== 3) {
+for (const [idx, m] of [z1Map, z2Map, z3Map, z4Map].entries()) {
+  if (m.flat().filter(t => t.type === 'choice').length !== 2) {
+    throw new Error(`Expected 2 choice tiles on Zone ${idx + 1} map`);
+  }
+}
+if (
+  getChoiceScenarios(1).length !== 3 ||
+  getChoiceScenarios(2).length !== 3 ||
+  getChoiceScenarios(3).length !== 3 ||
+  getChoiceScenarios(4).length !== 3
+) {
   throw new Error('Expected 3 choice scenarios per zone');
 }
 if (getEnemyTemplates(2).length !== 3 || getBossTemplate(2).kind !== 'giant_slime') {
   throw new Error('Zone 2 enemy/boss templates mismatch');
 }
 const z3Enemies = getEnemyTemplates(3);
-const z3Boss = getBossTemplate(3);
-if (z3Enemies.length !== 3 || z3Boss.kind !== 'shadow_team') {
+if (z3Enemies.length !== 3 || getBossTemplate(3).kind !== 'shadow_team') {
   throw new Error('Zone 3 enemy/boss templates mismatch');
 }
 if (!z3Enemies.some(e => e.kind === 'priest' && e.moves.some(m => (m.healsSelf ?? 0) > 0))) {
   throw new Error('Expected Zone 3 Ljuspräst with self-heal move');
+}
+const z4Enemies = getEnemyTemplates(4);
+const z4Boss = getBossTemplate(4);
+if (z4Enemies.length !== 3 || z4Boss.kind !== 'light_god') {
+  throw new Error('Zone 4 enemy/boss templates mismatch');
+}
+if (!z4Enemies.some(e => e.kind === 'sun_seraph' && e.moves.some(m => (m.healsSelf ?? 0) > 0))) {
+  throw new Error('Expected Zone 4 Solängel with self-heal move');
 }
 if (getShopCatalogForZone(2).length <= getShopCatalogForZone(1).length) {
   throw new Error('Zone 2 shop should include Zone 2 exclusive cards');
@@ -151,10 +184,29 @@ if (getShopCatalogForZone(2).length <= getShopCatalogForZone(1).length) {
 if (getShopCatalogForZone(3).length <= getShopCatalogForZone(2).length) {
   throw new Error('Zone 3 shop should include Zone 3 exclusive cards');
 }
+const z4Shop = getShopCatalogForZone(4);
+if (!z4Shop.some(i => i.id === 'shop_demon_flame') || !z4Shop.some(i => i.id === 'shop_shadow_wings') || !z4Shop.some(i => i.id === 'shop_void_elixir')) {
+  throw new Error('Zone 4 shop missing Temple exclusive cards');
+}
 
-// Verify every single Swedish item (all 122) has 4 unique choices including answer & valid richText
+// Verify 100% of playable cards and shop items have dedicated painted card art
+const allCards = [
+  ...STARTER_DECK,
+  UPGRADE_CARD,
+  UPGRADE_CARD_STAGE2,
+  UPGRADE_CARD_STAGE3,
+  UPGRADE_CARD_STAGE4
+];
+for (const c of allCards) {
+  if (!cardArtKey(c.id)) throw new Error(`Missing cardArtKey for card: ${c.id}`);
+}
+for (const item of SHOP_CATALOG) {
+  if (!cardArtKey(item.card?.id ?? item.id)) throw new Error(`Missing cardArtKey for shop item: ${item.id}`);
+}
+
+// Verify every single Swedish item (all 140) has 4 unique choices including answer & valid richText
 const allSwedish = [...SV_READING, ...SV_SPELLING, ...SV_OPPOSITES];
-if (allSwedish.length !== 122) throw new Error(`Expected 122 Swedish items, got ${allSwedish.length}`);
+if (allSwedish.length !== 140) throw new Error(`Expected 140 Swedish items, got ${allSwedish.length}`);
 for (const it of allSwedish) {
   if (it.choices.length !== 4 || new Set(it.choices).size !== 4 || !it.choices.includes(it.answer)) {
     throw new Error(`Invalid Swedish item: ${it.prompt}`);
@@ -165,9 +217,9 @@ for (const it of allSwedish) {
   if (op !== cl) throw new Error(`Unbalanced richText in Swedish item: ${it.prompt}`);
 }
 
-// 3. Test pedagogy engine across all topics (240 questions across Zone 1, 2 & 3)
+// 3. Test pedagogy engine across all topics (260 questions across Zone 1, 2, 3 & 4)
 const st = createInitialState();
-st.zone = 3;
+st.zone = 4;
 st.settings = {
   mathTenFriends: true,
   mathAdd20: true,
@@ -192,8 +244,8 @@ let clockCount = 0;
 let hintCount = 0;
 let mirrorCount = 0;
 
-for (let i = 0; i < 220; i++) {
-  st.zone = ((i % 3) + 1) as 1 | 2 | 3;
+for (let i = 0; i < 260; i++) {
+  st.zone = ((i % 4) + 1) as 1 | 2 | 3 | 4;
   const q = nextQuestion(st, i % 2 === 0 ? 'matte' : 'svenska', (['easy', 'normal', 'hard'] as const)[i % 3], true);
   if (q.choices.length !== 4) throw new Error(`Expected 4 choices, got ${q.choices.length}: ${q.prompt}`);
   if (new Set(q.choices).size !== 4) throw new Error(`Duplicate choices in: ${q.prompt}`);
@@ -218,7 +270,7 @@ for (let i = 0; i < 220; i++) {
 if (hintCount < 10) throw new Error(`Expected ten-frame Runtavla hints on 0-20 / Ten-Friends math, got ${hintCount}`);
 if (mirrorCount < 8) throw new Error(`Expected Spegelbokstäver questions, got ${mirrorCount}`);
 
-const sampleGameHtml = formatGameText('Rätt! Skugg-apokalyps gav 12 skada och +4 Sköld mot Shadow Control Team. (3 i rad-COMBO!)');
+const sampleGameHtml = formatGameText('Rätt! Mörkrets Dom gav 15 blixtskada och +5 Sköld mot LJUSGUDEN. (3 i rad-COMBO!)');
 if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-boss') || !sampleGameHtml.includes('hl-gold')) {
   throw new Error(`Expected semantic highlights in game text: ${sampleGameHtml}`);
 }
@@ -228,6 +280,6 @@ for (let i = 0; i < 40; i++) {
   if (q.prompt.length > 35) throw new Error(`Charge-up question too long: ${q.prompt}`);
 }
 
-console.log('Zone 1+2+3 + Profiles + Pedagogy + Runtavla + Spegelbokstäver test PASSED!');
+console.log('Zone 1-4 Complete Campaign + Profiles + Pedagogy + Runtavla + Spegelbokstäver test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

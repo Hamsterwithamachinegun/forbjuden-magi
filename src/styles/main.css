@@ -1059,18 +1059,21 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
   flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px 0;
 }
 
 .hero-evo-strip .sprite-img {
-  max-width: 24vw;
+  max-width: 17vw;
   height: auto !important;
 }
 
 .evo-arrow {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 900;
   color: var(--crimson-bright);
   flex-shrink: 0;
@@ -1086,6 +1089,12 @@ button {
   background: rgba(245, 158, 11, 0.2);
   color: #fde68a;
   border-color: rgba(251, 191, 36, 0.58);
+}
+
+.pill-temple {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.24), rgba(245, 158, 11, 0.26));
+  color: #fef08a;
+  border-color: rgba(253, 224, 71, 0.72);
 }
 
 .zone-card {
@@ -1125,6 +1134,12 @@ button {
   box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.42);
 }
 
+.zone-card.zone-temple.active {
+  border-color: #fde047;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.22), rgba(245, 158, 11, 0.2), rgba(20, 17, 15, 0.94));
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.55), 0 0 18px rgba(251, 191, 36, 0.22);
+}
+
 /* Shop */
 .shop-item {
   padding: 15px;
@@ -1145,6 +1160,17 @@ button {
 .shop-item-z3 {
   border-color: rgba(251, 191, 36, 0.52);
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), rgba(20, 17, 15, 0.9));
+}
+
+.shop-item-z4 {
+  border-color: rgba(253, 224, 71, 0.68);
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.18), rgba(245, 158, 11, 0.14), rgba(20, 17, 15, 0.92));
+}
+
+.victory-finale {
+  border-color: #fde047 !important;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), rgba(185, 28, 28, 0.12), var(--bg-elev)) !important;
+  box-shadow: 0 0 36px rgba(251, 191, 36, 0.24), var(--shadow);
 }
 
 /* Distinct visual auras for Zone 3 units while dedicated Nano Banana paintings are pending */

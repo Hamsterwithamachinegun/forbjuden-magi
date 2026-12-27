@@ -2,7 +2,7 @@ export type Subject = 'matte' | 'svenska';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
 export type CardElement = 'fire' | 'bolt' | 'shadow';
-export type ZoneId = 1 | 2 | 3;
+export type ZoneId = 1 | 2 | 3 | 4;
 export type EnemyKind =
   | 'boar'
   | 'armored_boar'
@@ -14,7 +14,11 @@ export type EnemyKind =
   | 'soldier'
   | 'priest'
   | 'royal_guard'
-  | 'shadow_team';
+  | 'shadow_team'
+  | 'templar'
+  | 'sun_seraph'
+  | 'inquisitor'
+  | 'light_god';
 export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' | 'boss';
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 

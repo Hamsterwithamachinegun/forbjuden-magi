@@ -157,7 +157,7 @@ export function formatGameText(text: string): string {
   // Boss & special attack names
   out = replacePlainSegments(
     out,
-    /\b(SHADOW CONTROL TEAM|Shadow Control Team|GIANT SLIME BLOB|Giant Slime Blob|GIANT BOAR|Giant Boar|SKUGGFÄNGELSE!|SYRA-TSUNAMI!|JÄTTERUSNING!|VARNING!)\b/g,
+    /\b(LJUSGUDEN|Ljusguden|LJUSDOMEN!|SHADOW CONTROL TEAM|Shadow Control Team|GIANT SLIME BLOB|Giant Slime Blob|GIANT BOAR|Giant Boar|SKUGGFÄNGELSE!|SYRA-TSUNAMI!|JÄTTERUSNING!|VARNING!)\b/g,
     (_m, w) => `<strong class="hl-boss">${w}</strong>`
   );
 
@@ -191,14 +191,14 @@ export function formatGameText(text: string): string {
   // Damage & red magic
   out = replacePlainSegments(
     out,
-    /(\+?\d+\s*(?:extra\s+)?(?:bonus)?skada|röda runstenar|Röd Runsten|Röd Runstorm|Blodmåne-blixt|Skugg-apokalyps|Run-krossare|Slem-brännare|Förbjuden Eld)/gi,
+    /(\+?\d+\s*(?:extra\s+)?(?:bonus)?(?:blixt|eld)?skada|röda runstenar|Röd Runsten|Röd Runstorm|Blodmåne-blixt|Skugg-apokalyps|Mörkrets Dom|Demonflamma|Run-krossare|Slem-brännare|Förbjuden Eld)/gi,
     (_m, w) => `<strong class="hl-dmg">${w}</strong>`
   );
 
   // Shield
   out = replacePlainSegments(
     out,
-    /(\+?\d+\s*Sköld|Mörk Fästning|Spegelsköld|Karmosin-sköld|Runsköld|Sköld|sköld)/g,
+    /(\+?\d+\s*Sköld|Skuggvingar|Mörk Fästning|Spegelsköld|Karmosin-sköld|Runsköld|Sköld|sköld)/g,
     (_m, w) => `<strong class="hl-shield">${w}</strong>`
   );
 
@@ -219,7 +219,7 @@ export function formatGameText(text: string): string {
   // Purple potions
   out = replacePlainSegments(
     out,
-    /(Lila Mästarbrygd|Lila Hälsodryck|Lila Superbrygd|Lila Brygd|lila brygder|lila mästarbrygder)/gi,
+    /(Evighetsbrygd|Evighetsbrygder|Lila Mästarbrygd|Lila Hälsodryck|Lila Superbrygd|Lila Brygd|lila brygder|lila mästarbrygder)/gi,
     (_m, w) => `<strong class="hl-potion">${w}</strong>`
   );
 

@@ -13,7 +13,8 @@ import {
   STARTER_DECK,
   UPGRADE_CARD,
   UPGRADE_CARD_STAGE2,
-  UPGRADE_CARD_STAGE3
+  UPGRADE_CARD_STAGE3,
+  UPGRADE_CARD_STAGE4
 } from './game/data';
 import { canStepTo, createZoneMap, drawHand } from './game/map';
 import {
@@ -133,7 +134,37 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   SFX.rune();
 
   const savedHero = active?.savedHero;
-  if (zone === 3 && savedHero && (carrySavedHero || savedHero.stage >= 2)) {
+  if (zone === 4 && savedHero && (carrySavedHero || savedHero.stage >= 3)) {
+    const nextMaxHp = Math.max(35, savedHero.maxHp);
+    state.hero = {
+      ...savedHero,
+      deck: savedHero.deck.map(c => ({ ...c })),
+      boughtShopIds: [...savedHero.boughtShopIds],
+      stage: Math.max(3, savedHero.stage),
+      maxHp: nextMaxHp,
+      hp: nextMaxHp,
+      runes: 0,
+      pos: { r: 0, c: 0 }
+    };
+  } else if (zone === 4) {
+    state.hero = {
+      hp: 35,
+      maxHp: 35,
+      gold: 34,
+      runes: 0,
+      stage: 3,
+      bonusDmg: 0,
+      magicCharge: 0,
+      deck: [
+        ...STARTER_DECK.map(c => ({ ...c })),
+        { ...UPGRADE_CARD },
+        { ...UPGRADE_CARD_STAGE2 },
+        { ...UPGRADE_CARD_STAGE3 }
+      ],
+      boughtShopIds: [],
+      pos: { r: 0, c: 0 }
+    };
+  } else if (zone === 3 && savedHero && (carrySavedHero || savedHero.stage >= 2)) {
     const nextMaxHp = Math.max(29, savedHero.maxHp);
     state.hero = {
       ...savedHero,
@@ -207,7 +238,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   render();
 }
 
-function advanceToZone(targetZone: 2 | 3): void {
+function advanceToZone(targetZone: 2 | 3 | 4): void {
   clearBossTimer();
   const profileId = ensureProfileBeforePlay();
   const active = getActiveProfile();
@@ -226,12 +257,19 @@ function advanceToZone(targetZone: 2 | 3): void {
     };
   } else if (state.hero.deck.length === 0) {
     state.hero.deck =
-      targetZone === 3
-        ? [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }, { ...UPGRADE_CARD_STAGE2 }]
-        : [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
+      targetZone === 4
+        ? [
+            ...STARTER_DECK.map(c => ({ ...c })),
+            { ...UPGRADE_CARD },
+            { ...UPGRADE_CARD_STAGE2 },
+            { ...UPGRADE_CARD_STAGE3 }
+          ]
+        : targetZone === 3
+          ? [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }, { ...UPGRADE_CARD_STAGE2 }]
+          : [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
   }
-  const minStage = targetZone === 3 ? 2 : 1;
-  const minMaxHp = targetZone === 3 ? 29 : 24;
+  const minStage = targetZone === 4 ? 3 : targetZone === 3 ? 2 : 1;
+  const minMaxHp = targetZone === 4 ? 35 : targetZone === 3 ? 29 : 24;
   state.hero.stage = Math.max(minStage, state.hero.stage);
   state.hero.maxHp = Math.max(minMaxHp, state.hero.maxHp);
   state.hero.hp = state.hero.maxHp;
@@ -457,15 +495,15 @@ function answerEvent(choice: string): void {
   if (correct) {
     SFX.coin();
     if (ev.kind === 'trap') {
-      state.hero.gold += state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
+      state.hero.gold += state.zone === 4 ? 22 : state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
     } else {
-      state.hero.gold += state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+      state.hero.gold += state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
     }
   } else {
     SFX.enemyHit();
     if (ev.kind === 'trap') {
-      state.hero.hp = Math.max(1, state.hero.hp - (state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3));
+      state.hero.hp = Math.max(1, state.hero.hp - (state.zone === 4 ? 6 : state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3));
     } else {
       state.hero.gold += 6;
     }
@@ -629,7 +667,7 @@ function finishCombatWin(): void {
     persistProfileState(activeProfileId(), state, {
       clearActiveRun: true,
       incrementBoss: true,
-      unlockZone: state.zone === 1 ? 2 : 3,
+      unlockZone: state.zone === 1 ? 2 : state.zone === 2 ? 3 : 4,
       markZoneCleared: state.zone,
       saveCampaignHero: true
     });
@@ -642,6 +680,7 @@ function finishCombatWin(): void {
   const justUpgradedToStage1 = state.zone === 1 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 1;
   const justUpgradedToStage2 = state.zone === 2 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 2;
   const justUpgradedToStage3 = state.zone === 3 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 3;
+  const justUpgradedToStage4 = state.zone === 4 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 4;
 
   if (justUpgradedToStage1) {
     state.hero.stage = 1;
@@ -674,6 +713,19 @@ function finishCombatWin(): void {
     state.hero.maxHp += 6;
     state.hero.hp = state.hero.maxHp;
     state.hero.deck.push({ ...UPGRADE_CARD_STAGE3 });
+    SFX.bossDefeated();
+    state.combat = null;
+    state.screen = 'upgrade';
+    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+    render();
+    return;
+  }
+
+  if (justUpgradedToStage4) {
+    state.hero.stage = 4;
+    state.hero.maxHp += 7;
+    state.hero.hp = state.hero.maxHp;
+    state.hero.deck.push({ ...UPGRADE_CARD_STAGE4 });
     SFX.bossDefeated();
     state.combat = null;
     state.screen = 'upgrade';
@@ -841,7 +893,7 @@ function answerCombatQuestion(choice: string): void {
       cb.chargeProgress++;
       if (cb.chargeProgress >= cb.chargeGoal) {
         SFX.hit(true);
-        const stunDmg = state.zone === 3 ? 10 : state.zone === 2 ? 8 : 6;
+        const stunDmg = state.zone === 4 ? 12 : state.zone === 3 ? 10 : state.zone === 2 ? 8 : 6;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
         state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
         cb.enemyAnim = 'anim-shake';
@@ -1091,7 +1143,14 @@ document.addEventListener('click', e => {
   }
 
   if (btn.dataset.selectZone) {
-    const z: ZoneId = btn.dataset.selectZone === '3' ? 3 : btn.dataset.selectZone === '2' ? 2 : 1;
+    const z: ZoneId =
+      btn.dataset.selectZone === '4'
+        ? 4
+        : btn.dataset.selectZone === '3'
+          ? 3
+          : btn.dataset.selectZone === '2'
+            ? 2
+            : 1;
     state.zone = z;
     syncBackgroundTile(z);
     SFX.click();
@@ -1145,8 +1204,10 @@ document.addEventListener('click', e => {
   else if (act === 'start-zone1') startNewGame(1, false);
   else if (act === 'start-zone2') startNewGame(2, true);
   else if (act === 'start-zone3') startNewGame(3, true);
+  else if (act === 'start-zone4') startNewGame(4, true);
   else if (act === 'advance-zone2') advanceToZone(2);
   else if (act === 'advance-zone3') advanceToZone(3);
+  else if (act === 'advance-zone4') advanceToZone(4);
   else if (act === 'continue-game') continueSavedGame();
   else if (act === 'cast-ultimate') unleashUltimate();
   else if (act === 'copy-save-code') {
