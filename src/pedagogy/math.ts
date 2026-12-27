@@ -268,6 +268,181 @@ function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Quest
   };
 }
 
+type SlotKind = 'empty' | 'red' | 'gold' | 'amber' | 'removed' | 'target';
+
+function renderSingleTenFrame(slots: SlotKind[], label: string): string {
+  const cells = slots
+    .map(kind => {
+      if (kind === 'empty') return '<span class="rf-slot"></span>';
+      if (kind === 'removed') return '<span class="rf-slot"><span class="rf-dot removed">×</span></span>';
+      if (kind === 'target') return '<span class="rf-slot"><span class="rf-dot target">?</span></span>';
+      return `<span class="rf-slot"><span class="rf-dot ${kind}"></span></span>`;
+    })
+    .join('');
+  return `
+    <div class="ten-frame-wrap">
+      <div class="ten-frame" aria-label="${label}">${cells}</div>
+      <span class="ten-frame-label">${label}</span>
+    </div>
+  `;
+}
+
+/**
+ * Builds a visual "Runtavla" (1 or 2 ten-frames of glowing runestones) + a concise
+ * Swedish mental-math strategy tip (Tiokamrater / Hoppa via 10) without spoiling the answer.
+ */
+export function buildTenFrameHint(mode: 'add' | 'sub' | 'missing', a: number, bOrSum: number): string {
+  const slots: SlotKind[] = Array(20).fill('empty');
+  let needTwo = false;
+  let tip = '';
+
+  if (mode === 'add') {
+    const b = bOrSum;
+    const total = Math.min(20, a + b);
+    needTwo = total > 10;
+    for (let i = 0; i < Math.min(a, 20); i++) slots[i] = 'red';
+
+    if (a < 10 && total > 10) {
+      const toTen = 10 - a;
+      const overflow = total - 10;
+      for (let i = a; i < 10; i++) slots[i] = 'gold';
+      for (let i = 10; i < total; i++) slots[i] = 'amber';
+      tip = `Hoppa via 10! Fyll första 10-rutan (${a} + ${toTen} = 10), och lägg till ${overflow} i andra rutan.`;
+    } else {
+      for (let i = a; i < total; i++) slots[i] = 'gold';
+      if (total === 10) {
+        tip = `Tiokamrater! De ${a} röda och ${b} gyllene fyller precis en hel 10-ruta.`;
+      } else if (a >= 10) {
+        tip = `Första 10-rutan är redan full (10)! Lägg bara ihop ${a - 10} + ${b} i andra rutan.`;
+      } else {
+        tip = `Översta raden är alltid 5 stenar. Se hur många som lyser utan att räkna en och en!`;
+      }
+    }
+  } else if (mode === 'sub') {
+    const b = bOrSum;
+    const stay = Math.max(0, a - b);
+    needTwo = a > 10;
+    for (let i = 0; i < Math.min(stay, 20); i++) slots[i] = 'red';
+    for (let i = stay; i < Math.min(a, 20); i++) slots[i] = 'removed';
+
+    if (a === 20 && b <= 10) {
+      tip = `Tiokamrat från 20! Ta bort ${b} i andra 10-rutan -> då är 1 hel 10-ruta + ${b}:ans tiokamrat kvar!`;
+    } else if (a === 10) {
+      tip = `Tiokamrat! Hela 10-rutan är 10. När ${b} slocknar ser du direkt hur många som lyser kvar.`;
+    } else if (a > 10 && stay < 10) {
+      const toTen = a - 10;
+      const rest = b - toTen;
+      tip = `Hoppa ner till 10 först! Ta bort ${toTen} i andra rutan (ner till 10), sen ${rest} till i första rutan.`;
+    } else if (a > 10) {
+      tip = `Första 10-rutan är helt orörd (10)! Ta bara bort ${b} från de ${a - 10} i andra rutan.`;
+    } else {
+      tip = `Översta raden är 5 stenar. Se direkt hur många röda som lyser kvar!`;
+    }
+  } else {
+    const sum = Math.min(20, bOrSum);
+    needTwo = sum > 10;
+    for (let i = 0; i < Math.min(a, sum); i++) slots[i] = 'red';
+    for (let i = a; i < sum; i++) slots[i] = 'target';
+
+    if (sum === 10) {
+      tip = `Tiokamrat! Hela rutan är 10. Hur många guldplatser (?) fattas för att fylla rutan?`;
+    } else if (a < 10 && sum > 10) {
+      tip = `Hoppa via 10! Först ${10 - a} platser upp till 10, och sedan ${sum - 10} till i andra rutan.`;
+    } else {
+      tip = `Titta på de markerade guldplatserna (?) som fattas upp till ${sum}!`;
+    }
+  }
+
+  const framesHtml = needTwo
+    ? renderSingleTenFrame(slots.slice(0, 10), '10-ruta 1') + renderSingleTenFrame(slots.slice(10, 20), '10-ruta 2')
+    : renderSingleTenFrame(slots.slice(0, 10), '10-ruta');
+
+  return `
+    <div class="runtavla-box anim-pop">
+      <div class="runtavla-title">🪨 Runtavla (tänk i 5:or och 10:or i stället för fingrar!)</div>
+      <div class="ten-frames-row">${framesHtml}</div>
+      <div class="runtavla-tip">💡 ${tip}</div>
+    </div>
+  `;
+}
+
+function generateTenFriendsQuestion(difficulty: Difficulty, useStory: boolean, zone: ZoneId): Question {
+  const roll = randFloat();
+
+  // 1. Tiokamrater up to 10: a + ? = 10 or 10 - a = ?
+  if (difficulty === 'easy' || roll < 0.28) {
+    const a = randInt(1, 9);
+    const ans = 10 - a;
+    if (randFloat() < 0.55) {
+      return {
+        subject: 'matte',
+        topic: 'Tiokamrater',
+        prompt: useStory ? storyMissingAdd(a, 10, zone) : `${a} + ? = 10`,
+        answer: String(ans),
+        choices: makeMathChoices(ans, 3),
+        hintHtml: buildTenFrameHint('missing', a, 10),
+        key: `tf10m:${a}`
+      };
+    }
+    return {
+      subject: 'matte',
+      topic: 'Tiokamrater',
+      prompt: useStory ? storySub(10, a, zone) : `10 - ${a} = ?`,
+      answer: String(ans),
+      choices: makeMathChoices(ans, 3),
+      hintHtml: buildTenFrameHint('sub', 10, a),
+      key: `tf10s:${a}`
+    };
+  }
+
+  // 2. Tiokamrat från 20: 20 - b = ? (directly trains 20 - 7 = 13 without finger counting!)
+  if (roll < 0.56) {
+    const b = randInt(2, 9);
+    const ans = 20 - b;
+    return {
+      subject: 'matte',
+      topic: 'Tiokamrat från 20',
+      prompt: useStory ? storySub(20, b, zone) : `20 - ${b} = ?`,
+      answer: String(ans),
+      choices: makeMathChoices(ans, 4),
+      hintHtml: buildTenFrameHint('sub', 20, b),
+      key: `tf20:${b}`
+    };
+  }
+
+  // 3. Plus över 10 (Hoppa via 10, e.g. 8 + 5, 7 + 6, 9 + 4)
+  if (roll < 0.78) {
+    const a = randInt(6, 9);
+    const b = randInt(11 - a, 9);
+    const ans = a + b;
+    return {
+      subject: 'matte',
+      topic: 'Hoppa via 10 (+)',
+      prompt: useStory ? storyAdd(a, b, zone) : `${a} + ${b} = ?`,
+      answer: String(ans),
+      choices: makeMathChoices(ans, 4),
+      hintHtml: buildTenFrameHint('add', a, b),
+      key: `tfp:${a}+${b}`
+    };
+  }
+
+  // 4. Minus över 10 (Hoppa ner till 10, e.g. 14 - 6, 13 - 5, 15 - 8)
+  const a = randInt(11, 18);
+  const minB = a - 9;
+  const maxB = Math.min(9, a - 2);
+  const b = randInt(minB, Math.max(minB, maxB));
+  const ans = a - b;
+  return {
+    subject: 'matte',
+    topic: 'Hoppa via 10 (-)',
+    prompt: useStory ? storySub(a, b, zone) : `${a} - ${b} = ?`,
+    answer: String(ans),
+    choices: makeMathChoices(ans, 4),
+    hintHtml: buildTenFrameHint('sub', a, b),
+    key: `tfm:${a}-${b}`
+  };
+}
+
 export function generateMathQuestion(
   settings: AdultSettings,
   difficulty: Difficulty = 'normal',
@@ -276,6 +451,7 @@ export function generateMathQuestion(
   zone: ZoneId = 1
 ): Question {
   const pools: string[] = [];
+  if (settings.mathTenFriends) pools.push('tenFriends');
   if (settings.mathAdd20) pools.push('add20');
   if (settings.mathAdd100) pools.push('add100');
   if (settings.mathMul5) pools.push('mul5');
@@ -295,7 +471,9 @@ export function generateMathQuestion(
 
     let q: Question | null = null;
 
-    if (pick === 'clockDouble') {
+    if (pick === 'tenFriends') {
+      q = generateTenFriendsQuestion(difficulty, useStory, zone);
+    } else if (pick === 'clockDouble') {
       q = generateClockOrDoubleQuestion(useStory, zone);
     } else if (pick === 'add20') {
       const roll = randFloat();
@@ -309,6 +487,7 @@ export function generateMathQuestion(
           prompt: useStory ? storyAdd(a, b, zone) : `${a} + ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
+          hintHtml: buildTenFrameHint('add', a, b),
           key: `a20:${a}+${b}`
         };
       } else if (roll < 0.8) {
@@ -321,6 +500,7 @@ export function generateMathQuestion(
           prompt: useStory ? storySub(a, b, zone) : `${a} - ${b} = ?`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
+          hintHtml: buildTenFrameHint('sub', a, b),
           key: `s20:${a}-${b}`
         };
       } else {
@@ -333,6 +513,7 @@ export function generateMathQuestion(
           prompt: useStory ? storyMissingAdd(a, sum, zone) : `? + ${a} = ${sum}`,
           answer: String(ans),
           choices: makeMathChoices(ans, 4),
+          hintHtml: buildTenFrameHint('missing', a, sum),
           key: `m20:${a}:${sum}`
         };
       }

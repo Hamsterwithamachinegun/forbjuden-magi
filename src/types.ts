@@ -19,6 +19,7 @@ export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' |
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 
 export interface AdultSettings {
+  mathTenFriends: boolean;
   mathAdd20: boolean;
   mathAdd100: boolean;
   mathMul5: boolean;
@@ -41,6 +42,7 @@ export interface Question {
   choices: string[];
   answer: string;
   visualHtml?: string;
+  hintHtml?: string;
   key?: string;
   isReview?: boolean;
 }
@@ -143,6 +145,7 @@ export interface CombatState {
   selectedCard: Card | null;
   question: Question | null;
   questionShownAt: number;
+  showHint: boolean;
   feedback: CombatFeedback | null;
   log: string;
   heroAnim: string;
@@ -194,6 +197,7 @@ export interface EventData {
   scenario?: ChoiceScenario;
   chosenOption?: ChoiceOption | null;
   question?: Question;
+  showHint?: boolean;
   resolved?: boolean;
   won?: boolean;
   picked?: string | null;

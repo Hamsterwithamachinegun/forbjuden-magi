@@ -345,9 +345,10 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Matematik (True random siffror)</div>
+          <div class="eyebrow">Matematik (True random siffror + 10-rutor)</div>
           <div class="grid-2">
-            ${toggleBtn('mathAdd20', 'Plus, Minus & Okänd term (0-20)', 'Åk 1-2 • Huvudräkning + ? + 4 = 12')}
+            ${toggleBtn('mathTenFriends', '🪨 Tiokamrater & 10-hopp (NY!)', 'Åk 1-2 • Bryter fingerräkning: 7+?=10, 20-7 & hoppa via 10')}
+            ${toggleBtn('mathAdd20', 'Plus, Minus & Okänd term (0-20)', 'Åk 1-2 • Huvudräkning + ? + 4 = 12 (med Runtavla-stöd)')}
             ${toggleBtn('mathAdd100', 'Plus & Minus (0-100)', 'Åk 2-3 • Större tal & tiotalsövergång')}
             ${toggleBtn('mathMul5', 'Gånger & Division (2-5)', 'Åk 2-3 • Grundtabeller + enkel delning')}
             ${toggleBtn('mathMul10', 'Gånger & Division (6-10)', 'Åk 3 • Svårare tabeller + delning')}
@@ -702,7 +703,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             </span>
             ${q.isReview ? '<span class="xs hl-gold" style="font-weight:900;">♻️ Revanschfråga!</span>' : ''}
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${isCharge && state.settings.bossTimer ? `
               <div style="display:flex;align-items:center;gap:6px;">
                 <div style="width:96px;height:11px;border-radius:999px;background:var(--surface);border:1px solid var(--border-strong);overflow:hidden;">
@@ -711,6 +712,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                 <span id="charge-timer-text" class="small" style="font-family:monospace;font-weight:900;color:#fca5a5;">${cb.chargeTimeLeft}s</span>
               </div>
             ` : ''}
+            ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
             <button data-action="speak-q" class="btn-secondary">🔊 Läs upp</button>
           </div>
         </div>
@@ -718,6 +720,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div style="padding:6px 0;">
           ${q.visualHtml || ''}
           <div class="${promptClass}">${formatQuestionPrompt(q.prompt, q.subject)}</div>
+          ${cb.showHint && q.hintHtml ? q.hintHtml : ''}
         </div>
 
         <div class="answer-grid">
@@ -822,7 +825,12 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
                 <p class="small muted" style="margin:5px 0 0;"><em>${formatGameText(sc.story)}</em></p>
               </div>
             </div>
-            ${q ? '<button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>' : ''}
+            ${q ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
+                <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
+              </div>
+            ` : ''}
           </div>
         </div>
 
@@ -856,6 +864,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             <div class="eyebrow" style="margin-bottom:8px;">${pickedOpt.badge} • ${q.topic}</div>
             ${q.visualHtml || ''}
             <div class="${q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short'}">${formatQuestionPrompt(q.prompt, q.subject)}</div>
+            ${ev.showHint && q.hintHtml ? q.hintHtml : ''}
           </div>
 
           ${!ev.resolved ? `
@@ -910,7 +919,10 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
               </p>
             </div>
           </div>
-          <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
+            <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
+          </div>
         </div>
       </div>
 
@@ -918,6 +930,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
         <div class="eyebrow" style="margin-bottom:8px;">${q.topic}</div>
         ${q.visualHtml || ''}
         <div class="${promptClass}">${formatQuestionPrompt(q.prompt, q.subject)}</div>
+        ${ev.showHint && q.hintHtml ? q.hintHtml : ''}
       </div>
 
       ${!ev.resolved ? `

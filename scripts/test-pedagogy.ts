@@ -165,10 +165,11 @@ for (const it of allSwedish) {
   if (op !== cl) throw new Error(`Unbalanced richText in Swedish item: ${it.prompt}`);
 }
 
-// 3. Test pedagogy engine across all 14 topics (240 questions across Zone 1, 2 & 3)
+// 3. Test pedagogy engine across all topics (240 questions across Zone 1, 2 & 3)
 const st = createInitialState();
 st.zone = 3;
 st.settings = {
+  mathTenFriends: true,
   mathAdd20: true,
   mathAdd100: true,
   mathMul5: true,
@@ -187,6 +188,7 @@ st.settings = {
 const topics: Record<string, number> = {};
 let storyCount = 0;
 let clockCount = 0;
+let hintCount = 0;
 
 for (let i = 0; i < 200; i++) {
   st.zone = ((i % 3) + 1) as 1 | 2 | 3;
@@ -201,7 +203,10 @@ for (let i = 0; i < 200; i++) {
   topics[q.topic] = (topics[q.topic] || 0) + 1;
   if (q.subject === 'matte' && q.prompt.length > 35) storyCount++;
   if (q.visualHtml?.includes('<svg')) clockCount++;
+  if (q.hintHtml?.includes('ten-frame')) hintCount++;
 }
+
+if (hintCount < 10) throw new Error(`Expected ten-frame Runtavla hints on 0-20 / Ten-Friends math, got ${hintCount}`);
 
 const sampleGameHtml = formatGameText('Rätt! Skugg-apokalyps gav 12 skada och +4 Sköld mot Shadow Control Team. (3 i rad-COMBO!)');
 if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-boss') || !sampleGameHtml.includes('hl-gold')) {
@@ -213,6 +218,6 @@ for (let i = 0; i < 40; i++) {
   if (q.prompt.length > 35) throw new Error(`Charge-up question too long: ${q.prompt}`);
 }
 
-console.log('Zone 1+2+3 + Profiles + Pedagogy test PASSED (240 questions + Zone 3 save/load verified)!');
+console.log('Zone 1+2+3 + Profiles + Pedagogy + Runtavla test PASSED!');
 console.log('Topics:', topics);
-console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);
+console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

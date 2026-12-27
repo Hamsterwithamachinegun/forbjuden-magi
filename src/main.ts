@@ -340,6 +340,7 @@ function startChoiceEvent(tile: MapTile): void {
     envId: pickRandomEnvId(false),
     scenario,
     chosenOption: null,
+    showHint: false,
     resolved: false,
     won: false,
     picked: null
@@ -361,6 +362,7 @@ function pickChoiceOption(optId: 'brave' | 'safe'): void {
   SFX.click();
   ev.chosenOption = opt;
   ev.question = nextQuestion(state, opt.subject, opt.diff, true);
+  ev.showHint = false;
   render();
   if (state.settings.autoRead) speakSv(ev.question.prompt);
 }
@@ -372,6 +374,7 @@ function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
     tile,
     envId: pickRandomEnvId(false),
     question: q,
+    showHint: false,
     resolved: false,
     won: false,
     picked: null
@@ -491,6 +494,7 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     selectedCard: null,
     question: null,
     questionShownAt: 0,
+    showHint: false,
     feedback: null,
     log: template.isBoss
       ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
@@ -568,6 +572,7 @@ function selectCard(cardIdx: number): void {
   cb.selectedCard = card;
   cb.question = nextQuestion(state, card.subject, card.diff, true);
   cb.questionShownAt = Date.now();
+  cb.showHint = false;
   cb.phase = 'question';
   render();
   if (state.settings.autoRead) speakSv(cb.question.prompt);
@@ -579,6 +584,7 @@ function startChargeQuestion(): void {
   clearBossTimer();
   cb.question = nextQuestion(state, 'mix', 'easy', false);
   cb.questionShownAt = Date.now();
+  cb.showHint = false;
   cb.phase = 'charge_question';
   cb.chargeTimeLeft = 15;
   render();
@@ -883,10 +889,10 @@ function answerCombatQuestion(choice: string): void {
     state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
     const comboBonus = cb.combo >= 2 ? 1 : 0;
 
-    // Blixtsnabb CRIT (positive reward only, zero penalty if slower!)
+    // Blixtsnabb CRIT (positive reward only, zero penalty if slower or using Runtavla!)
     const elapsedMs = cb.questionShownAt > 0 ? Date.now() - cb.questionShownAt : 99999;
     const critWindowMs = cb.question.prompt.length > 36 ? 10000 : 6500;
-    const isSpeedCrit = state.settings.speedCrit && elapsedMs <= critWindowMs;
+    const isSpeedCrit = state.settings.speedCrit && !cb.showHint && elapsedMs <= critWindowMs;
     const critBonus = isSpeedCrit ? 2 : 0;
 
     const parts: string[] = [];
@@ -1197,6 +1203,15 @@ document.addEventListener('click', e => {
     }
   } else if (act === 'speak-q' && state.combat?.question) speakSv(state.combat.question.prompt);
   else if (act === 'speak-ev' && state.eventData?.question) speakSv(state.eventData.question.prompt);
+  else if (act === 'toggle-hint-q' && state.combat?.question?.hintHtml) {
+    state.combat.showHint = !state.combat.showHint;
+    SFX.click();
+    render();
+  } else if (act === 'toggle-hint-ev' && state.eventData?.question?.hintHtml) {
+    state.eventData.showHint = !state.eventData.showHint;
+    SFX.click();
+    render();
+  }
 });
 
 document.addEventListener('keydown', e => {

@@ -29,6 +29,7 @@ export interface PlayerProfile {
 }
 
 export const DEFAULT_SETTINGS: AdultSettings = {
+  mathTenFriends: true,
   mathAdd20: true,
   mathAdd100: false,
   mathMul5: false,
