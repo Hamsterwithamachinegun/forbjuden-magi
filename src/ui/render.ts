@@ -17,6 +17,8 @@ import { canStepTo, isTileRevealed } from '../game/map';
 import type { PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
+import { renderMapUnderlay } from './mapUnderlay';
+import { renderVictoryComicPanel, VICTORY_COMICS } from './victoryComics';
 
 export interface ProfileViewContext {
   profiles: PlayerProfile[];
@@ -374,7 +376,10 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             <h2 class="title-md">${uiIcon('hero0', 26)} Vem spelar?</h2>
             <p class="xs muted" style="margin:4px 0 0;">Skriv ditt namn för att skapa ett konto, eller skriv exakt samma namn igen för att ladda ditt sparade konto på den här enheten.</p>
           </div>
-          <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 18)} Flytta konto / Vuxen</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedZones.length}/4)</button>
+            <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 18)} Flytta konto / Vuxen</button>
+          </div>
         </div>
         ${profilesHtml}
         <form id="new-profile-form" class="name-form">
@@ -476,13 +481,14 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     const revealed = isTileRevealed(state.map, tile);
     const clickable = canStepTo(state, tile);
     const meta = tileMeta[tile.type];
+    const isClearedReveal = tile.cleared && tile.type !== 'camp' && tile.type !== 'shop';
 
     const classes = ['tile-btn'];
     if (isHeroHere) classes.push('hero-here');
-    else if (tile.type === 'boss' && bossUnlocked) classes.push('boss-ready');
-    else if (!revealed) classes.push('hidden-tile');
-    else if (tile.cleared && tile.type !== 'camp' && tile.type !== 'shop') classes.push('cleared-tile');
-    else if (clickable) {
+    if (isClearedReveal) classes.push('cleared-tile');
+    else if (!isHeroHere && tile.type === 'boss' && bossUnlocked) classes.push('boss-ready');
+    else if (!isHeroHere && !revealed) classes.push('hidden-tile');
+    else if (!isHeroHere && clickable) {
       classes.push('clickable-tile');
       if (tile.type === 'choice') classes.push('choice-tile');
     }
@@ -515,13 +521,13 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
 
     const inner = !revealed
       ? `${spriteImg('ui_card_back', 52, 'Dolt kort', 'tile-sprite tile-card-back')}<div class="xs muted" style="font-weight:800;">Dolt kort</div>`
-      : tile.cleared && tile.type !== 'camp' && tile.type !== 'shop'
-        ? `${spriteImg('ui_cleared', 38, 'Avklarad', 'tile-sprite')}<div class="xs muted">Avklarad</div>${isHeroHere ? '<div class="xs hl-dmg" style="font-weight:900;">● Här</div>' : ''}`
+      : isClearedReveal
+        ? `${spriteImg('ui_cleared', 24, 'Avklarad', 'tile-cleared-seal')}${isHeroHere ? '<span class="tile-here-pill">● Här</span>' : ''}`
         : `
             <div>${tileArtHtml}</div>
             <div class="tile-label">${tileLabel}</div>
             <div class="tile-sub">${meta.sub}</div>
-            ${isHeroHere ? '<div class="xs hl-dmg" style="font-weight:900;">● Här</div>' : ''}
+            ${isHeroHere ? '<span class="tile-here-pill">● Här</span>' : ''}
           `;
 
     return `
@@ -558,13 +564,16 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
             <p class="small muted" style="margin:4px 0 0;">
               ${bossUnlocked
                 ? `Runporten är öppen! Gå till <strong class="hl-boss">${zMeta.bossName}</strong> nere till höger eller handla i shopen först.`
-                : `Välj ett kort bredvid dig. Samla <strong class="hl-dmg">5 röda runstenar (${h.runes}/5)</strong> för ${state.zone === 4 ? 'förvandling & slutbossen Ljusguden!' : 'förvandling & miniboss!'}`}
+                : `Välj ett kort bredvid dig. Avklarade kort avslöjar kartan under! Samla <strong class="hl-dmg">5 röda runstenar (${h.runes}/5)</strong>.`}
             </p>
           </div>
           <button data-action="go-camp" class="btn-secondary">${uiIcon('camp', 22)} Vila i lägret</button>
         </div>
 
-        <div class="map-grid">${tilesHtml}</div>
+        <div class="map-board-wrap">
+          ${renderMapUnderlay(state.zone)}
+          <div class="map-grid">${tilesHtml}</div>
+        </div>
       </section>
 
       <aside class="panel section-stack">
@@ -1188,6 +1197,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const st = state.stats;
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : null;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : null;
+  const clearedCount = ctx.activeProfile?.clearedZones.length ?? 1;
   const isZone4 = state.zone === 4;
   const isZone3 = state.zone === 3;
   const isZone2 = state.zone === 2;
@@ -1200,12 +1210,20 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         <h2 class="title-xl" style="font-size:28px;">
           ${playerDisplayName(ctx)} BESEGRADE LJUSGUDEN!
         </h2>
-        <div class="anim-float" style="display:flex;justify-content:center;">${heroImg(4, 164)}</div>
-        <p class="small" style="margin:0;color:var(--text);">
-          <em>Ljusets Tempel skakar och förbudet mot magi är krossat för alltid!</em> Som bevingad <strong class="hl-gold">Skuggfurste</strong> har <strong>${playerDisplayName(ctx)}</strong> klarat resan från vanlig människa hela vägen till seger över <strong class="hl-boss">Ljusguden</strong>!
-        </p>
 
-        <div class="hero-evo-strip" style="padding:8px 0;">
+        ${renderVictoryComicPanel(4)}
+
+        <div class="victory-hero-row">
+          <div class="anim-float">${heroImg(4, 96)}</div>
+          <div style="text-align:left;max-width:440px;">
+            <strong class="hl-gold">${playerDisplayName(ctx)} • Skuggfurste</strong>
+            <p class="small" style="margin:4px 0 0;color:var(--text);">
+              <em>Ljusets Tempel skakar och förbudet mot magi är krossat för alltid!</em> Ny seriebild upplåst i ditt Seriealbum!
+            </p>
+          </div>
+        </div>
+
+        <div class="hero-evo-strip" style="padding:4px 0;">
           ${heroImg(0, 52)}
           <span class="evo-arrow">→</span>
           ${heroImg(1, 56)}
@@ -1242,6 +1260,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         </div>
 
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Öppna Seriealbum (${clearedCount}/4)</button>
           <button data-action="start-zone4" class="btn-primary">Spela Ljusets Tempel igen (ny karta!)</button>
           <button data-action="start-zone1" class="btn-secondary">Starta ny kampanj från Zon 1</button>
           <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
@@ -1265,30 +1284,38 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const actionButtons = isZone3
     ? `
       <button data-action="advance-zone4" class="btn-primary">Fortsätt till Zon 4: Ljusets Tempel →</button>
+      <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
       <button data-action="start-zone3" class="btn-secondary">Spela Zon 3 igen</button>
       <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
     `
     : isZone2
       ? `
         <button data-action="advance-zone3" class="btn-primary">Fortsätt till Zon 3: Utposten →</button>
+        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
         <button data-action="start-zone2" class="btn-secondary">Spela Zon 2 igen</button>
         <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
       `
       : `
         <button data-action="advance-zone2" class="btn-primary">Fortsätt till Zon 2: Träsket →</button>
+        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
         <button data-action="start-zone1" class="btn-secondary">Spela Zon 1 igen</button>
         <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
       `;
 
   return `
     ${renderTopBar(state, ctx)}
-    <section class="panel section-stack anim-pop" style="max-width:700px;margin:0 auto;text-align:center;border-color:var(--success);">
-      <div class="eyebrow" style="color:var(--success);">${uiIcon('ui_trophy', 20)} ZON ${state.zone} AVKLARAD!</div>
+    <section class="panel section-stack anim-pop" style="max-width:720px;margin:0 auto;text-align:center;border-color:var(--success);">
+      <div class="eyebrow" style="color:var(--success);">${uiIcon('ui_trophy', 20)} ZON ${state.zone} AVKLARAD! NY SERIEBILD UPPLÅST!</div>
       <h2 class="title-xl" style="font-size:27px;">
         ${playerDisplayName(ctx)} BESEGRADE ${bossLabel}!
       </h2>
-      <div style="display:flex;justify-content:center;">${heroImg(stageShown, 148)}</div>
-      <p class="small muted" style="margin:0;">${victoryStory}</p>
+
+      ${renderVictoryComicPanel(state.zone)}
+
+      <div class="victory-hero-row">
+        <div>${heroImg(stageShown, 86)}</div>
+        <p class="small muted" style="margin:0;text-align:left;max-width:440px;">${victoryStory}</p>
+      </div>
 
       <div class="grid-3" style="text-align:left;">
         <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone2 || isZone3 ? 'var(--success)' : 'var(--crimson-bright)'};">
@@ -1314,6 +1341,50 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         ${actionButtons}
       </div>
     </section>
+  `;
+}
+
+function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): string {
+  if (!state.showComicAlbum) return '';
+  const cleared = ctx.activeProfile?.clearedZones ?? [];
+  const zones: ZoneId[] = [1, 2, 3, 4];
+
+  const cardsHtml = zones
+    .map(z => {
+      if (cleared.includes(z)) {
+        return renderVictoryComicPanel(z, true);
+      }
+      const zMeta = getZoneMeta(z);
+      const cMeta = VICTORY_COMICS[z];
+      return `
+        <div class="comic-locked-card">
+          <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
+            ${enemyImg(zMeta.bossArt, 82, 'sprite-locked')}
+            ${spriteImg('ui_lock', 30, 'Låst', 'tile-lock-badge')}
+          </div>
+          <strong class="card-title">Zon ${z}: ${cMeta.bossName}</strong>
+          <p class="xs muted" style="margin:0;">Besegra <strong>${cMeta.bossName}</strong> i ${zMeta.fullName} för att låsa upp den komiska seriebilden!</p>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card album-modal anim-pop">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h3 class="title-md">${uiIcon('ui_trophy', 22)} ${playerDisplayName(ctx)}s Seriealbum (${cleared.length}/4)</h3>
+            <p class="xs muted" style="margin:3px 0 0;">Varje besegrad boss låser upp sin egen komiska seriebild i ditt troférum!</p>
+          </div>
+          <button data-action="toggle-album" class="btn-secondary">Stäng</button>
+        </div>
+
+        <div class="grid-2">
+          ${cardsHtml}
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -1399,5 +1470,5 @@ export function renderApp(
   else if (state.screen === 'victory') body = renderVictoryScreen(state, ctx);
 
   const toastHtml = state.toast ? `<div class="toast anim-pop">${state.toast}</div>` : '';
-  root.innerHTML = body + renderParentModal(state, ctx) + toastHtml;
+  root.innerHTML = body + renderComicAlbumModal(state, ctx) + renderParentModal(state, ctx) + toastHtml;
 }

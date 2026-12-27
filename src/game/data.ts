@@ -6,6 +6,10 @@ import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, ShopItem, ZoneI
  * bg_zone3_tile, env_outpost_courtyard, env_shadow_gate.
  */
 export const ZONE3_ART_READY = true;
+/** Flip to true once Nano Banana paints public/art/map_underlay_zone1..4.webp */
+export const MAP_UNDERLAY_ART_READY = false;
+/** Flip to true once Nano Banana paints public/art/comic_victory_z1..z4.webp */
+export const VICTORY_COMICS_ART_READY = false;
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',

@@ -26,7 +26,9 @@ import {
 } from '../src/game/state';
 import { nextQuestion } from '../src/pedagogy/engine';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
+import { renderMapUnderlay } from '../src/ui/mapUnderlay';
 import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
+import { renderVictoryComicPanel, VICTORY_COMICS } from '../src/ui/victoryComics';
 
 // Minimal localStorage stub for Node verification
 const store = new Map<string, string>();
@@ -280,6 +282,17 @@ for (let i = 0; i < 40; i++) {
   if (q.prompt.length > 35) throw new Error(`Charge-up question too long: ${q.prompt}`);
 }
 
-console.log('Zone 1-4 Complete Campaign + Profiles + Pedagogy + Runtavla + Spegelbokstäver test PASSED!');
+for (const z of [1, 2, 3, 4] as const) {
+  const mapHtml = renderMapUnderlay(z);
+  if (!mapHtml.includes('<svg') || !mapHtml.includes('</svg>')) {
+    throw new Error(`Expected valid SVG map underlay for Zone ${z}`);
+  }
+  const comicHtml = renderVictoryComicPanel(z);
+  if (!comicHtml.includes('<svg') || !comicHtml.includes(VICTORY_COMICS[z].sfxWord)) {
+    throw new Error(`Expected valid victory comic panel for Zone ${z}`);
+  }
+}
+
+console.log('Zone 1-4 Complete Campaign + RPG Underlays + Victory Comics + Profiles + Pedagogy test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

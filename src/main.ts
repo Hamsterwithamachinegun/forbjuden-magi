@@ -1230,17 +1230,25 @@ document.addEventListener('click', e => {
   } else if (act === 'to-setup') {
     clearBossTimer();
     state.showParentModal = false;
+    state.showComicAlbum = false;
     state.screen = 'setup';
     render();
   } else if (act === 'back-to-map') {
     clearBossTimer();
     state.combat = null;
+    state.showComicAlbum = false;
     state.screen = 'map';
     render();
   } else if (act === 'go-camp') handleTileClick(0, 0);
   else if (act === 'toggle-parent') {
     exportedCode = '';
+    state.showComicAlbum = false;
     state.showParentModal = !state.showParentModal;
+    render();
+  } else if (act === 'toggle-album') {
+    state.showParentModal = false;
+    state.showComicAlbum = !state.showComicAlbum;
+    SFX.click();
     render();
   } else if (act === 'toggle-sound') {
     state.settings.sound = !state.settings.sound;

@@ -363,6 +363,7 @@ export function createInitialState(): GameState {
     screen: 'setup',
     zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
     showParentModal: false,
+    showComicAlbum: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
     stats: active
       ? { ...emptyStats(), ...active.stats, missedExamples: [...active.stats.missedExamples] }

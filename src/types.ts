@@ -236,6 +236,7 @@ export interface GameState {
   screen: ScreenName;
   zone: ZoneId;
   showParentModal: boolean;
+  showComicAlbum: boolean;
   settings: AdultSettings;
   stats: SessionStats;
   reviewQueue: Question[];
