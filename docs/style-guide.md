@@ -17,24 +17,16 @@ Huvudkaraktären ska inte bara "bli större" eller få mer rustning: från **Sta
 - **Stadie 0 (`hero_stage0`, klar):** Vanlig människa i enkel resenärsklädsel och läderväska.
 - **Stadie 1 (`hero_stage1`, klar):** *Runlärling*. Mörk mantel, lila brygder i bältet, första röda flammorna och stav.
 - **Stadie 2 (`hero_stage2`, klar):** *Skuggmästare*. Mörk runrustning, röd kristallstav och röda runor.
-- **Stadie 3 (`hero_stage3`, Zon 3 - kommande Nano Banana):** *Runherre* (första skugg-/demonförvandlingen).
-  - Mörka, böjda demonhorn som växer fram ur hjässan / hjälmkronan.
-  - Glödande karmosinröda ögon och rökig svart-röd skuggaura runt axlar och trasig skuggmantel.
-  - Askgrå/skuggfärgad hud på händer och underarmar med röda glödande runmärken och vassa klohandskar.
-  - Lila potionflaskor i bältet + röd runklinga eller demonisk kristallstav.
+- **Stadie 3 (`hero_stage3`, klar - Zon 3):** *Runherre* (första skugg-/demonförvandlingen: böjda obsidianhorn, glödande röda ögon, rökig skuggaura, askgrå runmärkta armar & klohandskar, lila brygder, röd kristallstav).
 - **Stadie 4 (`hero_stage4`, Zon 4 - slutform mot Ljusguden):** *Skuggfurste / Demonmästare* (full förvandling).
   - Stora obsidianhorn, trasiga rökiga skuggvingar med röd glöd i kanterna, svävande kroppshållning och en halvring av glödande röda runstenar bakom ryggen.
 
 ## Arbetsflöde för nya sprites (Zon 3-4)
-1. Generera nya bilder på helt platt solid magentabakgrund (`#FF00FF`), utan markskugga eller golv, med `art/masters/hero_stage1.png` (och `hero_stage2.png` för Stadie 3-4) som stilreferens.
+1. Generera nya bilder på helt platt solid magentabakgrund (`#FF00FF`), utan markskugga eller golv, med `art/masters/hero_stage1.png` (och `hero_stage2.png` / `hero_stage3.png` för Stadie 4) som stilreferens.
 2. Kör friläggningsskriptet för att få ren 1024×1024 RGBA alpha-PNG + 384×384 WebP:
    ```bash
    python3 scripts/cutout_magenta.py path/to/raw.jpg art/masters/ny_sprite.png public/art/ny_sprite.webp
    ```
-3. **Klara paket:** Zon 1 (komplett inkl. `tile_shop`, `ui_runestone`, bakgrund & 4 miljöbilder) + Zon 2 (komplett inkl. `hero_stage2`, `enemy_slime`, `enemy_toxic_slime`, `boss_giant_slime`, bakgrund & 2 träskmiljöer).
-4. **Nästa Nano Banana-paket (Zon 3 Utposten, 8 bilder -> slå om `ZONE3_ART_READY = true`):**
-   - `hero_stage3` (Runherre med tydliga skugg- och demondrag: horn, röda ögon, skuggaura, klohandskar)
-   - `enemy_soldier`, `enemy_priest`, `enemy_royal_guard`, `boss_shadow_team`
-   - `bg_zone3_tile`, `env_outpost_courtyard`, `env_shadow_gate`
-5. **Önskat framöver:** Målade kortikoner i V2-stil + Zon 4 (`hero_stage4` full skugg-/demonform & slutbossen `boss_light_god`).
+3. **Klara paket:** Zon 1 (komplett), Zon 2 (komplett), Zon 3 (komplett: `hero_stage3`, `enemy_soldier`, `enemy_priest`, `enemy_royal_guard`, `boss_shadow_team`, `bg_zone3_tile`, `env_outpost_courtyard`, `env_shadow_gate`).
+4. **Önskat framöver:** Målade kortikoner i V2-stil + Zon 4 (`hero_stage4` full skugg-/demonform & slutbossen `boss_light_god`) + Sci-Fi-läget *Bobs Gångergalax*.
 

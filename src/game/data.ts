@@ -5,7 +5,7 @@ import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, ShopItem, ZoneI
  * hero_stage3, enemy_soldier, enemy_priest, enemy_royal_guard, boss_shadow_team,
  * bg_zone3_tile, env_outpost_courtyard, env_shadow_gate.
  */
-export const ZONE3_ART_READY = false;
+export const ZONE3_ART_READY = true;
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',

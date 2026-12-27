@@ -32,11 +32,14 @@ def remove_magenta_bg(img_path: str, out_png: str, out_webp: str | None = None, 
     mask = bytearray(n)
     q: deque[int] = deque()
     for idx in range(n):
+        x, y = idx % w, idx // w
         j = idx * 3
         r, g, b = data[j] / 255.0, data[j + 1] / 255.0, data[j + 2] / 255.0
         dr, dg, db = r - bg_r, g - bg_g, b - bg_b
-        min_rb = r if r < b else b
-        if (dr * dr + dg * dg + db * db < 0.04) or (min_rb > 0.60 and (min_rb - g) > 0.22):
+        dist2 = dr * dr + dg * dg + db * db
+        on_border = x == 0 or x == w - 1 or y == 0 or y == h - 1
+        # Seed from border magenta OR pure neon-magenta interior holes (excluding violet/purple potions where b > r + 0.08)
+        if (on_border and dist2 < 0.06) or (dist2 < 0.02 and (b - r) < 0.08):
             mask[idx] = 1
             q.append(idx)
 
