@@ -2,7 +2,7 @@ import type { Question } from '../types';
 import { pickOne, randFloat, shuffle } from './rng';
 
 export type MirrorLetter = 'b' | 'd' | 'p' | 'j' | 'g';
-type LetterOrient = 'normal' | 'mirrorX' | 'flipY' | 'rot180';
+type LetterOrient = 'normal' | 'mirrorX' | 'flipY' | 'rot180' | 'rot90' | 'rot270';
 
 interface LetterMeta {
   letter: MirrorLetter;
@@ -38,7 +38,7 @@ const LETTER_META: Record<MirrorLetter, LetterMeta> = {
     letter: 'j',
     upper: 'J',
     wordHint: 'JÄRN',
-    tip: 'En liten prick uppe ovanför linjen, och kroken längst ner svänger åt VÄNSTER (←) som ett paraplyhandtag!',
+    tip: 'Pricken sitter rakt ovanför, och kroken längst ner svänger åt VÄNSTER (←) som ett paraplyhandtag!',
     arrowText: 'Prick uppe & krok åt VÄNSTER ←'
   },
   g: {
@@ -71,12 +71,14 @@ function orientTransform(orient: LetterOrient): string {
   if (orient === 'mirrorX') return 'transform="translate(100, 0) scale(-1, 1)"';
   if (orient === 'flipY') return 'transform="translate(0, 112) scale(1, -1)"';
   if (orient === 'rot180') return 'transform="translate(100, 112) scale(-1, -1)"';
+  if (orient === 'rot90') return 'transform="rotate(90 50 56)"';
+  if (orient === 'rot270') return 'transform="rotate(-90 50 56)"';
   return '';
 }
 
 /**
  * Renders a crisp geometric Swedish school-style lowercase letter on subtle writing lines,
- * optionally mirrored or flipped, so it renders identically across iPad Safari and desktop.
+ * optionally mirrored or rotated, so it renders identically across iPad Safari and desktop.
  */
 export function svgMirrorLetter(letter: MirrorLetter, orient: LetterOrient = 'normal', size = 76): string {
   const tr = orientTransform(orient);
@@ -93,106 +95,166 @@ export function svgMirrorLetter(letter: MirrorLetter, orient: LetterOrient = 'no
   `;
 }
 
+/**
+ * Renders a short Swedish word where only the starting lowercase letter is drawn geometrically
+ * with the requested orientation (normal, mirrored, flipped, or rotated 90 degrees).
+ */
+export function svgMirrorWord(letter: MirrorLetter, restLower: string, orient: LetterOrient = 'normal'): string {
+  const tr = orientTransform(orient);
+  const textX = letter === 'j' ? 76 : 80;
+  return `
+    <svg viewBox="0 0 220 100" width="142" height="65" class="mirror-letter-svg" aria-hidden="true">
+      <line x1="8" y1="20" x2="212" y2="20" stroke="rgba(212,175,106,0.16)" stroke-width="1.4" stroke-dasharray="3 4" />
+      <line x1="8" y1="42" x2="212" y2="42" stroke="rgba(212,175,106,0.28)" stroke-width="1.5" stroke-dasharray="4 4" />
+      <line x1="8" y1="70" x2="212" y2="70" stroke="rgba(245,158,11,0.52)" stroke-width="2" />
+      <line x1="8" y1="90" x2="212" y2="90" stroke="rgba(212,175,106,0.16)" stroke-width="1.4" stroke-dasharray="3 4" />
+      <g ${tr} fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+        ${letterPathSvg(letter)}
+      </g>
+      <text x="${textX}" y="70" font-family="'Atkinson Hyperlegible Next', sans-serif" font-size="45" font-weight="700" fill="currentColor" opacity="0.92">${restLower}</text>
+    </svg>
+  `;
+}
+
 export function buildLetterTrickHint(letter: MirrorLetter): string {
   const m = LETTER_META[letter];
   return `
     <div class="runtavla-box anim-pop">
-      <div class="runtavla-title">📖 Bokstavsknep för LILLA ${m.upper} (${m.arrowText})</div>
-      <div class="runtavla-tip">💡 ${m.tip}</div>
+      <div class="runtavla-title">Bokstavsknep för LILLA ${m.upper} (${m.arrowText})</div>
+      <div class="runtavla-tip">${m.tip}</div>
     </div>
   `;
 }
 
 interface MirrorWordItem {
   letter: MirrorLetter;
+  upperWord: string;
+  restLower: string;
   masked: string;
   clue: string;
-  distractors: MirrorLetter[];
 }
 
 const MIRROR_WORDS: readonly MirrorWordItem[] = [
-  { letter: 'b', masked: '___ O R G', clue: 'en stor fästning', distractors: ['d', 'p', 'g'] },
-  { letter: 'b', masked: '___ L I X T', clue: 'röd magi från skyn', distractors: ['d', 'p', 'j'] },
-  { letter: 'd', masked: '___ R A K E', clue: 'ett stort monster som flyger', distractors: ['b', 'p', 'g'] },
-  { letter: 'd', masked: '___ I M M A', clue: 'tjock rök i träsket', distractors: ['b', 'p', 'j'] },
-  { letter: 'p', masked: '___ O R T', clue: 'tung dörr in i borgen', distractors: ['b', 'd', 'g'] },
-  { letter: 'p', masked: '___ I L', clue: 'skjuts med båge', distractors: ['b', 'd', 'j'] },
-  { letter: 'j', masked: '___ Ä R N', clue: 'hård metall i rustning', distractors: ['g', 'd', 'b'] },
-  { letter: 'j', masked: '___ A K T', clue: 'när man letar efter vildsvin', distractors: ['g', 'p', 'd'] },
-  { letter: 'g', masked: '___ U L D', clue: 'blanka mynt i shopen', distractors: ['j', 'p', 'b'] },
-  { letter: 'g', masked: '___ R O T T A', clue: 'där jätteslemmet bor', distractors: ['j', 'd', 'p'] }
+  { letter: 'b', upperWord: 'BORG', restLower: 'org', masked: '___ O R G', clue: 'en stor fästning' },
+  { letter: 'b', upperWord: 'BLIXT', restLower: 'lixt', masked: '___ L I X T', clue: 'röd magi från skyn' },
+  { letter: 'b', upperWord: 'BRO', restLower: 'ro', masked: '___ R O', clue: 'går över bäcken' },
+  { letter: 'd', upperWord: 'DRAKE', restLower: 'rake', masked: '___ R A K E', clue: 'ett stort monster som flyger' },
+  { letter: 'd', upperWord: 'DIMMA', restLower: 'imma', masked: '___ I M M A', clue: 'tjock rök i träsket' },
+  { letter: 'p', upperWord: 'PORT', restLower: 'ort', masked: '___ O R T', clue: 'tung dörr in i borgen' },
+  { letter: 'p', upperWord: 'PIL', restLower: 'il', masked: '___ I L', clue: 'skjuts med båge' },
+  { letter: 'j', upperWord: 'JÄRN', restLower: 'ärn', masked: '___ Ä R N', clue: 'hård metall i rustning' },
+  { letter: 'j', upperWord: 'JAKT', restLower: 'akt', masked: '___ A K T', clue: 'när man letar efter vildsvin' },
+  { letter: 'j', upperWord: 'JÄTTE', restLower: 'ätte', masked: '___ Ä T T E', clue: 'en enorm varelse' },
+  { letter: 'g', upperWord: 'GULD', restLower: 'uld', masked: '___ U L D', clue: 'blanka mynt i shopen' },
+  { letter: 'g', upperWord: 'GROTTA', restLower: 'rotta', masked: '___ R O T T A', clue: 'där jätteslemmet bor' },
+  { letter: 'g', upperWord: 'GIFT', restLower: 'ift', masked: '___ I F T', clue: 'grönt slem som svider' }
 ];
+
+const EXTRA_WRONG_ORIENTS: readonly LetterOrient[] = ['flipY', 'rot180', 'rot90', 'rot270'];
+
+const ORIENT_LABEL: Record<LetterOrient, string> = {
+  normal: 'Rättvänd',
+  mirrorX: 'Spegelvänd',
+  flipY: 'Upp-och-ner',
+  rot180: 'Vänd 180 grader',
+  rot90: 'Roterad åt höger',
+  rot270: 'Roterad åt vänster'
+};
 
 export function generateMirrorLetterQuestion(usedPrompts: string[]): Question {
   const roll = randFloat();
 
-  // Mode 1 (~55%): Which way does lowercase b / d / p / j / g face? (4 SVG orientations directly on buttons!)
-  if (roll < 0.55) {
+  // Mode 1 (~45%): Pure direction & rotation check on b / d / p / j / g
+  // Always includes normal + mirrorX (the classic mirror mistake) + 2 random flips/90-degree rotations!
+  if (roll < 0.45) {
     const candidates = ALL_LETTERS.filter(l => !usedPrompts.includes(`mirror:orient:${l}`));
     const letter = pickOne(candidates.length ? candidates : ALL_LETTERS);
     usedPrompts.push(`mirror:orient:${letter}`);
     const m = LETTER_META[letter];
 
-    const opts: Array<{ id: string; orient: LetterOrient }> = [
-      { id: `Rättvänd lilla ${m.upper}`, orient: 'normal' },
-      { id: `Spegelvänd ${m.upper}`, orient: 'mirrorX' },
-      { id: `Upp-och-ner ${m.upper}`, orient: 'flipY' },
-      { id: `Vänd ${m.upper}`, orient: 'rot180' }
-    ];
-    const shuffled = shuffle(opts);
+    const extraTwo = shuffle(EXTRA_WRONG_ORIENTS).slice(0, 2);
+    const orients: LetterOrient[] = shuffle(['normal', 'mirrorX', extraTwo[0], extraTwo[1]]);
     const choiceHtml: Record<string, string> = {};
-    for (const o of shuffled) {
-      choiceHtml[o.id] = svgMirrorLetter(letter, o.orient, 78);
-    }
+    const choices = orients.map(orient => {
+      const label = `${ORIENT_LABEL[orient]} lilla ${m.upper}`;
+      choiceHtml[label] = svgMirrorLetter(letter, orient, 78);
+      return label;
+    });
 
     return {
       subject: 'svenska',
       topic: 'Spegelbokstäver',
       prompt: `Vilken runa visar LILLA ${m.upper} (som i ${m.wordHint}) åt rätt håll?`,
-      choices: shuffled.map(o => o.id),
+      choices,
       choiceHtml,
-      answer: `Rättvänd lilla ${m.upper}`,
+      answer: `${ORIENT_LABEL.normal} lilla ${m.upper}`,
       hintHtml: buildLetterTrickHint(letter)
     };
   }
 
-  // Mode 2 (~25%): Identify the glowing lowercase letter on the runestone!
+  // Mode 2 (~35%): Real word with mirrored/rotated starting letter ("Vilken runa stavar ordet JÄRN åt rätt håll?")
   if (roll < 0.8) {
-    const candidates = ALL_LETTERS.filter(l => !usedPrompts.includes(`mirror:id:${l}`));
-    const letter = pickOne(candidates.length ? candidates : ALL_LETTERS);
-    usedPrompts.push(`mirror:id:${letter}`);
-    const m = LETTER_META[letter];
-    const others = shuffle(ALL_LETTERS.filter(l => l !== letter)).slice(0, 3);
-    const choices = shuffle([letter, ...others]).map(l => `Lilla ${LETTER_META[l].upper}`);
+    const freshWords = MIRROR_WORDS.filter(w => !usedPrompts.includes(`mirror:fullword:${w.upperWord}`));
+    const item = pickOne(freshWords.length ? freshWords : MIRROR_WORDS);
+    usedPrompts.push(`mirror:fullword:${item.upperWord}`);
+    const m = LETTER_META[item.letter];
+
+    const extraTwo = shuffle(EXTRA_WRONG_ORIENTS).slice(0, 2);
+    const orients: LetterOrient[] = shuffle(['normal', 'mirrorX', extraTwo[0], extraTwo[1]]);
+    const choiceHtml: Record<string, string> = {};
+    const choices = orients.map(orient => {
+      const label = `${ORIENT_LABEL[orient]} ${item.upperWord}`;
+      choiceHtml[label] = svgMirrorWord(item.letter, item.restLower, orient);
+      return label;
+    });
 
     return {
       subject: 'svenska',
       topic: 'Spegelbokstäver',
-      prompt: 'Vilken bokstav lyser på runstenen?',
-      visualHtml: `<div class="mirror-hero-card">${svgMirrorLetter(letter, 'normal', 106)}</div>`,
+      prompt: `Vilken runa skriver ordet ${item.upperWord} med LILLA ${m.upper} åt rätt håll?`,
       choices,
-      answer: `Lilla ${m.upper}`,
-      hintHtml: buildLetterTrickHint(letter)
+      choiceHtml,
+      answer: `${ORIENT_LABEL.normal} ${item.upperWord}`,
+      hintHtml: buildLetterTrickHint(item.letter)
     };
   }
 
-  // Mode 3 (~20%): Pick the right starting lowercase SVG letter for a word (no lowercase leak in prompt!)
-  const freshWords = MIRROR_WORDS.filter(w => !usedPrompts.includes(`mirror:word:${w.masked}`));
+  // Mode 3 (~20%): Mirror-trap starting letter!
+  // For b/d/p words -> choices are ALL 4 mirror twins (b, d, p, mirrored-p).
+  // For j/g words -> choices are normal j, mirrored j, normal g, mirrored g!
+  const freshWords = MIRROR_WORDS.filter(w => !usedPrompts.includes(`mirror:trap:${w.masked}`));
   const item = pickOne(freshWords.length ? freshWords : MIRROR_WORDS);
-  usedPrompts.push(`mirror:word:${item.masked}`);
-  const letters = shuffle([item.letter, ...item.distractors]);
+  usedPrompts.push(`mirror:trap:${item.masked}`);
+  const m = LETTER_META[item.letter];
+
+  const trapOptions: Array<{ label: string; letter: MirrorLetter; orient: LetterOrient }> =
+    item.letter === 'j' || item.letter === 'g'
+      ? [
+          { label: 'Rättvänd lilla J', letter: 'j', orient: 'normal' },
+          { label: 'Spegelvänd lilla J', letter: 'j', orient: 'mirrorX' },
+          { label: 'Rättvänd lilla G', letter: 'g', orient: 'normal' },
+          { label: 'Spegelvänd lilla G', letter: 'g', orient: 'mirrorX' }
+        ]
+      : [
+          { label: 'Rättvänd lilla B', letter: 'b', orient: 'normal' },
+          { label: 'Rättvänd lilla D', letter: 'd', orient: 'normal' },
+          { label: 'Rättvänd lilla P', letter: 'p', orient: 'normal' },
+          { label: 'Spegelvänd lilla P', letter: 'p', orient: 'mirrorX' }
+        ];
+
+  const shuffled = shuffle(trapOptions);
   const choiceHtml: Record<string, string> = {};
-  for (const l of letters) {
-    choiceHtml[`Lilla ${LETTER_META[l].upper}`] = svgMirrorLetter(l, 'normal', 76);
+  for (const o of shuffled) {
+    choiceHtml[o.label] = svgMirrorLetter(o.letter, o.orient, 76);
   }
 
   return {
     subject: 'svenska',
     topic: 'Spegelbokstäver',
-    prompt: `Vilken bokstav fattas först?   ${item.masked}  (${item.clue})`,
-    choices: letters.map(l => `Lilla ${LETTER_META[l].upper}`),
+    prompt: `Vilken bokstav åt RÄTT håll fattas först?   ${item.masked}  (${item.clue})`,
+    choices: shuffled.map(o => o.label),
     choiceHtml,
-    answer: `Lilla ${LETTER_META[item.letter].upper}`,
+    answer: `Rättvänd lilla ${m.upper}`,
     hintHtml: buildLetterTrickHint(item.letter)
   };
 }
