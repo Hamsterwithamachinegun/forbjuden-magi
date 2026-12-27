@@ -43,7 +43,17 @@ export const ART_FILES = {
   card_shield: 'art/card_shield.webp',
   card_cloak: 'art/card_cloak.webp',
   card_mirror: 'art/card_mirror.webp',
-  card_potion: 'art/card_potion.webp'
+  card_potion: 'art/card_potion.webp',
+  ui_card_back: 'art/ui_card_back.webp',
+  ui_heart: 'art/ui_heart.webp',
+  ui_gold: 'art/ui_gold.webp',
+  ui_sword: 'art/ui_sword.webp',
+  ui_shield: 'art/ui_shield.webp',
+  ui_trophy: 'art/ui_trophy.webp',
+  ui_lock: 'art/ui_lock.webp',
+  ui_cleared: 'art/ui_cleared.webp',
+  ui_poison: 'art/ui_poison.webp',
+  ui_gear: 'art/ui_gear.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;

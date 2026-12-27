@@ -26,6 +26,6 @@ Huvudkaraktären ska inte bara "bli större" eller få mer rustning: från **Sta
    ```bash
    python3 scripts/cutout_magenta.py path/to/raw.jpg art/masters/ny_sprite.png public/art/ny_sprite.webp
    ```
-3. **Klara paket:** Hela kampanjen är komplett! Zon 1 (Utmarken), Zon 2 (Träsket), Zon 3 (Utposten), Zon 4 (Ljusets Tempel & slutbossen `boss_light_god`), + **100% målade kortikoner** (`card_bolt`, `card_fire`, `card_storm`, `card_shield`, `card_cloak`, `card_mirror`, `card_potion`, `ui_runestone`).
+3. **Klara paket:** Hela kampanjen är komplett! Zon 1 (Utmarken), Zon 2 (Träsket), Zon 3 (Utposten), Zon 4 (Ljusets Tempel & slutbossen `boss_light_god`), **100% målade kortikoner** (`card_bolt`, `card_fire`, `card_storm`, `card_shield`, `card_cloak`, `card_mirror`, `card_potion`, `ui_runestone`) + **10 målade UI-ikoner** (`ui_card_back`, `ui_heart`, `ui_gold`, `ui_sword`, `ui_shield`, `ui_trophy`, `ui_lock`, `ui_cleared`, `ui_poison`, `ui_gear`).
 4. **Framtida expansion:** Sci-Fi-läget *Bobs Gångergalax* (när skisserna på Bob & AI:n laddas upp).
 
