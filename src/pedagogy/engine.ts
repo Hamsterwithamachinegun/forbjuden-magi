@@ -8,7 +8,7 @@ export function hasMath(s: AdultSettings): boolean {
 }
 
 export function hasSwedish(s: AdultSettings): boolean {
-  return s.svReading || s.svSpelling || s.svOpposites;
+  return s.svReading || s.svSpelling || s.svOpposites || s.svMirrorLetters;
 }
 
 export function nextQuestion(

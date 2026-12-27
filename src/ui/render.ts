@@ -358,8 +358,9 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Svenska (122 varierade uppgifter)</div>
-          <div class="grid-3">
+          <div class="eyebrow">Svenska (122 uppgifter + spegelbokstäver)</div>
+          <div class="grid-2">
+            ${toggleBtn('svMirrorLetters', '🪞 Spegelbokstäver: b, d, p, j, g (NY!)', 'Åk 1-2 • Vilket håll ska lilla b, d, p, j, g vara på?')}
             ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Skog, träsk & utpost-äventyrstexter')}
             ${toggleBtn('svSpelling', 'Stavning & runord', 'Åk 2-3 • Dubbelteckning, sj/tj/ng & luckor')}
             ${toggleBtn('svOpposites', 'Motsatser & sammansatta ord', 'Åk 1-3 • Ordförråd & ordbygge')}
@@ -712,7 +713,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                 <span id="charge-timer-text" class="small" style="font-family:monospace;font-weight:900;color:#fca5a5;">${cb.chargeTimeLeft}s</span>
               </div>
             ` : ''}
-            ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
+            ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? (q.subject === 'svenska' ? '📖 Dölj tips' : '🪨 Dölj Runtavla') : (q.subject === 'svenska' ? '💡 Visa bokstavstips' : '💡 Visa Runtavla')}</button>` : ''}
             <button data-action="speak-q" class="btn-secondary">🔊 Läs upp</button>
           </div>
         </div>
@@ -724,11 +725,22 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         </div>
 
         <div class="answer-grid">
-          ${q.choices.map((ch, i) => `
-            <button data-answer="${encodeURIComponent(ch)}" class="answer-btn">
-              <span class="xs muted" style="margin-right:7px;">${i + 1}.</span>${escapeHtml(ch)}
-            </button>
-          `).join('')}
+          ${q.choices.map((ch, i) => {
+            const visualChoice = q.choiceHtml?.[ch];
+            if (visualChoice) {
+              return `
+                <button data-answer="${encodeURIComponent(ch)}" class="answer-btn answer-btn-visual" aria-label="${escapeHtml(ch)}">
+                  <span class="answer-num-badge">${i + 1}.</span>
+                  ${visualChoice}
+                </button>
+              `;
+            }
+            return `
+              <button data-answer="${encodeURIComponent(ch)}" class="answer-btn">
+                <span class="xs muted" style="margin-right:7px;">${i + 1}.</span>${escapeHtml(ch)}
+              </button>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -827,7 +839,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             </div>
             ${q ? `
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
+                ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.subject === 'svenska' ? '📖 Dölj tips' : '🪨 Dölj Runtavla') : (q.subject === 'svenska' ? '💡 Visa bokstavstips' : '💡 Visa Runtavla')}</button>` : ''}
                 <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
               </div>
             ` : ''}
@@ -869,9 +881,13 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
 
           ${!ev.resolved ? `
             <div class="answer-grid">
-              ${q.choices.map(ch => `
-                <button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn">${escapeHtml(ch)}</button>
-              `).join('')}
+              ${q.choices.map(ch => {
+                const visualChoice = q.choiceHtml?.[ch];
+                if (visualChoice) {
+                  return `<button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn answer-btn-visual" aria-label="${escapeHtml(ch)}">${visualChoice}</button>`;
+                }
+                return `<button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn">${escapeHtml(ch)}</button>`;
+              }).join('')}
             </div>
           ` : `
             <div class="banner ${ev.won ? 'ok' : 'warn'} anim-pop" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
@@ -920,7 +936,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? '🪨 Dölj Runtavla' : '💡 Visa Runtavla'}</button>` : ''}
+            ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.subject === 'svenska' ? '📖 Dölj tips' : '🪨 Dölj Runtavla') : (q.subject === 'svenska' ? '💡 Visa bokstavstips' : '💡 Visa Runtavla')}</button>` : ''}
             <button data-action="speak-ev" class="btn-secondary">🔊 Läs upp</button>
           </div>
         </div>
@@ -935,9 +951,13 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
 
       ${!ev.resolved ? `
         <div class="answer-grid">
-          ${q.choices.map(ch => `
-            <button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn">${escapeHtml(ch)}</button>
-          `).join('')}
+          ${q.choices.map(ch => {
+            const visualChoice = q.choiceHtml?.[ch];
+            if (visualChoice) {
+              return `<button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn answer-btn-visual" aria-label="${escapeHtml(ch)}">${visualChoice}</button>`;
+            }
+            return `<button data-ev-answer="${encodeURIComponent(ch)}" class="answer-btn">${escapeHtml(ch)}</button>`;
+          }).join('')}
         </div>
       ` : `
         <div class="banner ${ev.won ? 'ok' : 'warn'}" style="display:flex;flex-direction:column;align-items:center;gap:12px;">

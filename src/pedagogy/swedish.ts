@@ -1,4 +1,5 @@
 import type { AdultSettings, Question, ZoneId } from '../types';
+import { generateMirrorLetterQuestion } from './mirrorLetters';
 import { pickOne, randFloat, shuffle } from './rng';
 
 interface SwedishItem {
@@ -152,9 +153,27 @@ export function generateSwedishQuestion(
   zone: ZoneId = 1
 ): Question {
   const pools: SwedishItem[] = [];
-  if (settings.svReading) pools.push(...SV_READING);
-  if (settings.svSpelling) pools.push(...SV_SPELLING);
-  if (settings.svOpposites) pools.push(...SV_OPPOSITES);
+  let textTopicCount = 0;
+  if (settings.svReading) {
+    pools.push(...SV_READING);
+    textTopicCount++;
+  }
+  if (settings.svSpelling) {
+    pools.push(...SV_SPELLING);
+    textTopicCount++;
+  }
+  if (settings.svOpposites) {
+    pools.push(...SV_OPPOSITES);
+    textTopicCount++;
+  }
+
+  if (settings.svMirrorLetters) {
+    const mirrorChance = textTopicCount === 0 ? 1 : 1 / (textTopicCount + 1);
+    if (randFloat() < mirrorChance) {
+      return generateMirrorLetterQuestion(usedPrompts);
+    }
+  }
+
   const list = pools.length ? pools : SV_READING;
 
   let fresh = list.filter(it => !usedPrompts.includes(it.prompt));

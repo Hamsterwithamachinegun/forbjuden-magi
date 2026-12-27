@@ -179,6 +179,7 @@ st.settings = {
   svReading: true,
   svSpelling: true,
   svOpposites: true,
+  svMirrorLetters: true,
   bossTimer: true,
   speedCrit: true,
   autoRead: false,
@@ -189,8 +190,9 @@ const topics: Record<string, number> = {};
 let storyCount = 0;
 let clockCount = 0;
 let hintCount = 0;
+let mirrorCount = 0;
 
-for (let i = 0; i < 200; i++) {
+for (let i = 0; i < 220; i++) {
   st.zone = ((i % 3) + 1) as 1 | 2 | 3;
   const q = nextQuestion(st, i % 2 === 0 ? 'matte' : 'svenska', (['easy', 'normal', 'hard'] as const)[i % 3], true);
   if (q.choices.length !== 4) throw new Error(`Expected 4 choices, got ${q.choices.length}: ${q.prompt}`);
@@ -204,9 +206,17 @@ for (let i = 0; i < 200; i++) {
   if (q.subject === 'matte' && q.prompt.length > 35) storyCount++;
   if (q.visualHtml?.includes('<svg')) clockCount++;
   if (q.hintHtml?.includes('ten-frame')) hintCount++;
+  if (q.topic === 'Spegelbokstäver') {
+    mirrorCount++;
+    const hasSvg = Boolean(q.visualHtml?.includes('<svg')) || Boolean(q.choiceHtml && Object.values(q.choiceHtml).every(v => v.includes('<svg')));
+    if (!hasSvg || !q.hintHtml) {
+      throw new Error(`Mirror-letter question missing SVG or hint: ${q.prompt}`);
+    }
+  }
 }
 
 if (hintCount < 10) throw new Error(`Expected ten-frame Runtavla hints on 0-20 / Ten-Friends math, got ${hintCount}`);
+if (mirrorCount < 8) throw new Error(`Expected Spegelbokstäver questions, got ${mirrorCount}`);
 
 const sampleGameHtml = formatGameText('Rätt! Skugg-apokalyps gav 12 skada och +4 Sköld mot Shadow Control Team. (3 i rad-COMBO!)');
 if (!sampleGameHtml.includes('hl-dmg') || !sampleGameHtml.includes('hl-shield') || !sampleGameHtml.includes('hl-boss') || !sampleGameHtml.includes('hl-gold')) {
@@ -218,6 +228,6 @@ for (let i = 0; i < 40; i++) {
   if (q.prompt.length > 35) throw new Error(`Charge-up question too long: ${q.prompt}`);
 }
 
-console.log('Zone 1+2+3 + Profiles + Pedagogy + Runtavla test PASSED!');
+console.log('Zone 1+2+3 + Profiles + Pedagogy + Runtavla + Spegelbokstäver test PASSED!');
 console.log('Topics:', topics);
-console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);
+console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

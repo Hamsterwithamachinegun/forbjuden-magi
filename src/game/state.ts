@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: AdultSettings = {
   svReading: true,
   svSpelling: true,
   svOpposites: false,
+  svMirrorLetters: true,
   bossTimer: true,
   speedCrit: true,
   autoRead: false,

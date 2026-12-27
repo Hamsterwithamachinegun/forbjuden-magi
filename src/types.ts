@@ -29,6 +29,7 @@ export interface AdultSettings {
   svReading: boolean;
   svSpelling: boolean;
   svOpposites: boolean;
+  svMirrorLetters: boolean;
   bossTimer: boolean;
   speedCrit: boolean;
   autoRead: boolean;
@@ -40,6 +41,7 @@ export interface Question {
   topic: string;
   prompt: string;
   choices: string[];
+  choiceHtml?: Record<string, string>;
   answer: string;
   visualHtml?: string;
   hintHtml?: string;
