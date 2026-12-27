@@ -4,6 +4,7 @@ import {
   type ArtKey,
   artUrl,
   assetUrl,
+  cardArtKey,
   cardElement,
   getEnemyTemplates,
   getEnvById,
@@ -25,6 +26,20 @@ export interface ProfileViewContext {
 
 function spriteImg(key: ArtKey, size = 112, alt = '', extraClass = ''): string {
   return `<img src="${artUrl(key)}" width="${size}" height="${size}" alt="${alt}" draggable="false" class="sprite-img ${extraClass}" style="width:${size}px;height:${size}px;" />`;
+}
+
+function renderCardIcon(id: string, fallbackEmoji: string, size = 50, framed = true): string {
+  const key = cardArtKey(id);
+  if (key) {
+    if (!framed) {
+      return `<img src="${artUrl(key)}" width="${size}" height="${size}" alt="" draggable="false" class="deck-icon-img" style="width:${size}px;height:${size}px;" />`;
+    }
+    return `<span class="card-art-badge"><img src="${artUrl(key)}" width="${size}" height="${size}" alt="" draggable="false" class="card-art-img" style="width:${size}px;height:${size}px;" /></span>`;
+  }
+  if (!framed) {
+    return `<span style="font-size:${Math.max(15, size - 6)}px;line-height:1;">${fallbackEmoji}</span>`;
+  }
+  return `<span class="card-art-badge emoji-badge" style="font-size:${Math.round(size * 0.56)}px;">${fallbackEmoji}</span>`;
 }
 
 function heroTitle(stage: number): string {
@@ -502,7 +517,7 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
           <div class="deck-list">
             ${h.deck.map(c => `
               <div class="deck-row">
-                <span style="font-weight:800;">${c.icon} ${c.name}</span>
+                <span class="deck-card-label">${renderCardIcon(c.id, c.icon, 24, false)}<span>${c.name}</span></span>
                 <span style="font-weight:800;white-space:nowrap;">
                   ${c.dmg ? `<span class="hl-dmg">${c.dmg + h.bonusDmg}⚔️</span> ` : ''}
                   ${c.shield ? `<span class="hl-shield">+${c.shield}🛡️</span> ` : ''}
@@ -655,8 +670,8 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                   : '';
             return `
               <button data-card="${idx}" class="hand-card ${cardClass} ${smartTip ? 'hand-card-smart' : ''}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:26px;">${card.icon}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  ${renderCardIcon(card.id, card.icon, 48, true)}
                   <span class="pill ${pillClass}">${typeTag}</span>
                 </div>
                 ${smartTip}
@@ -963,8 +978,8 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
                 : '';
           return `
             <div class="shop-item ${zClass}">
-              <div style="display:flex;align-items:flex-start;gap:11px;">
-                <span style="font-size:28px;">${item.icon}</span>
+              <div style="display:flex;align-items:center;gap:12px;">
+                ${renderCardIcon(item.card?.id ?? item.id, item.icon, 46, true)}
                 <div>
                   <div class="card-title" style="font-size:15.5px;">${item.name}</div>
                   <div class="xs muted" style="margin-top:3px;">${formatGameText(item.desc)}</div>

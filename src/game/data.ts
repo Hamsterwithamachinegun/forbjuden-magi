@@ -30,10 +30,35 @@ export const ART_FILES = {
   runestone: 'art/ui_runestone.webp',
   bg_zone1: 'art/bg_zone1_tile.webp',
   bg_zone2: 'art/bg_zone2_tile.webp',
-  bg_zone3: ZONE3_ART_READY ? 'art/bg_zone3_tile.webp' : 'art/bg_zone1_tile.webp'
+  bg_zone3: ZONE3_ART_READY ? 'art/bg_zone3_tile.webp' : 'art/bg_zone1_tile.webp',
+  card_bolt: 'art/card_bolt.webp',
+  card_fire: 'art/card_fire.webp',
+  card_storm: 'art/card_storm.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;
+
+export function cardArtKey(cardOrShopId: string): ArtKey | null {
+  switch (cardOrShopId) {
+    case 'spark':
+    case 'lightning_rune':
+    case 'rune_crusher':
+      return 'card_bolt';
+    case 'shadow_bolt':
+    case 'forbidden_fire':
+    case 'slime_burn':
+    case 'shop_blade':
+      return 'card_fire';
+    case 'rune_storm':
+    case 'blood_moon_bolt':
+    case 'shadow_apocalypse':
+      return 'card_storm';
+    case 'shop_amulet':
+      return 'runestone';
+    default:
+      return null;
+  }
+}
 
 export const READY_OPTIONAL_ART = {
   bgTile: true,

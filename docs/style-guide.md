@@ -27,6 +27,7 @@ Huvudkaraktären ska inte bara "bli större" eller få mer rustning: från **Sta
    ```bash
    python3 scripts/cutout_magenta.py path/to/raw.jpg art/masters/ny_sprite.png public/art/ny_sprite.webp
    ```
-3. **Klara paket:** Zon 1 (komplett), Zon 2 (komplett), Zon 3 (komplett: `hero_stage3`, `enemy_soldier`, `enemy_priest`, `enemy_royal_guard`, `boss_shadow_team`, `bg_zone3_tile`, `env_outpost_courtyard`, `env_shadow_gate`).
-4. **Önskat framöver:** Målade kortikoner i V2-stil + Zon 4 (`hero_stage4` full skugg-/demonform & slutbossen `boss_light_god`) + Sci-Fi-läget *Bobs Gångergalax*.
+3. **Klara paket:** Zon 1 (komplett), Zon 2 (komplett), Zon 3 (komplett), + målade attackikoner (`card_bolt`, `card_fire`, `card_storm`).
+4. **Kvar för kortikoner (nästa Nano Banana-fönster):** `card_shield`, `card_cloak`, `card_mirror`, `card_potion` (4 skydds-/brygdikoner).
+5. **Önskat framöver:** Zon 4 (`hero_stage4` full skugg-/demonform med vingar & slutbossen `boss_light_god`) + Sci-Fi-läget *Bobs Gångergalax*.
 
