@@ -33,7 +33,11 @@ export const ART_FILES = {
   bg_zone3: ZONE3_ART_READY ? 'art/bg_zone3_tile.webp' : 'art/bg_zone1_tile.webp',
   card_bolt: 'art/card_bolt.webp',
   card_fire: 'art/card_fire.webp',
-  card_storm: 'art/card_storm.webp'
+  card_storm: 'art/card_storm.webp',
+  card_shield: 'art/card_shield.webp',
+  card_cloak: 'art/card_cloak.webp',
+  card_mirror: 'art/card_mirror.webp',
+  card_potion: 'art/card_potion.webp'
 } as const;
 
 export type ArtKey = keyof typeof ART_FILES;
@@ -53,6 +57,19 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'blood_moon_bolt':
     case 'shadow_apocalypse':
       return 'card_storm';
+    case 'rune_shield':
+    case 'crimson_shield':
+      return 'card_shield';
+    case 'shadow_cloak':
+      return 'card_cloak';
+    case 'mirror_shield':
+    case 'dark_fortress':
+      return 'card_mirror';
+    case 'rune_mend':
+    case 'super_brew':
+    case 'forbidden_elixir':
+    case 'shop_potion':
+      return 'card_potion';
     case 'shop_amulet':
       return 'runestone';
     default:
