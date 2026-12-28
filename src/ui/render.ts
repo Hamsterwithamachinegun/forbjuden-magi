@@ -1,21 +1,27 @@
-import type { AdultSettings, EnemyMove, GameState, ZoneId } from '../types';
+import type { AdultSettings, EnemyMove, GameState, HeroId, ZoneId } from '../types';
 import {
   ART_FILES,
   type ArtKey,
   artUrl,
   assetUrl,
+  BERSERKER_ART_READY,
   cardArtKey,
   cardElement,
   getEnemyTemplates,
   getEnvById,
+  getHeroDef,
+  getHeroPassiveLabel,
+  getHeroStageTitle,
   getShopCatalogForZone,
   getZoneMeta,
+  HERO_DEFS,
   READY_OPTIONAL_ART,
   ZONE3_ART_READY
 } from '../game/data';
 import { canStepTo, isTileRevealed } from '../game/map';
 import type { PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
+import { renderBerserkerSvg } from './berserkerArt';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
 import { renderMapUnderlay } from './mapUnderlay';
 import { renderVictoryComicPanel, VICTORY_COMICS } from './victoryComics';
@@ -92,18 +98,22 @@ function renderCardIcon(id: string, fallbackEmoji: string, size = 50, framed = t
   return `<span class="card-art-badge emoji-badge" style="font-size:${Math.round(size * 0.56)}px;">${fallbackEmoji}</span>`;
 }
 
-function heroTitle(stage: number): string {
-  if (stage >= 4) return 'Skuggfurste';
-  if (stage >= 3) return 'Runherre';
-  if (stage >= 2) return 'Skuggmästare';
-  if (stage >= 1) return 'Runlärling';
-  return 'Vanlig människa';
+function heroTitle(stage: number, heroId: HeroId = 'shadow_mage'): string {
+  return getHeroStageTitle(heroId, stage);
 }
 
-function heroImg(stage: number, size = 112, extraClass = ''): string {
+function heroImg(stage: number, size = 112, extraClass = '', heroId: HeroId = 'shadow_mage'): string {
+  if (heroId === 'berserker') {
+    if (BERSERKER_ART_READY) {
+      const key: ArtKey =
+        stage >= 4 ? 'berserker4' : stage >= 3 ? 'berserker3' : stage >= 2 ? 'berserker2' : stage >= 1 ? 'berserker1' : 'berserker0';
+      return spriteImg(key, size, heroTitle(stage, heroId), extraClass);
+    }
+    return renderBerserkerSvg(stage, size, extraClass);
+  }
   const key: ArtKey = stage >= 4 ? 'hero4' : stage >= 3 ? 'hero3' : stage >= 2 ? 'hero2' : stage >= 1 ? 'hero1' : 'hero0';
   const aura = !ZONE3_ART_READY && stage === 3 ? 'sprite-z3-hero3' : '';
-  return spriteImg(key, size, heroTitle(stage), `${extraClass} ${aura}`.trim());
+  return spriteImg(key, size, heroTitle(stage, heroId), `${extraClass} ${aura}`.trim());
 }
 
 const ZONE3_SPRITE_AURA: Record<string, string> = {
@@ -155,7 +165,7 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const h = state.hero;
   const zMeta = getZoneMeta(state.zone);
   const runeSlots = Array.from({ length: 5 }, (_, i) => svgRuneStone(i < h.runes, 24)).join('');
-  const stageLabel = heroTitle(h.stage);
+  const stageLabel = heroTitle(h.stage, h.heroId);
   const name = playerDisplayName(ctx);
   const zonePillClass =
     state.zone === 4 ? 'pill-temple' : state.zone === 3 ? 'pill-outpost' : state.zone === 2 ? 'pill-swamp' : '';
@@ -169,11 +179,11 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
     <header class="panel topbar">
       <div class="topbar-left">
         ${backBtn}
-        <div class="hero-badge-img">${heroImg(h.stage, 46)}</div>
+        <div class="hero-badge-img">${heroImg(h.stage, 46, '', h.heroId)}</div>
         <div>
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${name}</strong>
-            <span class="pill">${stageLabel}</span>
+            <span class="pill ${h.heroId === 'berserker' ? 'pill-attack' : ''}">${stageLabel}</span>
             <span class="pill ${zonePillClass}">${zMeta.shortLabel}: ${zMeta.name}</span>
           </div>
           <div class="stat-row">
@@ -204,6 +214,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const clearedZones = active?.clearedZones ?? [];
   const activeName = active ? escapeHtml(active.name) : '';
   const selectedZoneMeta = getZoneMeta(state.zone);
+  const selectedHeroDef = getHeroDef(state.selectedHeroId);
 
   const toggleBtn = (key: keyof AdultSettings, label: string, sub: string) => `
     <button data-toggle="${key}" class="toggle-card ${s[key] ? 'active' : ''}">
@@ -214,6 +225,30 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       </span>
     </button>
   `;
+
+  const heroChoiceCard = (hid: HeroId) => {
+    const def = HERO_DEFS[hid];
+    const isSel = state.selectedHeroId === hid;
+    const previewStage = hid === 'berserker' ? 2 : 2;
+    return `
+      <button data-select-hero="${hid}" class="hero-select-card ${isSel ? 'active' : ''} ${hid === 'berserker' ? 'hero-berserker' : ''}">
+        <div class="hero-select-head">
+          ${heroImg(previewStage, 72, '', hid)}
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong class="card-title">${def.name}</strong>
+              <span class="pill ${hid === 'berserker' ? 'pill-attack' : 'pill-shield'}">${def.badge}</span>
+              ${isSel ? `<span class="pill pill-swamp">${uiIcon('ui_cleared', 14)} Vald</span>` : ''}
+            </div>
+            <div class="xs muted" style="margin-top:4px;">${def.tagline}</div>
+          </div>
+        </div>
+        <ul class="hero-select-bullets">
+          ${def.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+        </ul>
+      </button>
+    `;
+  };
 
   const zoneChoiceCard = (z: ZoneId) => {
     const meta = getZoneMeta(z);
@@ -229,14 +264,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             ? (active && active.unlockedZone >= 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">Öppen!</span>')
             : '<span class="pill">Startzon</span>';
     const zoneClass = z === 4 ? 'zone-temple' : z === 3 ? 'zone-outpost' : z === 2 ? 'zone-swamp' : '';
-    const upgradeLabel =
-      z === 4
-        ? 'Uppgradering: Skuggfurste (Stadie 4)'
-        : z === 3
-          ? 'Uppgradering: Runherre (Stadie 3)'
-          : z === 2
-            ? 'Uppgradering: Skuggmästare (Stadie 2)'
-            : 'Uppgradering: Runlärling (Stadie 1)';
+    const upgradeLabel = `Uppgradering: ${selectedHeroDef.stageTitles[z]} (Stadie ${z})`;
     return `
       <button data-select-zone="${z}" class="zone-card ${isSel ? 'active' : ''} ${zoneClass}">
         ${enemyImg(meta.bossArt, 64)}
@@ -260,6 +288,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
         ${ctx.profiles.map(p => {
           const isAct = p.id === active?.id;
           const run = p.activeRun;
+          const pHeroId: HeroId = run?.hero.heroId ?? p.savedHero?.heroId ?? p.preferredHeroId ?? 'shadow_mage';
           const stage =
             run?.hero.stage ??
             p.savedHero?.stage ??
@@ -277,7 +306,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
                 : 'Redo för nytt äventyr';
           return `
             <button data-select-profile="${p.id}" class="profile-card ${isAct ? 'active' : ''}">
-              ${heroImg(stage, 52)}
+              ${heroImg(stage, 52, '', pHeroId)}
               <div style="min-width:0;">
                 <div style="font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)} ${isAct ? '✓' : ''}</div>
                 <div class="xs muted">${sub}</div>
@@ -290,11 +319,13 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     : '<p class="xs muted" style="margin:0;">Inga sparade konton på den här enheten än. Skriv ditt namn nedan så sparas dina <span class="hl-dmg">röda runstenar</span>, kort och avklarade zoner automatiskt!</p>';
 
   const savedRunZoneMeta = savedRun ? getZoneMeta(savedRun.zone ?? 1) : null;
+  const savedRunHeroId: HeroId = savedRun?.hero.heroId ?? 'shadow_mage';
+  const savedCampaignHeroId: HeroId = savedHero?.heroId ?? 'shadow_mage';
   const campaignTargetZone: 2 | 3 | 4 = clearedZones.includes(3) ? 4 : clearedZones.includes(2) ? 3 : 2;
   const campaignBtnLabel =
     campaignTargetZone === 4
       ? clearedZones.includes(4)
-        ? `Spela Zon 4 igen med ${activeName}s Skuggfurste →`
+        ? `Spela Zon 4 igen med ${activeName}s ${heroTitle(4, savedCampaignHeroId)} →`
         : `Fortsätt till Zon 4: Ljusets Tempel med ${activeName}s hjälte →`
       : campaignTargetZone === 3
         ? `Fortsätt till Zon 3: Utposten med ${activeName}s hjälte →`
@@ -304,10 +335,10 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     ? `
       <section class="panel anim-pop" style="border-color:var(--crimson-bright);background:linear-gradient(180deg, rgba(185,28,28,0.18), var(--bg-elev));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
         <div style="display:flex;align-items:center;gap:12px;">
-          ${heroImg(savedRun.hero.stage, 74)}
+          ${heroImg(savedRun.hero.stage, 74, '', savedRunHeroId)}
           <div>
-            <div class="eyebrow" style="color:#fca5a5;">${uiIcon('ui_card_back', 16)} Sparat äventyr för ${activeName}</div>
-            <strong style="font-size:17px;">${heroTitle(savedRun.hero.stage)} • ${savedRunZoneMeta.fullName}</strong>
+            <div class="eyebrow" style="color:#fca5a5;">${uiIcon('ui_card_back', 16)} Sparat äventyr för ${activeName} (${getHeroDef(savedRunHeroId).name})</div>
+            <strong style="font-size:17px;">${heroTitle(savedRun.hero.stage, savedRunHeroId)} • ${savedRunZoneMeta.fullName}</strong>
             <div class="stat-row">
               <span class="hl-dmg">${uiIcon('runestone', 18)} ${savedRun.hero.runes}/5 runstenar</span>
               <span class="hl-gold">${uiIcon('ui_gold', 18)} ${savedRun.hero.gold} guld</span>
@@ -325,11 +356,11 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       ? `
         <section class="panel anim-pop" style="border-color:var(--success);background:linear-gradient(180deg, rgba(34,197,94,0.14), var(--bg-elev));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
           <div style="display:flex;align-items:center;gap:12px;">
-            ${heroImg(savedHero?.stage ?? 1, 74)}
+            ${heroImg(savedHero?.stage ?? 1, 74, '', savedCampaignHeroId)}
             <div>
               <div class="eyebrow" style="color:var(--success);">${uiIcon('ui_trophy', 17)} ${clearedZones.includes(4) ? `Kampanjmästare ${activeName}` : `Sparad kampanjhjälte för ${activeName}`}</div>
               <strong style="font-size:17px;">
-                ${heroTitle(savedHero?.stage ?? 1)} • ${clearedZones.map(z => `Zon ${z} ${uiIcon('ui_cleared', 16)}`).join(' • ') || 'Upplåst Zon 2'}
+                ${heroTitle(savedHero?.stage ?? 1, savedCampaignHeroId)} • ${clearedZones.map(z => `Zon ${z} ${uiIcon('ui_cleared', 16)}`).join(' • ') || 'Upplåst Zon 2'}
               </strong>
               ${savedHero ? `
                 <div class="stat-row">
@@ -351,21 +382,23 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
     <div class="section-stack anim-pop">
       <section class="panel panel-hero">
         <div class="hero-evo-strip">
-          ${heroImg(0, 56)}
+          ${heroImg(0, 56, '', state.selectedHeroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(1, 60)}
+          ${heroImg(1, 60, '', state.selectedHeroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(2, 66)}
+          ${heroImg(2, 66, '', state.selectedHeroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(3, 72)}
+          ${heroImg(3, 72, '', state.selectedHeroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(4, 78)}
+          ${heroImg(4, 78, '', state.selectedHeroId)}
         </div>
         <div>
           <div class="eyebrow">Zon 1: Utmarken • Zon 2: Träsket • Zon 3: Utposten • Zon 4: Ljusets Tempel</div>
           <h1 class="title-xl">Förbjuden Magi</h1>
           <p class="small muted" style="margin:6px 0 0;">
-            <em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas hela vägen till bevingad <strong class="hl-gold">Skuggfurste</strong>, och besegra slutbossen <strong class="hl-boss">Ljusguden</strong>!
+            ${state.selectedHeroId === 'berserker'
+              ? `<em>Spela som nya hjälten <strong class="hl-dmg">Bestkämpen</strong>!</em> Ta smällar för att ladda <strong class="hl-dmg">Vrede</strong>, slå dubbelt med <strong class="hl-gold">1-2-Kombo</strong> och mutera till en <strong class="hl-gold">Bestfurste</strong>!`
+              : `<em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas hela vägen till bevingad <strong class="hl-gold">Skuggfurste</strong>, och besegra slutbossen <strong class="hl-boss">Ljusguden</strong>!`}
           </p>
         </div>
       </section>
@@ -389,6 +422,17 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       </section>
 
       ${resumeBanner}
+
+      <section class="panel section-stack">
+        <div>
+          <h2 class="title-md">${uiIcon('ui_sword', 24)} Välj din hjälte</h2>
+          <p class="xs muted" style="margin:4px 0 0;">Två helt olika spelstilar! Klicka på hjälten för att se alla 5 förvandlingar ovanför.</p>
+        </div>
+        <div class="grid-2">
+          ${heroChoiceCard('shadow_mage')}
+          ${heroChoiceCard('berserker')}
+        </div>
+      </section>
 
       <section class="panel section-stack">
         <div>
@@ -450,9 +494,9 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             : `<span class="xs muted">Tips: Ni kan ändra ämnena mitt i spelet via <strong>${uiIcon('ui_gear', 16)} Vuxen</strong> utan att tappa framsteg.</span>`}
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             ${savedRun && active
-              ? `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-secondary">Starta nytt i ${selectedZoneMeta.shortLabel}</button>
+              ? `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-secondary">Starta nytt som ${selectedHeroDef.name} i ${selectedZoneMeta.shortLabel}</button>
                  <button data-action="continue-game" ${!canStart ? 'disabled' : ''} class="btn-primary">Fortsätt som ${activeName} →</button>`
-              : `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-primary">${activeName ? `Starta ${selectedZoneMeta.fullName} som ${activeName} →` : `Starta ${selectedZoneMeta.fullName} →`}</button>`}
+              : `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-primary">${activeName ? `Starta ${selectedZoneMeta.fullName} som ${selectedHeroDef.name} →` : `Starta ${selectedZoneMeta.fullName} (${selectedHeroDef.name}) →`}</button>`}
           </div>
         </div>
       </section>
@@ -537,22 +581,14 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     `;
   }).join('');
 
+  const heroDef = getHeroDef(h.heroId);
+  const nextStageTitle = heroDef.stageTitles[state.zone];
+  const nextStageHp = heroDef.stageHpBonus[state.zone];
+  const nextStageCard = heroDef.upgradeCards[state.zone].name;
   const nextEvoText =
-    state.zone === 4
-      ? h.stage >= 4
-        ? 'Skuggfurste! +7 Max-HP & Mörkrets Dom.'
-        : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Skuggfurste!`
-      : state.zone === 3
-        ? h.stage >= 3
-          ? 'Runherre! +6 Max-HP & Skugg-apokalyps.'
-          : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Runherre!`
-        : state.zone === 2
-          ? h.stage >= 2
-            ? 'Skuggmästare! +5 Max-HP & Blodmåne-blixt.'
-            : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Skuggmästare!`
-          : h.stage >= 1
-            ? 'Uppgraderad! +4 Max-HP & Röd Runstorm.'
-            : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till Runlärling!`;
+    h.stage >= state.zone
+      ? `${nextStageTitle}! +${nextStageHp} Max-HP & ${nextStageCard}.`
+      : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till ${nextStageTitle}!`;
 
   return `
     ${renderTopBar(state, ctx)}
@@ -578,12 +614,17 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
 
       <aside class="panel section-stack">
         <div style="display:flex;align-items:center;gap:12px;">
-          ${heroImg(h.stage, 72)}
+          ${heroImg(h.stage, 72, '', h.heroId)}
           <div>
-            <div class="eyebrow">Din karaktär</div>
-            <strong class="card-title">${heroTitle(h.stage)}${h.stage > 0 ? ` (Stadie ${h.stage})` : ''}</strong>
+            <div class="eyebrow">${heroDef.name}</div>
+            <strong class="card-title">${heroTitle(h.stage, h.heroId)}${h.stage > 0 ? ` (Stadie ${h.stage})` : ''}</strong>
             <div class="xs muted" style="margin-top:3px;">${formatGameText(nextEvoText)}</div>
           </div>
+        </div>
+
+        <div class="xs hero-passive-box ${h.heroId === 'berserker' ? 'berserker' : ''}">
+          <strong>${h.heroId === 'berserker' ? `${uiIcon('card_fire', 16)} Bestkraft:` : `${uiIcon('runestone', 16)} Magikraft:`}</strong>
+          ${formatGameText(getHeroPassiveLabel(h.heroId, h.stage))}
         </div>
 
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
@@ -596,8 +637,9 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
               <div class="deck-row">
                 <span class="deck-card-label">${renderCardIcon(c.id, c.icon, 24, false)}<span>${c.name}</span></span>
                 <span style="font-weight:800;white-space:nowrap;">
-                  ${c.dmg ? `<span class="hl-dmg">${c.dmg + h.bonusDmg}${uiIcon('ui_sword', 17)}</span> ` : ''}
+                  ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + h.bonusDmg}${uiIcon('ui_sword', 17)}</span> ` : ''}
                   ${c.shield ? `<span class="hl-shield">+${c.shield}${uiIcon('ui_shield', 17)}</span> ` : ''}
+                  ${c.counter ? `<span class="hl-gold">↩${c.counter}</span> ` : ''}
                   ${c.heal ? `<span class="hl-heal">+${c.heal}${uiIcon('ui_heart', 17)}</span>` : ''}
                 </span>
               </div>
@@ -693,28 +735,47 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
   const cb = state.combat!;
   const h = state.hero;
   const e = cb.enemy;
+  const isBerserker = h.heroId === 'berserker';
   const heroPct = Math.round((h.hp / h.maxHp) * 100);
   const enemyPct = Math.round((e.hp / e.maxHp) * 100);
   const charge = Math.max(0, Math.min(4, h.magicCharge ?? 0));
   const ultReady = charge >= 4;
-  const ultDmg = 12 + h.stage * 2 + h.bonusDmg;
+  const ultDmg = (isBerserker ? 14 : 12) + h.stage * 2 + h.bonusDmg;
+  const ultHeal = h.stage >= 4 ? 6 : 4;
+  const dmgRageGain = h.stage >= 3 ? 2 : 1;
 
   const chargeOrbs = Array.from({ length: 4 }, (_, i) =>
-    `<span class="magic-orb ${i < charge ? 'filled' : ''}"></span>`
+    `<span class="magic-orb ${isBerserker ? 'rage-orb' : ''} ${i < charge ? 'filled' : ''}"></span>`
   ).join('');
 
-  const ultimateBarHtml = `
-    <div class="ult-bar ${ultReady ? 'ready' : ''}">
-      <div class="ult-bar-left">
-        <span class="ult-title">${uiIcon('card_fire', 22)} Röd Supermagi</span>
-        <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
-        <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+  const ultimateBarHtml = isBerserker
+    ? `
+      <div class="ult-bar rage-bar ${ultReady ? 'ready' : ''} ${cb.rageFlash ? 'rage-flash' : ''}">
+        <div class="ult-bar-left">
+          <span class="ult-title">${uiIcon('card_fire', 22)} VREDE</span>
+          <div class="magic-orb-row" aria-label="Vrede ${charge} av 4">${chargeOrbs}</div>
+          <span class="xs" style="font-weight:900;color:${ultReady ? '#fde047' : '#fca5a5'};">
+            ${ultReady ? 'FULL VREDE!' : `${charge}/4 Vrede`}
+          </span>
+          ${cb.rageFlash ? `<span class="pill pill-attack rage-gain-badge">+${dmgRageGain} VREDE AV SKADA!</span>` : ''}
+        </div>
+        ${ultReady && cb.phase === 'choose_card'
+          ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BESTVRÅL! (${ultDmg}${uiIcon('ui_sword', 18)} + ${ultHeal}${uiIcon('ui_heart', 18)})</button>`
+          : `<span class="xs rage-rule-hint">Träff = +1 Vrede • <strong>Tar du skada = +${dmgRageGain} Vrede!</strong></span>`}
       </div>
-      ${ultReady && cb.phase === 'choose_card'
-        ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BLODSTORM (${ultDmg}${uiIcon('ui_sword', 18)} + 3${uiIcon('ui_shield', 18)})</button>`
-        : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
-    </div>
-  `;
+    `
+    : `
+      <div class="ult-bar ${ultReady ? 'ready' : ''}">
+        <div class="ult-bar-left">
+          <span class="ult-title">${uiIcon('card_fire', 22)} Röd Supermagi</span>
+          <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
+          <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+        </div>
+        ${ultReady && cb.phase === 'choose_card'
+          ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BLODSTORM (${ultDmg}${uiIcon('ui_sword', 18)} + 3${uiIcon('ui_shield', 18)})</button>`
+          : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
+      </div>
+    `;
 
   let actionPanel = '';
 
@@ -725,26 +786,31 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${isBerserker && h.stage >= 2 ? `<span class="pill pill-swamp">${uiIcon('ui_heart', 15)} Besthand: 6+ skada = +2 HP</span>` : ''}
             ${state.settings.speedCrit ? `<span class="pill hl-gold">${uiIcon('card_bolt', 16)} Snabbt rätt svar = +2 CRIT!</span>` : ''}
             ${cb.combo >= 2 ? `<span class="pill pill-attack">${uiIcon('card_fire', 16)} ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
           </div>
         </div>
         <div class="grid-3">
           ${cb.hand.map((card, idx) => {
-            const typeTag = card.type === 'attack' ? 'Attack' : card.type === 'shield' ? 'Skydd' : 'Special';
+            const typeTag = card.hits && card.hits > 1 ? '1-2-Kombo' : card.counter ? 'Mot-smäll' : card.type === 'attack' ? 'Attack' : card.type === 'shield' ? 'Skydd' : 'Special';
             const pillClass = card.type === 'attack' ? 'pill-attack' : card.type === 'shield' ? 'pill-shield' : 'pill-special';
             const cardClass = `card-${card.type}`;
             const elem = cardElement(card);
             const fireBonus = card.dmg > 0 && elem === 'fire' && e.weakness === 'fire';
             const boltBonus = card.dmg > 0 && elem === 'bolt' && (e.shield > 0 || e.weakness === 'bolt');
             const curesPoison = card.heal > 0 && cb.heroPoison > 0;
-            const smartTip = fireBonus
-              ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
-              : boltBonus
-                ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
-                : curesPoison
-                  ? `<span class="smart-tag smart-cure">${uiIcon('card_potion', 15)} BOTAR GIFT!</span>`
-                  : '';
+            const smartTip = curesPoison
+              ? `<span class="smart-tag smart-cure">${uiIcon('card_potion', 15)} BOTAR GIFT!</span>`
+              : card.counter && currentMove.type === 'attack'
+                ? `<span class="smart-tag smart-bolt">${uiIcon('ui_sword', 15)} SLÅR TILLBAKA ${card.counter} SKADA!</span>`
+                : card.hits && card.hits > 1
+                  ? `<span class="smart-tag smart-fire">${uiIcon('card_bolt', 15)} 2 SNABBA SLAG!</span>`
+                  : fireBonus
+                    ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
+                    : boltBonus
+                      ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
+                      : '';
             return `
               <button data-card="${idx}" class="hand-card ${cardClass} ${smartTip ? 'hand-card-smart' : ''}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -755,7 +821,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                 <div>
                   <div class="card-title">${card.name}</div>
                   <div class="card-desc">
-                    ${formatGameText(card.desc)}${card.dmg && h.bonusDmg ? ` <span class="hl-heal">(+${h.bonusDmg} bonus)</span>` : ''}
+                    ${formatGameText(card.desc)}${card.dmg && h.bonusDmg ? ` <span class="hl-heal">(+${h.bonusDmg} bonus${card.hits && card.hits > 1 ? '/slag' : ''})</span>` : ''}
                   </div>
                 </div>
                 <div class="xs" style="color:var(--brass);font-weight:900;padding-top:8px;border-top:1px solid var(--border);">Spela kort →</div>
@@ -769,17 +835,23 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
     const isCharge = cb.phase === 'charge_question';
     const q = cb.question;
     const promptClass = q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short';
+    const isMultiHit = !isCharge && cb.multiHitTotal > 1;
+    const punchLabel =
+      cb.multiHitStep === 1
+        ? `SLAG 1 AV ${cb.multiHitTotal} (Vänster näve!)`
+        : `SLAG ${cb.multiHitStep} AV ${cb.multiHitTotal} (${h.stage >= 2 ? 'Höger bestklo!' : 'Höger näve!'} PANG!)`;
     const selectedCardBadge = cb.selectedCard
       ? `${renderCardIcon(cb.selectedCard.id, cb.selectedCard.icon, 20, false)} ${cb.selectedCard.name} • ${q.topic}`
       : q.topic;
 
     actionPanel = `
-      <div class="q-box ${isCharge ? 'charge-box' : ''} anim-pop">
+      <div class="q-box ${isCharge ? 'charge-box' : ''} ${isMultiHit ? 'multi-hit-box' : ''} anim-pop">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="pill ${isCharge ? 'pill-attack' : ''}">
+            <span class="pill ${isCharge || isMultiHit ? 'pill-attack' : ''}">
               ${isCharge ? `${uiIcon('card_storm', 18)} BRYT LADDNINGEN (${cb.chargeProgress + 1}/${cb.chargeGoal})` : selectedCardBadge}
             </span>
+            ${isMultiHit ? `<span class="pill multi-hit-pill">${uiIcon('card_fire', 16)} ${punchLabel}</span>` : ''}
             ${q.isReview ? `<span class="xs hl-gold" style="font-weight:900;">${svgMiniIcon('sync', 15)} Revanschfråga!</span>` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -858,8 +930,9 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ${renderCombatVfx(cb.vfx, cb.vfxSeq)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
-          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • Lila Brygd botar</span>` : ''}
-          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite')}</div>
+          ${cb.heroCounter > 0 ? `<span class="pill counter-pill">${uiIcon('ui_sword', 16)} Mot-smäll redo: ${cb.heroCounter} skada!</span>` : ''}
+          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • ${isBerserker ? 'Stridsvrål botar' : 'Lila Brygd botar'}</span>` : ''}
+          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite', h.heroId)}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
               <span>${playerDisplayName(ctx)}</span>
@@ -1118,47 +1191,37 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
 }
 
 function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string {
-  const isStage4 = state.hero.stage >= 4;
-  const isStage3 = !isStage4 && state.hero.stage >= 3;
-  const isStage2 = !isStage4 && !isStage3 && state.hero.stage >= 2;
-  const fromStage = isStage4 ? 3 : isStage3 ? 2 : isStage2 ? 1 : 0;
-  const toStage = isStage4 ? 4 : isStage3 ? 3 : isStage2 ? 2 : 1;
+  const h = state.hero;
+  const heroDef = getHeroDef(h.heroId);
+  const toStage: 1 | 2 | 3 | 4 = h.stage >= 4 ? 4 : h.stage >= 3 ? 3 : h.stage >= 2 ? 2 : 1;
+  const fromStage = toStage - 1;
+  const isStage4 = toStage === 4;
   const zMeta = getZoneMeta(state.zone);
+  const hpGain = heroDef.stageHpBonus[toStage];
+  const upgradeCard = heroDef.upgradeCards[toStage];
+  const highlight = heroDef.stageUpgradeHighlights[toStage];
 
-  const rewardHtml = isStage4
-    ? `
-      <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon('card_cloak', 20)} Skuggvingar & 5 svävande runor</div>
-      <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">${uiIcon('ui_heart', 20)} +7 Max-HP & full hälsa</span></div>
-      <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">${uiIcon('card_storm', 20)} Nytt kort: Mörkrets Dom</span></div>
-    `
-    : isStage3
-      ? `
-        <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon('ui_trophy', 20)} Runherre-horn & röd magi</div>
-        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">${uiIcon('ui_heart', 20)} +6 Max-HP & full hälsa</span></div>
-        <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">${uiIcon('card_storm', 20)} Nytt kort: Skugg-apokalyps</span></div>
-      `
-      : isStage2
-        ? `
-          <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon('ui_shield', 20)} Runrustning & röd kristallstav</div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">${uiIcon('ui_heart', 20)} +5 Max-HP & full hälsa</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">${uiIcon('card_storm', 20)} Nytt kort: Blodmåne-blixt</span></div>
-        `
-        : `
-          <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon('card_cloak', 20)} Mörk mantel & <span class="hl-potion">lila brygder</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">${uiIcon('ui_heart', 20)} +4 Max-HP & full hälsa</span></div>
-          <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">${uiIcon('card_storm', 20)} Nytt kort: Röd Runstorm</span></div>
-        `;
+  const highlightIcon: ArtKey =
+    h.heroId === 'berserker'
+      ? toStage >= 3 ? 'card_fire' : 'ui_sword'
+      : toStage === 4 ? 'card_cloak' : toStage === 3 ? 'ui_trophy' : toStage === 2 ? 'ui_shield' : 'card_cloak';
+
+  const rewardHtml = `
+    <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon(highlightIcon, 20)} ${highlight}</div>
+    <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-heal">${uiIcon('ui_heart', 20)} +${hpGain} Max-HP & full hälsa</span></div>
+    <div class="deck-row" style="justify-content:center;font-weight:800;"><span class="hl-dmg">${uiIcon('card_storm', 20)} Nytt kort: ${upgradeCard.name}</span></div>
+  `;
 
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop" style="max-width:680px;margin:0 auto;text-align:center;border-color:${isStage4 ? '#fde047' : 'var(--crimson-bright)'};">
       <div class="eyebrow" style="color:${isStage4 ? '#fde047' : '#fca5a5'};">${uiIcon('runestone', 20)} ${isStage4 ? 'SISTA FÖRVANDLINGEN! 5 Röda Runstenar samlade!' : '5 Röda Runstenar samlade!'}</div>
-      <h2 class="title-xl" style="font-size:26px;">${playerDisplayName(ctx)} har förvandlats till ${heroTitle(toStage)}!</h2>
+      <h2 class="title-xl" style="font-size:26px;">${playerDisplayName(ctx)} har ${h.heroId === 'berserker' && toStage >= 2 ? 'muterat' : 'förvandlats'} till ${heroTitle(toStage, h.heroId)}!</h2>
 
       <div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 0;">
-        <div style="opacity:0.5;">${heroImg(fromStage, 96)}</div>
+        <div style="opacity:0.5;">${heroImg(fromStage, 96, '', h.heroId)}</div>
         <span style="font-size:28px;font-weight:900;color:var(--crimson-bright);">→</span>
-        <div class="anim-float">${heroImg(toStage, 162)}</div>
+        <div class="anim-float">${heroImg(toStage, 162, '', h.heroId)}</div>
       </div>
 
       <div class="grid-3">
@@ -1195,6 +1258,8 @@ function renderDefeatScreen(state: GameState, ctx: ProfileViewContext): string {
 
 function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string {
   const st = state.stats;
+  const h = state.hero;
+  const heroId = h.heroId;
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : null;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : null;
   const clearedCount = ctx.activeProfile?.clearedZones.length ?? 1;
@@ -1214,9 +1279,9 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         ${renderVictoryComicPanel(4)}
 
         <div class="victory-hero-row">
-          <div class="anim-float">${heroImg(4, 96)}</div>
+          <div class="anim-float">${heroImg(4, 96, '', heroId)}</div>
           <div style="text-align:left;max-width:440px;">
-            <strong class="hl-gold">${playerDisplayName(ctx)} • Skuggfurste</strong>
+            <strong class="hl-gold">${playerDisplayName(ctx)} • ${heroTitle(4, heroId)}</strong>
             <p class="small" style="margin:4px 0 0;color:var(--text);">
               <em>Ljusets Tempel skakar och förbudet mot magi är krossat för alltid!</em> Ny seriebild upplåst i ditt Seriealbum!
             </p>
@@ -1224,15 +1289,15 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         </div>
 
         <div class="hero-evo-strip" style="padding:4px 0;">
-          ${heroImg(0, 52)}
+          ${heroImg(0, 52, '', heroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(1, 56)}
+          ${heroImg(1, 56, '', heroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(2, 62)}
+          ${heroImg(2, 62, '', heroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(3, 68)}
+          ${heroImg(3, 68, '', heroId)}
           <span class="evo-arrow">→</span>
-          ${heroImg(4, 76)}
+          ${heroImg(4, 76, '', heroId)}
         </div>
 
         <div class="grid-2" style="text-align:left;">
@@ -1271,15 +1336,17 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
 
   const bossLabel = isZone3 ? 'SHADOW CONTROL TEAM' : isZone2 ? 'GIANT SLIME BLOB' : 'GIANT BOAR';
   const stageShown = isZone3
-    ? Math.max(3, state.hero.stage)
+    ? Math.max(3, h.stage)
     : isZone2
-      ? Math.max(2, state.hero.stage)
-      : Math.max(1, state.hero.stage);
+      ? Math.max(2, h.stage)
+      : Math.max(1, h.stage);
   const victoryStory = isZone3
-    ? '<em>Utpostens järnport har fallit!</em> Som mäktig <strong class="hl-gold">Runherre</strong> väntar nu stora finalen i <strong class="hl-gold">Zon 4: Ljusets Tempel</strong> mot själva <strong class="hl-boss">Ljusguden</strong>!'
+    ? `<em>Utpostens järnport har fallit!</em> Som mäktig <strong class="hl-gold">${heroTitle(stageShown, heroId)}</strong> väntar nu stora finalen i <strong class="hl-gold">Zon 4: Ljusets Tempel</strong> mot själva <strong class="hl-boss">Ljusguden</strong>!`
     : isZone2
       ? '<em>Giftträsket och Slemgrottan är rensade!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-gold">Zon 3: Utposten</strong>!'
-      : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!';
+      : heroId === 'berserker'
+        ? '<em>Skogen är fri och din kaoskraft vaknar på allvar!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!'
+        : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!';
 
   const actionButtons = isZone3
     ? `
@@ -1313,7 +1380,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
       ${renderVictoryComicPanel(state.zone)}
 
       <div class="victory-hero-row">
-        <div>${heroImg(stageShown, 86)}</div>
+        <div>${heroImg(stageShown, 86, '', heroId)}</div>
         <p class="small muted" style="margin:0;text-align:left;max-width:440px;">${victoryStory}</p>
       </div>
 

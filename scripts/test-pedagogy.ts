@@ -1,10 +1,16 @@
 import { createZone1Map, createZoneMap } from '../src/game/map';
 import {
+  BERSERKER_STARTER_DECK,
+  BERSERKER_UPGRADE_STAGE1,
+  BERSERKER_UPGRADE_STAGE2,
+  BERSERKER_UPGRADE_STAGE3,
+  BERSERKER_UPGRADE_STAGE4,
   cardArtKey,
   getBossTemplate,
   getChoiceScenarios,
   getEnemyTemplates,
   getShopCatalogForZone,
+  HERO_DEFS,
   SHOP_CATALOG,
   STARTER_DECK,
   UPGRADE_CARD,
@@ -26,6 +32,7 @@ import {
 } from '../src/game/state';
 import { nextQuestion } from '../src/pedagogy/engine';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
+import { renderBerserkerSvg } from '../src/ui/berserkerArt';
 import { renderMapUnderlay } from '../src/ui/mapUnderlay';
 import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
 import { renderVictoryComicPanel, VICTORY_COMICS } from '../src/ui/victoryComics';
@@ -191,19 +198,36 @@ if (!z4Shop.some(i => i.id === 'shop_demon_flame') || !z4Shop.some(i => i.id ===
   throw new Error('Zone 4 shop missing Temple exclusive cards');
 }
 
-// Verify 100% of playable cards and shop items have dedicated painted card art
+// Verify 100% of playable cards (both heroes) and shop items have dedicated painted card art
 const allCards = [
   ...STARTER_DECK,
   UPGRADE_CARD,
   UPGRADE_CARD_STAGE2,
   UPGRADE_CARD_STAGE3,
-  UPGRADE_CARD_STAGE4
+  UPGRADE_CARD_STAGE4,
+  ...BERSERKER_STARTER_DECK,
+  BERSERKER_UPGRADE_STAGE1,
+  BERSERKER_UPGRADE_STAGE2,
+  BERSERKER_UPGRADE_STAGE3,
+  BERSERKER_UPGRADE_STAGE4
 ];
 for (const c of allCards) {
   if (!cardArtKey(c.id)) throw new Error(`Missing cardArtKey for card: ${c.id}`);
 }
 for (const item of SHOP_CATALOG) {
   if (!cardArtKey(item.card?.id ?? item.id)) throw new Error(`Missing cardArtKey for shop item: ${item.id}`);
+}
+if (HERO_DEFS.berserker.zoneStartMaxHp[1] <= HERO_DEFS.shadow_mage.zoneStartMaxHp[1]) {
+  throw new Error('Expected Berserker to start with higher HP than Shadow Mage');
+}
+if (!BERSERKER_STARTER_DECK.some(c => (c.hits ?? 1) === 2) || !BERSERKER_STARTER_DECK.some(c => (c.counter ?? 0) > 0)) {
+  throw new Error('Expected Berserker starter deck to include 1-2-Kombo (hits: 2) and Mot-smäll (counter)');
+}
+for (let s = 0; s <= 4; s++) {
+  const svg = renderBerserkerSvg(s, 96);
+  if (!svg.includes('<svg') || !svg.includes(`Stadie ${s}`)) {
+    throw new Error(`Invalid Berserker SVG placeholder for stage ${s}`);
+  }
 }
 
 // Verify every single Swedish item (all 140) has 4 unique choices including answer & valid richText

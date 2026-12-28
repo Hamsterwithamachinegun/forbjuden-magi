@@ -2156,3 +2156,148 @@ button {
   border: 1px solid var(--border);
 }
 
+/* Hero Picker & Bestkämpen (Hero 2) Mechanics UI */
+.berserker-svg-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+
+.berserker-svg-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-evo-strip .berserker-svg-wrap {
+  max-width: 17vw;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+}
+
+.hero-select-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(20, 17, 15, 0.85);
+  border: 2px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.hero-select-card:hover {
+  border-color: var(--brass);
+  background: var(--surface);
+  transform: translateY(-2px);
+}
+
+.hero-select-card.active {
+  border-color: var(--brass);
+  background: linear-gradient(180deg, rgba(212, 175, 106, 0.16), rgba(20, 17, 15, 0.94));
+  box-shadow: 0 0 0 1px rgba(212, 175, 106, 0.35), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.hero-select-card.hero-berserker.active {
+  border-color: var(--crimson-bright);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.24), rgba(24, 15, 13, 0.95));
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 8px 22px rgba(185, 28, 28, 0.28);
+}
+
+.hero-select-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-select-bullets {
+  margin: 0;
+  padding: 8px 0 0 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5d8c3;
+}
+
+.hero-passive-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: rgba(20, 17, 15, 0.85);
+  color: #efe5d4;
+  line-height: 1.45;
+}
+
+.hero-passive-box.berserker {
+  border-color: rgba(239, 68, 68, 0.58);
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.2), rgba(20, 15, 13, 0.92));
+}
+
+.ult-bar.rage-bar {
+  border-color: rgba(239, 68, 68, 0.62);
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.28), rgba(28, 17, 15, 0.94));
+}
+
+.ult-bar.rage-bar.rage-flash {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.55), 0 0 22px rgba(239, 68, 68, 0.52);
+  animation: ragePulse 0.75s ease-in-out 2;
+}
+
+@keyframes ragePulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.018); }
+  100% { transform: scale(1); }
+}
+
+.magic-orb.rage-orb.filled {
+  background: radial-gradient(circle at 35% 30%, #fef08a, #ef4444 55%, #7f1d1d 100%);
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+}
+
+.rage-gain-badge {
+  background: linear-gradient(135deg, #dc2626, #f59e0b);
+  color: #140d0a;
+  border-color: #fde047;
+  font-weight: 900;
+  animation: popIn 0.22s ease;
+}
+
+.rage-rule-hint {
+  color: #f3e6cf;
+  font-weight: 700;
+}
+
+.rage-rule-hint strong {
+  color: #fca5a5;
+}
+
+.counter-pill {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(185, 28, 28, 0.34));
+  border-color: #fbbf24;
+  color: #fef08a;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.q-box.multi-hit-box {
+  border-color: var(--crimson-bright);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.multi-hit-pill {
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  color: #fffbeb;
+  border-color: #fde047;
+  font-weight: 900;
+}
+
+

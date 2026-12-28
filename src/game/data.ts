@@ -1,4 +1,4 @@
-import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, ShopItem, ZoneId } from '../types';
+import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, HeroId, ShopItem, ZoneId } from '../types';
 
 /**
  * Flip to true once Nano Banana generates the 8 dedicated Zone 3 images:
@@ -10,6 +10,8 @@ export const ZONE3_ART_READY = true;
 export const MAP_UNDERLAY_ART_READY = false;
 /** Flip to true once Nano Banana paints public/art/comic_victory_z1..z4.webp */
 export const VICTORY_COMICS_ART_READY = false;
+/** Flip to true once Nano Banana paints public/art/hero_berserker_stage0..4.webp */
+export const BERSERKER_ART_READY = false;
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
@@ -17,6 +19,11 @@ export const ART_FILES = {
   hero2: 'art/hero_stage2.webp',
   hero3: ZONE3_ART_READY ? 'art/hero_stage3.webp' : 'art/hero_stage2.webp',
   hero4: 'art/hero_stage4.webp',
+  berserker0: 'art/hero_berserker_stage0.webp',
+  berserker1: 'art/hero_berserker_stage1.webp',
+  berserker2: 'art/hero_berserker_stage2.webp',
+  berserker3: 'art/hero_berserker_stage3.webp',
+  berserker4: 'art/hero_berserker_stage4.webp',
   boar: 'art/enemy_boar.webp',
   armored_boar: 'art/enemy_armored_boar.webp',
   guard: 'art/enemy_light_guard.webp',
@@ -67,32 +74,42 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'spark':
     case 'lightning_rune':
     case 'rune_crusher':
+    case 'iron_jab':
+    case 'one_two_combo':
+    case 'brass_knuckle_fury':
       return 'card_bolt';
     case 'shadow_bolt':
     case 'forbidden_fire':
     case 'slime_burn':
     case 'demon_flame':
     case 'shop_blade':
+    case 'savage_slam':
+    case 'beast_claw_rend':
       return 'card_fire';
     case 'rune_storm':
     case 'blood_moon_bolt':
     case 'shadow_apocalypse':
     case 'darkness_doom':
+    case 'khorne_cataclysm':
       return 'card_storm';
     case 'rune_shield':
     case 'crimson_shield':
+    case 'iron_skin':
       return 'card_shield';
     case 'shadow_cloak':
     case 'shadow_wings':
       return 'card_cloak';
     case 'mirror_shield':
     case 'dark_fortress':
+    case 'spiked_guard':
+    case 'half_beast_counter':
       return 'card_mirror';
     case 'rune_mend':
     case 'super_brew':
     case 'forbidden_elixir':
     case 'void_elixir':
     case 'shop_potion':
+    case 'battle_roar':
       return 'card_potion';
     case 'shop_amulet':
       return 'runestone';
@@ -294,7 +311,10 @@ export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt'
     card.id === 'rune_storm' ||
     card.id === 'blood_moon_bolt' ||
     card.id === 'rune_crusher' ||
-    card.id === 'darkness_doom'
+    card.id === 'darkness_doom' ||
+    card.id === 'iron_jab' ||
+    card.id === 'brass_knuckle_fury' ||
+    card.id === 'khorne_cataclysm'
   ) {
     return 'bolt';
   }
@@ -303,7 +323,9 @@ export function cardElement(card: Pick<Card, 'id' | 'element'>): 'fire' | 'bolt'
     card.id === 'forbidden_fire' ||
     card.id === 'slime_burn' ||
     card.id === 'shadow_apocalypse' ||
-    card.id === 'demon_flame'
+    card.id === 'demon_flame' ||
+    card.id === 'savage_slam' ||
+    card.id === 'beast_claw_rend'
   ) {
     return 'fire';
   }
@@ -377,6 +399,184 @@ export const UPGRADE_CARD_STAGE4: Card = {
   desc: '15 blixtskada (genom sköld) & +5 Sköld!',
   icon: '☄️'
 };
+
+export const BERSERKER_STARTER_DECK: readonly Card[] = [
+  { id: 'iron_jab', name: 'Järnslag', type: 'attack', element: 'bolt', dmg: 5, shield: 0, heal: 0, diff: 'easy', subject: 'matte', desc: '5 skada • Krossar fiendens sköld', icon: '👊' },
+  { id: 'one_two_combo', name: '1-2-Kombo!', type: 'attack', dmg: 4, shield: 0, heal: 0, hits: 2, diff: 'easy', subject: 'matte', desc: '2 snabba lätta frågor! 4 + 4 skada (Vänster + Höger!)', icon: '💥' },
+  { id: 'savage_slam', name: 'Bestkross', type: 'attack', element: 'fire', dmg: 8, shield: 0, heal: 0, diff: 'hard', subject: 'matte', desc: '8 eldig skada • Tung smäll!', icon: '🔥' },
+  { id: 'iron_skin', name: 'Järnhud', type: 'shield', dmg: 0, shield: 3, heal: 0, counter: 4, diff: 'easy', subject: 'matte', desc: '+3 Sköld & 4 Mot-smäll när fienden anfaller!', icon: '🛡️' },
+  { id: 'spiked_guard', name: 'Tagg-kontring', type: 'shield', dmg: 0, shield: 2, heal: 0, counter: 5, diff: 'normal', subject: 'svenska', desc: '+2 Sköld & 5 Mot-smäll när fienden anfaller!', icon: '⚔️' },
+  { id: 'battle_roar', name: 'Stridsvrål', type: 'special', dmg: 3, shield: 0, heal: 4, rageBonus: 1, diff: 'normal', subject: 'svenska', desc: '3 skada, +4 HP, botar gift & +1 extra Vrede!', icon: '💢' }
+];
+
+export const BERSERKER_UPGRADE_STAGE1: Card = {
+  id: 'brass_knuckle_fury',
+  name: 'Mässings-kombo',
+  type: 'attack',
+  element: 'bolt',
+  dmg: 5,
+  shield: 0,
+  heal: 0,
+  hits: 2,
+  diff: 'easy',
+  subject: 'matte',
+  desc: '2 snabba slag! 5 + 5 skada genom sköld!',
+  icon: '💥'
+};
+
+export const BERSERKER_UPGRADE_STAGE2: Card = {
+  id: 'beast_claw_rend',
+  name: 'Besthandens Riv',
+  type: 'attack',
+  element: 'fire',
+  dmg: 11,
+  shield: 0,
+  heal: 3,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '11 eldskada & +3 HP med din muterade besthand!',
+  icon: '🔥'
+};
+
+export const BERSERKER_UPGRADE_STAGE3: Card = {
+  id: 'half_beast_counter',
+  name: 'Kaos-kontring',
+  type: 'shield',
+  dmg: 6,
+  shield: 4,
+  heal: 0,
+  counter: 8,
+  diff: 'normal',
+  subject: 'svenska',
+  desc: '6 skada, +4 Sköld & 8 Mot-smäll när fienden anfaller!',
+  icon: '⚔️'
+};
+
+export const BERSERKER_UPGRADE_STAGE4: Card = {
+  id: 'khorne_cataclysm',
+  name: 'Bestfurstens Dom',
+  type: 'attack',
+  element: 'bolt',
+  dmg: 9,
+  shield: 0,
+  heal: 0,
+  hits: 2,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '2 jätteslag! 9 + 9 skada rakt genom sköld!',
+  icon: '☄️'
+};
+
+export interface HeroDef {
+  id: HeroId;
+  name: string;
+  badge: string;
+  shortRole: string;
+  tagline: string;
+  bullets: string[];
+  stageTitles: [string, string, string, string, string];
+  zoneStartMaxHp: Record<ZoneId, number>;
+  stageHpBonus: Record<1 | 2 | 3 | 4, number>;
+  starterDeck: readonly Card[];
+  upgradeCards: Record<1 | 2 | 3 | 4, Card>;
+  ultimateName: string;
+  ultimateBarTitle: string;
+  stageUpgradeHighlights: Record<1 | 2 | 3 | 4, string>;
+}
+
+export const HERO_DEFS: Record<HeroId, HeroDef> = {
+  shadow_mage: {
+    id: 'shadow_mage',
+    name: 'Skuggmagikern',
+    badge: 'Magi & Sköld',
+    shortRole: 'Taktisk mörkmagiker',
+    tagline: 'Starka sköldar, lila brygder, element-svagheter & Röd Blodstorm.',
+    bullets: ['20 start-HP & tunga sköldar', '4 rätt i rad = Blodstorm', 'Förvandlas från människa till bevingad Skuggfurste'],
+    stageTitles: ['Vanlig människa', 'Runlärling', 'Skuggmästare', 'Runherre', 'Skuggfurste'],
+    zoneStartMaxHp: { 1: 20, 2: 24, 3: 29, 4: 35 },
+    stageHpBonus: { 1: 4, 2: 5, 3: 6, 4: 7 },
+    starterDeck: STARTER_DECK,
+    upgradeCards: {
+      1: UPGRADE_CARD,
+      2: UPGRADE_CARD_STAGE2,
+      3: UPGRADE_CARD_STAGE3,
+      4: UPGRADE_CARD_STAGE4
+    },
+    ultimateName: 'BLODSTORM',
+    ultimateBarTitle: 'Röd Supermagi',
+    stageUpgradeHighlights: {
+      1: 'Mörk mantel & lila brygder',
+      2: 'Runrustning & röd kristallstav',
+      3: 'Runherre-horn & röd magi',
+      4: 'Skuggvingar & 5 svävande runor'
+    }
+  },
+  berserker: {
+    id: 'berserker',
+    name: 'Bestkämpen',
+    badge: 'NY! Kaos-pugilist',
+    shortRole: 'Musklig bärsärk & mutant',
+    tagline: 'Hög HP, Vrede när du träffar ELLER tar skada, 1-2-Kombo & Mot-smäll!',
+    bullets: ['28 start-HP (+8 mer än magikern!)', 'Tar skada av fiende = +1 Vrede (+2 i Stadie 3!)', 'Muterar stegvis: Besthand (Nivå 2) -> Halv-best (Nivå 3) -> Bestfurste'],
+    stageTitles: ['Järnnäve', 'Runboksare', 'Besthand', 'Halv-best', 'Bestfurste'],
+    zoneStartMaxHp: { 1: 28, 2: 33, 3: 39, 4: 46 },
+    stageHpBonus: { 1: 5, 2: 6, 3: 7, 4: 8 },
+    starterDeck: BERSERKER_STARTER_DECK,
+    upgradeCards: {
+      1: BERSERKER_UPGRADE_STAGE1,
+      2: BERSERKER_UPGRADE_STAGE2,
+      3: BERSERKER_UPGRADE_STAGE3,
+      4: BERSERKER_UPGRADE_STAGE4
+    },
+    ultimateName: 'BESTVRÅL',
+    ultimateBarTitle: 'VREDE',
+    stageUpgradeHighlights: {
+      1: 'Mässingsringar & röda knogrunor',
+      2: 'Besthand! (6+ skada läker +2 HP automatiskt!)',
+      3: 'Halv-best! (Tar du skada får du +2 Vrede!)',
+      4: 'Full Bestfurste! (Bestvrål läker +6 HP!)'
+    }
+  }
+};
+
+export function normalizeHeroId(raw: unknown): HeroId {
+  return raw === 'berserker' ? 'berserker' : 'shadow_mage';
+}
+
+export function getHeroDef(heroId?: HeroId): HeroDef {
+  return HERO_DEFS[heroId === 'berserker' ? 'berserker' : 'shadow_mage'];
+}
+
+export function getHeroStageTitle(heroId: HeroId | undefined, stage: number): string {
+  const def = getHeroDef(heroId);
+  const clamped = Math.max(0, Math.min(4, stage));
+  return def.stageTitles[clamped];
+}
+
+export function getZoneDeckForHero(heroId: HeroId, zone: ZoneId): Card[] {
+  const def = getHeroDef(heroId);
+  const deck = def.starterDeck.map(c => ({ ...c }));
+  if (zone >= 2) deck.push({ ...def.upgradeCards[1] });
+  if (zone >= 3) deck.push({ ...def.upgradeCards[2] });
+  if (zone >= 4) deck.push({ ...def.upgradeCards[3] });
+  return deck;
+}
+
+export function getHeroPassiveLabel(heroId: HeroId | undefined, stage: number): string {
+  if (heroId !== 'berserker') {
+    return '4 rätt i rad laddar Röd Blodstorm (+3 sköld & jätteskada).';
+  }
+  if (stage >= 4) {
+    return 'Bestfurste: Tar du skada -> +2 Vrede • 6+ skada -> +2 HP • Bestvrål läker +6 HP!';
+  }
+  if (stage >= 3) {
+    return 'Halv-best: Tar du skada -> +2 VREDE direkt! • 6+ skada -> +2 HP!';
+  }
+  if (stage >= 2) {
+    return 'Besthand: 6+ skada läker automatiskt +2 HP! • Tar du skada -> +1 Vrede!';
+  }
+  return 'Vrede: +1 Vrede vid varje träff OCH +1 Vrede varje gång du tar skada!';
+}
 
 export const SHOP_CATALOG: readonly ShopItem[] = [
   {

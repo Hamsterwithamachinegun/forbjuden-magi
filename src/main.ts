@@ -6,15 +6,13 @@ import {
   getBossTemplate,
   getChoiceScenarios,
   getEnemyTemplates,
+  getHeroDef,
+  getZoneDeckForHero,
   getZoneEnvironments,
   getZoneMeta,
+  normalizeHeroId,
   READY_OPTIONAL_ART,
-  SHOP_CATALOG,
-  STARTER_DECK,
-  UPGRADE_CARD,
-  UPGRADE_CARD_STAGE2,
-  UPGRADE_CARD_STAGE3,
-  UPGRADE_CARD_STAGE4
+  SHOP_CATALOG
 } from './game/data';
 import { canStepTo, createZoneMap, drawHand } from './game/map';
 import {
@@ -128,102 +126,42 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   const profileId = ensureProfileBeforePlay();
   const active = getActiveProfile();
   const zone: ZoneId = zoneOverride ?? state.zone;
+  const heroId = state.selectedHeroId;
+  const heroDef = getHeroDef(heroId);
   state.zone = zone;
   syncBackgroundTile(zone);
   SFX.enabled = state.settings.sound;
   SFX.rune();
 
-  const savedHero = active?.savedHero;
-  if (zone === 4 && savedHero && (carrySavedHero || savedHero.stage >= 3)) {
-    const nextMaxHp = Math.max(35, savedHero.maxHp);
+  const savedHero = active?.savedHero && active.savedHero.heroId === heroId ? active.savedHero : null;
+  const minStage = zone === 4 ? 3 : zone === 3 ? 2 : zone === 2 ? 1 : 0;
+  const baseMaxHp = heroDef.zoneStartMaxHp[zone];
+  const startGold = zone === 4 ? 34 : zone === 3 ? 28 : zone === 2 ? 22 : 16;
+
+  if (zone > 1 && savedHero && (carrySavedHero || savedHero.stage >= minStage)) {
+    const nextMaxHp = Math.max(baseMaxHp, savedHero.maxHp);
     state.hero = {
       ...savedHero,
+      heroId,
       deck: savedHero.deck.map(c => ({ ...c })),
       boughtShopIds: [...savedHero.boughtShopIds],
-      stage: Math.max(3, savedHero.stage),
+      stage: Math.max(minStage, savedHero.stage),
       maxHp: nextMaxHp,
       hp: nextMaxHp,
       runes: 0,
-      pos: { r: 0, c: 0 }
-    };
-  } else if (zone === 4) {
-    state.hero = {
-      hp: 35,
-      maxHp: 35,
-      gold: 34,
-      runes: 0,
-      stage: 3,
-      bonusDmg: 0,
-      magicCharge: 0,
-      deck: [
-        ...STARTER_DECK.map(c => ({ ...c })),
-        { ...UPGRADE_CARD },
-        { ...UPGRADE_CARD_STAGE2 },
-        { ...UPGRADE_CARD_STAGE3 }
-      ],
-      boughtShopIds: [],
-      pos: { r: 0, c: 0 }
-    };
-  } else if (zone === 3 && savedHero && (carrySavedHero || savedHero.stage >= 2)) {
-    const nextMaxHp = Math.max(29, savedHero.maxHp);
-    state.hero = {
-      ...savedHero,
-      deck: savedHero.deck.map(c => ({ ...c })),
-      boughtShopIds: [...savedHero.boughtShopIds],
-      stage: Math.max(2, savedHero.stage),
-      maxHp: nextMaxHp,
-      hp: nextMaxHp,
-      runes: 0,
-      pos: { r: 0, c: 0 }
-    };
-  } else if (zone === 3) {
-    state.hero = {
-      hp: 29,
-      maxHp: 29,
-      gold: 28,
-      runes: 0,
-      stage: 2,
-      bonusDmg: 0,
-      magicCharge: 0,
-      deck: [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }, { ...UPGRADE_CARD_STAGE2 }],
-      boughtShopIds: [],
-      pos: { r: 0, c: 0 }
-    };
-  } else if (zone === 2 && savedHero && (carrySavedHero || savedHero.stage >= 1)) {
-    const nextMaxHp = Math.max(24, savedHero.maxHp);
-    state.hero = {
-      ...savedHero,
-      deck: savedHero.deck.map(c => ({ ...c })),
-      boughtShopIds: [...savedHero.boughtShopIds],
-      stage: Math.max(1, savedHero.stage),
-      maxHp: nextMaxHp,
-      hp: nextMaxHp,
-      runes: 0,
-      pos: { r: 0, c: 0 }
-    };
-  } else if (zone === 2) {
-    state.hero = {
-      hp: 24,
-      maxHp: 24,
-      gold: 22,
-      runes: 0,
-      stage: 1,
-      bonusDmg: 0,
-      magicCharge: 0,
-      deck: [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }],
-      boughtShopIds: [],
       pos: { r: 0, c: 0 }
     };
   } else {
     state.hero = {
-      hp: 20,
-      maxHp: 20,
-      gold: 16,
+      heroId,
+      hp: baseMaxHp,
+      maxHp: baseMaxHp,
+      gold: startGold,
       runes: 0,
-      stage: 0,
+      stage: minStage,
       bonusDmg: 0,
       magicCharge: 0,
-      deck: STARTER_DECK.map(c => ({ ...c })),
+      deck: getZoneDeckForHero(heroId, zone),
       boughtShopIds: [],
       pos: { r: 0, c: 0 }
     };
@@ -248,7 +186,7 @@ function advanceToZone(targetZone: 2 | 3 | 4): void {
   SFX.rune();
 
   // Carry over deck, gold, passives and stage from current victory OR permanently saved campaign hero
-  if (state.hero.deck.length === 0 && active?.savedHero) {
+  if (state.hero.deck.length === 0 && active?.savedHero && active.savedHero.heroId === state.selectedHeroId) {
     state.hero = {
       ...active.savedHero,
       deck: active.savedHero.deck.map(c => ({ ...c })),
@@ -256,20 +194,16 @@ function advanceToZone(targetZone: 2 | 3 | 4): void {
       pos: { r: 0, c: 0 }
     };
   } else if (state.hero.deck.length === 0) {
-    state.hero.deck =
-      targetZone === 4
-        ? [
-            ...STARTER_DECK.map(c => ({ ...c })),
-            { ...UPGRADE_CARD },
-            { ...UPGRADE_CARD_STAGE2 },
-            { ...UPGRADE_CARD_STAGE3 }
-          ]
-        : targetZone === 3
-          ? [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }, { ...UPGRADE_CARD_STAGE2 }]
-          : [...STARTER_DECK.map(c => ({ ...c })), { ...UPGRADE_CARD }];
+    const heroId = state.selectedHeroId;
+    state.hero.heroId = heroId;
+    state.hero.deck = getZoneDeckForHero(heroId, targetZone);
   }
+  const heroId = normalizeHeroId(state.hero.heroId);
+  const heroDef = getHeroDef(heroId);
   const minStage = targetZone === 4 ? 3 : targetZone === 3 ? 2 : 1;
-  const minMaxHp = targetZone === 4 ? 35 : targetZone === 3 ? 29 : 24;
+  const minMaxHp = heroDef.zoneStartMaxHp[targetZone];
+  state.hero.heroId = heroId;
+  state.selectedHeroId = heroId;
   state.hero.stage = Math.max(minStage, state.hero.stage);
   state.hero.maxHp = Math.max(minMaxHp, state.hero.maxHp);
   state.hero.hp = state.hero.maxHp;
@@ -524,19 +458,26 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
       moveIdx: 0
     },
     heroShield: 0,
+    heroCounter: 0,
     heroPoison: 0,
     combo: 0,
     turn: 1,
     hand: drawHand(state.hero.deck, 3),
     phase: 'choose_card',
     selectedCard: null,
+    multiHitStep: 0,
+    multiHitTotal: 1,
+    multiHitDmgSoFar: 0,
+    rageFlash: false,
     question: null,
     questionShownAt: 0,
     showHint: false,
     feedback: null,
     log: template.isBoss
       ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
-      : `${template.name} blockerar vägen! Kolla fiendens svaghet och kort innan du väljer.`,
+      : state.hero.heroId === 'berserker'
+        ? `${template.name} blockerar vägen! Slå hårt, kontra med Mot-smäll eller ladda Vrede genom att ta smällar!`
+        : `${template.name} blockerar vägen! Kolla fiendens svaghet och kort innan du väljer.`,
     heroAnim: '',
     enemyAnim: '',
     heroFloat: '',
@@ -578,16 +519,35 @@ function unleashUltimate(): void {
   const cb = state.combat;
   if (!cb || cb.phase !== 'choose_card' || state.hero.magicCharge < 4) return;
   state.hero.magicCharge = 0;
-  const dmg = 12 + state.hero.stage * 2 + state.hero.bonusDmg;
-  cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
-  cb.heroShield += 3;
-  cb.heroAnim = 'anim-lunge-right';
-  cb.enemyAnim = 'anim-shake';
-  cb.heroFloat = '+3 🛡️';
-  cb.enemyFloat = `-${dmg} BLODSTORM!`;
-  triggerVfx('ultimate', true);
-  SFX.ultimate();
-  cb.log = `FÖRBJUDEN SUPERMAGI! Blodstorm slår rakt genom rustning för ${dmg} skada och ger +3 Sköld!`;
+  cb.rageFlash = false;
+
+  if (state.hero.heroId === 'berserker') {
+    const dmg = 14 + state.hero.stage * 2 + state.hero.bonusDmg;
+    const healAmt = state.hero.stage >= 4 ? 6 : 4;
+    const shatteredShield = cb.enemy.shield > 0;
+    cb.enemy.shield = 0;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
+    state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + healAmt);
+    cb.heroAnim = 'anim-lunge-right';
+    cb.enemyAnim = 'anim-shake';
+    cb.heroFloat = `+${healAmt} ❤️ BESTVRÅL!`;
+    cb.enemyFloat = `-${dmg} KROSSAD!`;
+    triggerVfx('ultimate', true);
+    SFX.ultimate();
+    cb.log = `FULL VREDE: BESTVRÅL! ${shatteredShield ? 'Krossar fiendens sköld, slår' : 'Slår'} för ${dmg} skada och läker +${healAmt} HP!`;
+  } else {
+    const dmg = 12 + state.hero.stage * 2 + state.hero.bonusDmg;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
+    cb.heroShield += 3;
+    cb.heroAnim = 'anim-lunge-right';
+    cb.enemyAnim = 'anim-shake';
+    cb.heroFloat = '+3 🛡️';
+    cb.enemyFloat = `-${dmg} BLODSTORM!`;
+    triggerVfx('ultimate', true);
+    SFX.ultimate();
+    cb.log = `FÖRBJUDEN SUPERMAGI! Blodstorm slår rakt genom rustning för ${dmg} skada och ger +3 Sköld!`;
+  }
+
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
   clearAnimsSoon();
@@ -608,6 +568,10 @@ function selectCard(cardIdx: number): void {
   SFX.click();
   const card = cb.hand[cardIdx];
   cb.selectedCard = card;
+  cb.multiHitTotal = card.hits && card.hits > 1 ? card.hits : 1;
+  cb.multiHitStep = 1;
+  cb.multiHitDmgSoFar = 0;
+  cb.rageFlash = false;
   cb.question = nextQuestion(state, card.subject, card.diff, true);
   cb.questionShownAt = Date.now();
   cb.showHint = false;
@@ -677,55 +641,23 @@ function finishCombatWin(): void {
 
   const prevRunes = state.hero.runes;
   state.hero.runes = Math.min(5, state.hero.runes + 1);
-  const justUpgradedToStage1 = state.zone === 1 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 1;
-  const justUpgradedToStage2 = state.zone === 2 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 2;
-  const justUpgradedToStage3 = state.zone === 3 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 3;
-  const justUpgradedToStage4 = state.zone === 4 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 4;
+  const heroDef = getHeroDef(state.hero.heroId);
+  const targetStage: 1 | 2 | 3 | 4 | null =
+    state.zone === 1 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 1
+      ? 1
+      : state.zone === 2 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 2
+        ? 2
+        : state.zone === 3 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 3
+          ? 3
+          : state.zone === 4 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 4
+            ? 4
+            : null;
 
-  if (justUpgradedToStage1) {
-    state.hero.stage = 1;
-    state.hero.maxHp += 4;
+  if (targetStage !== null) {
+    state.hero.stage = targetStage;
+    state.hero.maxHp += heroDef.stageHpBonus[targetStage];
     state.hero.hp = state.hero.maxHp;
-    state.hero.deck.push({ ...UPGRADE_CARD });
-    SFX.bossDefeated();
-    state.combat = null;
-    state.screen = 'upgrade';
-    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
-    render();
-    return;
-  }
-
-  if (justUpgradedToStage2) {
-    state.hero.stage = 2;
-    state.hero.maxHp += 5;
-    state.hero.hp = state.hero.maxHp;
-    state.hero.deck.push({ ...UPGRADE_CARD_STAGE2 });
-    SFX.bossDefeated();
-    state.combat = null;
-    state.screen = 'upgrade';
-    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
-    render();
-    return;
-  }
-
-  if (justUpgradedToStage3) {
-    state.hero.stage = 3;
-    state.hero.maxHp += 6;
-    state.hero.hp = state.hero.maxHp;
-    state.hero.deck.push({ ...UPGRADE_CARD_STAGE3 });
-    SFX.bossDefeated();
-    state.combat = null;
-    state.screen = 'upgrade';
-    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
-    render();
-    return;
-  }
-
-  if (justUpgradedToStage4) {
-    state.hero.stage = 4;
-    state.hero.maxHp += 7;
-    state.hero.hp = state.hero.maxHp;
-    state.hero.deck.push({ ...UPGRADE_CARD_STAGE4 });
+    state.hero.deck.push({ ...heroDef.upgradeCards[targetStage] });
     SFX.bossDefeated();
     state.combat = null;
     state.screen = 'upgrade';
@@ -767,6 +699,7 @@ function tickHeroPoisonAndAdvance(): void {
     }
   }
   cb.heroShield = Math.floor(cb.heroShield / 2);
+  cb.heroCounter = 0;
   cb.enemy.moveIdx++;
   cb.turn++;
   cb.hand = drawHand(state.hero.deck, 3);
@@ -778,6 +711,7 @@ function tickHeroPoisonAndAdvance(): void {
 function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0): void {
   const cb = state.combat;
   if (!cb) return;
+  const isBerserker = state.hero.heroId === 'berserker';
   let dmg = rawDmg;
   let blocked = 0;
   if (cb.heroShield > 0) {
@@ -798,26 +732,69 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
     let poisonNote = '';
     if (inflictsPoison > 0) {
       cb.heroPoison = Math.min(4, cb.heroPoison + inflictsPoison);
-      poisonNote = ' Du blev förgiftad (☣️ Gift - drick Lila Brygd för att bota)!';
+      poisonNote = isBerserker
+        ? ' Du blev förgiftad (☣️ Gift - använd Stridsvrål eller Lila Brygd för att bota)!'
+        : ' Du blev förgiftad (☣️ Gift - drick Lila Brygd för att bota)!';
     }
-    cb.heroFloat = inflictsPoison > 0 ? `-${dmg} ❤️ ☣️` : `-${dmg} ❤️`;
+
+    let rageNote = '';
+    let rageFloat = '';
+    if (isBerserker && state.hero.hp > 0) {
+      const rageGain = state.hero.stage >= 3 ? 2 : 1;
+      state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + rageGain);
+      cb.rageFlash = true;
+      rageFloat = ` +${rageGain} VREDE!`;
+      rageNote =
+        state.hero.magicCharge >= 4
+          ? ` +${rageGain} VREDE! (Skada gör Bestkämpen starkare - BESTVRÅL REDO!)`
+          : ` +${rageGain} VREDE! (Skada gör Bestkämpen starkare!)`;
+    }
+
+    cb.heroFloat = `${inflictsPoison > 0 ? `-${dmg} ❤️ ☣️` : `-${dmg} ❤️`}${rageFloat}`;
     triggerVfx(isSlime ? 'slime_splash' : 'enemy_hit', true);
     SFX.enemyHit();
     cb.log =
       (blocked > 0
         ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
-        : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`) + poisonNote;
+        : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`) +
+      poisonNote +
+      rageNote;
+
+    // Mot-smäll (Counter) triggers right back even when hero took damage!
+    if (cb.heroCounter > 0 && state.hero.hp > 0) {
+      const cDmg = cb.heroCounter;
+      cb.heroCounter = 0;
+      cb.enemy.hp = Math.max(0, cb.enemy.hp - cDmg);
+      cb.enemyAnim = 'anim-shake';
+      cb.enemyFloat = `-${cDmg} MOT-SMÄLL!`;
+      cb.log += ` MOT-SMÄLL! Du slog direkt tillbaka för ${cDmg} skada!`;
+      SFX.hit(true);
+
+      if (cb.enemy.hp <= 0) {
+        cb.phase = 'feedback';
+        cb.feedback = { correct: true, rightAnswer: '', text: cb.log };
+        render();
+        clearAnimsSoon();
+        window.setTimeout(() => {
+          if (state.combat) finishCombatWin();
+        }, 850);
+        return;
+      }
+    }
   } else {
-    // PERFEKT BLOCK! Counter-attack + +1 Red Magic Charge + blocks poison!
-    const counterDmg = 3 + state.hero.stage;
+    // PERFEKT BLOCK! Counter-attack + +1 Charge/Vrede + blocks poison!
+    const bonusCounter = cb.heroCounter;
+    cb.heroCounter = 0;
+    const counterDmg = 3 + state.hero.stage + bonusCounter;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - counterDmg);
     state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
     cb.enemyAnim = 'anim-shake';
     cb.heroFloat = 'PERFEKT BLOCK! 🛡️';
-    cb.enemyFloat = `-${counterDmg} MOTATTACK!`;
+    cb.enemyFloat = `-${counterDmg} ${bonusCounter > 0 ? 'MOT-SMÄLL!' : 'MOTATTACK!'}`;
     triggerVfx('perfect_block', true);
     SFX.perfectBlock();
-    cb.log = `PERFEKT BLOCK! Din sköld stoppade hela ${moveName} och slog tillbaka för ${counterDmg} skada (+1 röd laddning)!`;
+    const chargeWord = isBerserker ? '+1 Vrede' : '+1 röd laddning';
+    cb.log = `PERFEKT BLOCK! Din sköld stoppade hela ${moveName} och slog tillbaka för ${counterDmg} skada (${chargeWord})!`;
 
     if (cb.enemy.hp <= 0) {
       cb.phase = 'feedback';
@@ -881,6 +858,7 @@ function answerCombatQuestion(choice: string): void {
   if (!cb || !cb.question || (cb.phase !== 'question' && cb.phase !== 'charge_question')) return;
 
   const correct = choice === cb.question.answer;
+  const isBerserker = state.hero.heroId === 'berserker';
   recordAnswer(cb.question, correct);
 
   if (cb.phase === 'charge_question') {
@@ -899,7 +877,8 @@ function answerCombatQuestion(choice: string): void {
         cb.enemyAnim = 'anim-shake';
         cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
         triggerVfx('lightning', true);
-        cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada (+1 röd laddning)!`;
+        const chargeWord = isBerserker ? '+1 Vrede' : '+1 röd laddning';
+        cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada (${chargeWord})!`;
         cb.combo++;
         if (cb.enemy.hp <= 0) {
           finishCombatWin();
@@ -931,14 +910,20 @@ function answerCombatQuestion(choice: string): void {
 
   const card = cb.selectedCard!;
   const elem = cardElement(card);
+  const isMultiHit = cb.multiHitTotal > 1;
+  const hasMoreHits = isMultiHit && cb.multiHitStep < cb.multiHitTotal;
+
   cb.heroAnim = '';
   cb.enemyAnim = '';
   cb.heroFloat = '';
   cb.enemyFloat = '';
 
+  let dmgThisHit = 0;
+
   if (correct) {
     cb.combo++;
-    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
+    const baseChargeGain = 1 + (!hasMoreHits && card.rageBonus && isBerserker ? card.rageBonus : 0);
+    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + baseChargeGain);
     const comboBonus = cb.combo >= 2 ? 1 : 0;
 
     // Blixtsnabb CRIT (positive reward only, zero penalty if slower or using Runtavla!)
@@ -957,6 +942,9 @@ function answerCombatQuestion(choice: string): void {
       const armorCrushBonus = boltPierces && hadEnemyShield ? 1 : 0;
 
       const totalDmg = card.dmg + state.hero.bonusDmg + comboBonus + critBonus + fireWeakBonus + armorCrushBonus;
+      dmgThisHit = totalDmg;
+      cb.multiHitDmgSoFar += totalDmg;
+
       let remaining = totalDmg;
       if (cb.enemy.shield > 0 && !boltPierces) {
         const absorbed = Math.min(cb.enemy.shield, remaining);
@@ -969,15 +957,26 @@ function answerCombatQuestion(choice: string): void {
       cb.enemy.hp = Math.max(0, cb.enemy.hp - remaining);
       cb.heroAnim = 'anim-lunge-right';
       cb.enemyAnim = 'anim-shake';
-      cb.enemyFloat = `-${totalDmg}${isSpeedCrit ? ' ⚡CRIT!' : fireWeakBonus ? ' 🔥SVAGHET!' : armorCrushBonus ? ' ⚡PANSARKROSS!' : comboBonus ? ' COMBO!' : ''}`;
+      const hitTag = isMultiHit
+        ? ` SLAG ${cb.multiHitStep}!`
+        : isSpeedCrit
+          ? ' ⚡CRIT!'
+          : fireWeakBonus
+            ? ' 🔥SVAGHET!'
+            : armorCrushBonus
+              ? ' ⚡PANSARKROSS!'
+              : comboBonus
+                ? ' COMBO!'
+                : '';
+      cb.enemyFloat = `-${totalDmg}${hitTag}`;
       triggerVfx(boltPierces ? 'lightning' : 'fireball', isSpeedCrit || cb.combo >= 2 || totalDmg >= 8);
-      SFX.hit(isSpeedCrit || cb.combo >= 2 || fireWeakBonus > 0);
+      SFX.hit(isSpeedCrit || cb.combo >= 2 || fireWeakBonus > 0 || isMultiHit);
       parts.push(`${totalDmg} skada`);
       if (fireWeakBonus > 0) extras.push('SVAG MOT ELD +2!');
       if (armorCrushBonus > 0) extras.push('PANSAR KROSSAT!');
     }
 
-    if (card.shield > 0) {
+    if (!hasMoreHits && card.shield > 0) {
       const totalShield = card.shield + (card.dmg === 0 ? comboBonus + critBonus : 0);
       cb.heroShield += totalShield;
       cb.heroFloat = `+${totalShield} 🛡️${isSpeedCrit && card.dmg === 0 ? ' ⚡CRIT!' : ''}`;
@@ -986,7 +985,13 @@ function answerCombatQuestion(choice: string): void {
       parts.push(`+${totalShield} sköld`);
     }
 
-    if (card.heal > 0) {
+    if (!hasMoreHits && card.counter && card.counter > 0) {
+      cb.heroCounter += card.counter;
+      cb.heroFloat = `${cb.heroFloat ? `${cb.heroFloat} ` : ''}+${card.counter} MOT-SMÄLL!`;
+      parts.push(`${card.counter} Mot-smäll redo`);
+    }
+
+    if (!hasMoreHits && card.heal > 0) {
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + card.heal);
       const curedPoison = cb.heroPoison > 0;
       if (curedPoison) {
@@ -999,10 +1004,28 @@ function answerCombatQuestion(choice: string): void {
       parts.push(`+${card.heal} HP`);
     }
 
+    if (!hasMoreHits && card.rageBonus && isBerserker) {
+      extras.push(`+${card.rageBonus} extra Vrede!`);
+    }
+
+    // Stage 2+ Besthand passive: dealing 6+ damage in a turn heals +2 HP!
+    const totalTurnDmg = isMultiHit ? cb.multiHitDmgSoFar : dmgThisHit;
+    if (!hasMoreHits && isBerserker && state.hero.stage >= 2 && totalTurnDmg >= 6 && state.hero.hp < state.hero.maxHp) {
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 2);
+      cb.heroFloat = `${cb.heroFloat ? `${cb.heroFloat} ` : ''}+2 ❤️ BESTHAND!`;
+      extras.push('Besthand läkte +2 HP!');
+    }
+
     if (isSpeedCrit) extras.push('BLIXT-CRIT +2!');
     if (cb.combo >= 2) extras.push(`${cb.combo} i rad-COMBO!`);
 
-    cb.log = `Rätt! ${card.name} gav ${parts.join(' och ')}.${extras.length ? ` (${extras.join(' • ')})` : ''}`;
+    if (hasMoreHits) {
+      cb.log = `PANG! Slag ${cb.multiHitStep} träffade för ${dmgThisHit} skada! Gör dig redo för Slag ${cb.multiHitStep + 1}!`;
+    } else if (isMultiHit) {
+      cb.log = `1-2-KOMBO! ${card.name} träffade för totalt ${cb.multiHitDmgSoFar} skada!${extras.length ? ` (${extras.join(' • ')})` : ''}`;
+    } else {
+      cb.log = `Rätt! ${card.name} gav ${parts.join(' och ')}.${extras.length ? ` (${extras.join(' • ')})` : ''}`;
+    }
     cb.feedback = { correct: true, rightAnswer: cb.question.answer, text: cb.log };
   } else {
     cb.combo = 0;
@@ -1012,12 +1035,17 @@ function answerCombatQuestion(choice: string): void {
       cb.heroFloat = '+1 🛡️';
     } else {
       cb.enemy.hp = Math.max(0, cb.enemy.hp - 1);
+      cb.multiHitDmgSoFar += 1;
       cb.enemyFloat = '-1 (svag)';
     }
     cb.feedback = {
       correct: false,
       rightAnswer: cb.question.answer,
-      text: `Nästan! Rätt svar var "${cb.question.answer}". Magin blev svag.`
+      text: hasMoreHits
+        ? `Nästan! Rätt svar var "${cb.question.answer}". Slag 1 snuddade (-1), ny chans på Slag ${cb.multiHitStep + 1}!`
+        : isBerserker
+          ? `Nästan! Rätt svar var "${cb.question.answer}". Slaget blev svagt.`
+          : `Nästan! Rätt svar var "${cb.question.answer}". Magin blev svag.`
     };
     cb.log = cb.feedback.text;
   }
@@ -1027,11 +1055,31 @@ function answerCombatQuestion(choice: string): void {
   clearAnimsSoon();
 
   if (cb.enemy.hp <= 0) {
+    cb.multiHitStep = 0;
+    cb.multiHitTotal = 1;
     window.setTimeout(() => {
       if (state.combat) finishCombatWin();
     }, 900);
     return;
   }
+
+  // If this is a 1-2-Kombo card with a second punch remaining, present punch 2 immediately!
+  if (hasMoreHits) {
+    window.setTimeout(() => {
+      if (!state.combat || !state.combat.selectedCard) return;
+      state.combat.multiHitStep++;
+      state.combat.question = nextQuestion(state, card.subject, card.diff, true);
+      state.combat.questionShownAt = Date.now();
+      state.combat.showHint = false;
+      state.combat.phase = 'question';
+      render();
+      if (state.settings.autoRead && state.combat.question) speakSv(state.combat.question.prompt);
+    }, correct ? 760 : 1300);
+    return;
+  }
+
+  cb.multiHitStep = 0;
+  cb.multiHitTotal = 1;
 
   window.setTimeout(() => {
     if (!state.combat) return;
@@ -1139,6 +1187,14 @@ document.addEventListener('click', e => {
       SFX.click();
       render();
     }
+    return;
+  }
+
+  if (btn.dataset.selectHero) {
+    state.selectedHeroId = normalizeHeroId(btn.dataset.selectHero);
+    persistProfileState(activeProfileId(), state);
+    SFX.click();
+    render();
     return;
   }
 

@@ -1,4 +1,5 @@
-import type { AdultSettings, GameState, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
+import type { AdultSettings, GameState, HeroId, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
+import { normalizeHeroId } from './data';
 
 const PROFILES_STORAGE_KEY = 'forbjuden_magi_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
@@ -14,6 +15,7 @@ export interface SavedRun {
 export interface PlayerProfile {
   id: string;
   name: string;
+  preferredHeroId?: HeroId;
   createdAt: number;
   updatedAt: number;
   bossesDefeated: number;
@@ -77,6 +79,7 @@ function computeUnlockedZone(
 function cloneHero(hero: HeroState): HeroState {
   return {
     ...hero,
+    heroId: normalizeHeroId(hero.heroId),
     magicCharge: typeof hero.magicCharge === 'number' ? Math.max(0, Math.min(4, hero.magicCharge)) : 0,
     deck: hero.deck.map(c => ({ ...c })),
     boughtShopIds: [...hero.boughtShopIds],
@@ -90,6 +93,7 @@ function normalizeHero(raw: unknown): HeroState | null {
   if (!Array.isArray(h.deck) || h.deck.length === 0) return null;
   const maxHp = typeof h.maxHp === 'number' && h.maxHp > 0 ? h.maxHp : 20;
   return {
+    heroId: normalizeHeroId(h.heroId),
     hp: typeof h.hp === 'number' ? Math.max(1, Math.min(maxHp, h.hp)) : maxHp,
     maxHp,
     gold: typeof h.gold === 'number' ? Math.max(0, h.gold) : 16,
@@ -149,8 +153,10 @@ export function loadProfiles(): PlayerProfile[] {
             ? { ...p.activeRun, zone: normalizeZone(p.activeRun.zone), hero: cloneHero(p.activeRun.hero) }
             : null;
         const savedHero = normalizeHero(p.savedHero) ?? (validRun ? cloneHero(validRun.hero) : null);
+        const preferredHeroId = normalizeHeroId(p.preferredHeroId ?? validRun?.hero.heroId ?? savedHero?.heroId);
         return {
           ...p,
+          preferredHeroId,
           bossesDefeated: bosses,
           unlockedZone,
           clearedZones,
@@ -317,6 +323,7 @@ export function persistProfileState(
 
   profiles[idx] = {
     ...existing,
+    preferredHeroId: normalizeHeroId(state.selectedHeroId),
     updatedAt: Date.now(),
     bossesDefeated: nextBosses,
     unlockedZone: nextUnlocked,
@@ -337,6 +344,9 @@ export function persistProfileState(
 
 export function loadProfileIntoState(state: GameState, profile: PlayerProfile, resumeRun = false): void {
   state.settings = { ...DEFAULT_SETTINGS, ...profile.settings };
+  state.selectedHeroId = normalizeHeroId(
+    resumeRun && profile.activeRun ? profile.activeRun.hero.heroId : profile.preferredHeroId ?? profile.activeRun?.hero.heroId ?? profile.savedHero?.heroId
+  );
   state.stats = {
     ...emptyStats(),
     ...profile.stats,
@@ -349,6 +359,7 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
   if (resumeRun && profile.activeRun) {
     state.zone = normalizeZone(profile.activeRun.zone);
     state.hero = cloneHero(profile.activeRun.hero);
+    state.selectedHeroId = state.hero.heroId;
     state.map = profile.activeRun.map.map(row => row.map(tile => ({ ...tile })));
     state.combat = null;
     state.eventData = null;
@@ -359,9 +370,13 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
 
 export function createInitialState(): GameState {
   const active = getActiveProfile();
+  const initialHeroId = normalizeHeroId(
+    active?.preferredHeroId ?? active?.activeRun?.hero.heroId ?? active?.savedHero?.heroId
+  );
   return {
     screen: 'setup',
     zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
+    selectedHeroId: initialHeroId,
     showParentModal: false,
     showComicAlbum: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
@@ -372,6 +387,7 @@ export function createInitialState(): GameState {
     recentMathKeys: active ? [...active.recentMathKeys] : [],
     usedSvPrompts: active ? [...active.usedSvPrompts] : [],
     hero: {
+      heroId: initialHeroId,
       hp: 20,
       maxHp: 20,
       gold: 16,
@@ -414,6 +430,7 @@ export function exportProfileCode(profile: PlayerProfile): string {
   const payload = {
     v: 1,
     name: profile.name,
+    preferredHeroId: normalizeHeroId(profile.preferredHeroId ?? profile.activeRun?.hero.heroId ?? profile.savedHero?.heroId),
     bossesDefeated: profile.bossesDefeated,
     unlockedZone: profile.unlockedZone,
     clearedZones: profile.clearedZones,
@@ -464,6 +481,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
     const merged: PlayerProfile = {
       id: existing?.id ?? `p_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       name: cleanName,
+      preferredHeroId: normalizeHeroId(data.preferredHeroId ?? activeRun?.hero.heroId ?? savedHero?.heroId),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       bossesDefeated: bosses,

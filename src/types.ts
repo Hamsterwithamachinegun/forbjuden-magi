@@ -3,6 +3,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
 export type CardElement = 'fire' | 'bolt' | 'shadow';
 export type ZoneId = 1 | 2 | 3 | 4;
+export type HeroId = 'shadow_mage' | 'berserker';
 export type EnemyKind =
   | 'boar'
   | 'armored_boar'
@@ -61,6 +62,9 @@ export interface Card {
   dmg: number;
   shield: number;
   heal: number;
+  hits?: number;
+  counter?: number;
+  rageBonus?: number;
   diff: Difficulty;
   subject: Subject;
   desc: string;
@@ -143,12 +147,17 @@ export interface CombatState {
   envId: string;
   enemy: ActiveEnemy;
   heroShield: number;
+  heroCounter: number;
   heroPoison: number;
   combo: number;
   turn: number;
   hand: Card[];
   phase: 'choose_card' | 'question' | 'feedback' | 'charge_question' | 'win';
   selectedCard: Card | null;
+  multiHitStep: number;
+  multiHitTotal: number;
+  multiHitDmgSoFar: number;
+  rageFlash: boolean;
   question: Question | null;
   questionShownAt: number;
   showHint: boolean;
@@ -212,6 +221,7 @@ export interface EventData {
 }
 
 export interface HeroState {
+  heroId: HeroId;
   hp: number;
   maxHp: number;
   gold: number;
@@ -235,6 +245,7 @@ export interface SessionStats {
 export interface GameState {
   screen: ScreenName;
   zone: ZoneId;
+  selectedHeroId: HeroId;
   showParentModal: boolean;
   showComicAlbum: boolean;
   settings: AdultSettings;
