@@ -208,6 +208,41 @@ export class SoundEngine {
     this.tone(587.33, 0.38, 'triangle', 0.12, 0.22);
     this.tone(880, 0.44, 'sine', 0.1, 0.26);
   }
+
+  /** Rapid PANG-PANG-PANG + mega KROSS finisher for Bestkämpen! */
+  ultimateBerserker(): void {
+    // Low beast battle-roar
+    this.tone(115, 0.24, 'sawtooth', 0.15, 0, 72);
+    // 3 rapid punch impacts (PANG - PANG - PANG!)
+    [0.05, 0.22, 0.39].forEach((t, idx) => {
+      const pitch = 175 + idx * 24;
+      this.tone(pitch, 0.13, 'sine', 0.26, t, 42);
+      this.noiseBurst(0.11, 'bandpass', 1700 + idx * 250, 280, 0.24, t);
+      this.tone(310 + idx * 40, 0.08, 'square', 0.09, t, 120);
+    });
+    // Huge KROSS finisher smash + shield shatter ring
+    this.tone(155, 0.44, 'sine', 0.3, 0.57, 26);
+    this.noiseBurst(0.36, 'lowpass', 2200, 160, 0.3, 0.56);
+    this.tone(520, 0.22, 'sawtooth', 0.12, 0.58, 110);
+    this.tone(784, 0.28, 'triangle', 0.1, 0.62, 587);
+  }
+
+  /** Bone-rattling 3-skeleton charge + toxic green rot explosion for Pestnekromantikern! */
+  ultimateNecro(): void {
+    // Spooky rising necromantic summon hum
+    this.tone(146.83, 0.32, 'triangle', 0.13, 0, 293.66);
+    this.tone(220, 0.3, 'sine', 0.1, 0.03, 349.23);
+    // Rapid bone-clatter skeleton rush (klapp-klapp-klapp-klapp!)
+    [0.08, 0.17, 0.26, 0.35, 0.44].forEach((t, idx) => {
+      this.tone(760 + (idx % 3) * 140, 0.045, 'square', 0.08, t, 420);
+      this.noiseBurst(0.045, 'highpass', 2600, 1200, 0.09, t);
+    });
+    // Bubbly emerald rot explosion on impact
+    this.tone(130, 0.42, 'sine', 0.26, 0.42, 34);
+    this.noiseBurst(0.38, 'bandpass', 1400, 260, 0.25, 0.41);
+    this.tone(392, 0.22, 'sine', 0.11, 0.48, 523);
+    this.tone(523.25, 0.32, 'triangle', 0.1, 0.56, 659.25);
+  }
 }
 
 export const SFX = new SoundEngine();

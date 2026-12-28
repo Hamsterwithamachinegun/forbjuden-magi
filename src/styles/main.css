@@ -2479,6 +2479,300 @@ button {
   letter-spacing: 0.03em;
 }
 
+/* Distinct Hero Ultimate Animations */
+.anim-berserker-flurry {
+  animation: berserkerFlurry 0.88s cubic-bezier(0.25, 0.85, 0.35, 1);
+}
+
+@keyframes berserkerFlurry {
+  0% { transform: translateX(0) scale(1); }
+  12% { transform: translateX(36px) rotate(6deg) scale(1.08); }
+  22% { transform: translateX(10px) rotate(-4deg) scale(1.02); }
+  36% { transform: translateX(44px) rotate(8deg) scale(1.1); }
+  46% { transform: translateX(14px) rotate(-5deg) scale(1.03); }
+  58% { transform: translateX(48px) rotate(9deg) scale(1.12); }
+  70% { transform: translateX(6px) scale(0.96); }
+  82% { transform: translateX(60px) rotate(10deg) scale(1.18); filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.95)); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+.anim-necro-summon {
+  animation: necroSummonRise 0.95s ease-out;
+}
+
+@keyframes necroSummonRise {
+  0% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-16px) scale(1.09); filter: drop-shadow(0 0 22px rgba(74, 222, 128, 0.95)); }
+  65% { transform: translateY(-12px) scale(1.06); filter: drop-shadow(0 0 18px rgba(190, 242, 100, 0.85)); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.anim-shake-flurry {
+  animation: hitShakeFlurry 0.96s ease-in-out;
+}
+
+@keyframes hitShakeFlurry {
+  0%, 100% { transform: translateX(0); }
+  8% { transform: translateX(12px) rotate(5deg); filter: brightness(1.45); }
+  16% { transform: translateX(-8px) rotate(-3deg); }
+  27% { transform: translateX(15px) rotate(6deg); filter: brightness(1.45); }
+  36% { transform: translateX(-9px) rotate(-4deg); }
+  48% { transform: translateX(17px) rotate(7deg); filter: brightness(1.55); }
+  58% { transform: translateX(-10px) rotate(-4deg); }
+  68% { transform: translateX(22px) rotate(10deg) scale(0.92); filter: brightness(1.8); }
+  84% { transform: translateX(-8px) rotate(-3deg); }
+}
+
+/* Bestkämpen Ultimate: PANG! PANG! PANG! KROSS!! */
+.vfx-berserker-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 72% 48%, rgba(239, 68, 68, 0.45), rgba(234, 88, 12, 0.2) 55%, transparent 88%);
+  animation: vfxFadeOut 0.95s ease-out forwards;
+}
+
+.vfx-punch-burst {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vfx-punch-burst.p1 {
+  top: 34%;
+  left: 69%;
+  animation: vfxPunchPop 0.34s ease-out 0.04s forwards;
+}
+
+.vfx-punch-burst.p2 {
+  top: 56%;
+  left: 79%;
+  animation: vfxPunchPop 0.34s ease-out 0.21s forwards;
+}
+
+.vfx-punch-burst.p3 {
+  top: 36%;
+  left: 81%;
+  animation: vfxPunchPop 0.34s ease-out 0.38s forwards;
+}
+
+.vfx-punch-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 5px solid #fde047;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.9) 0%, rgba(239, 68, 68, 0.72) 52%, transparent 78%);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.9);
+}
+
+.vfx-comic-pop {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: #fffbeb;
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  border: 2.5px solid #fde047;
+  border-radius: 10px;
+  padding: 2px 9px;
+  transform: rotate(-8deg);
+  text-shadow: 0 2px 0 #450a0a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.vfx-punch-burst.p2 .vfx-comic-pop {
+  transform: rotate(9deg);
+}
+
+.vfx-punch-finisher {
+  position: absolute;
+  top: 47%;
+  left: 74%;
+  width: 156px;
+  height: 156px;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: vfxFinisherPop 0.52s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s forwards;
+}
+
+.vfx-claw-x {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.95));
+}
+
+.vfx-finisher-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 6px solid #fde047;
+  box-shadow: 0 0 28px #ef4444, inset 0 0 22px #ea580c;
+}
+
+.vfx-comic-pop.finisher {
+  font-size: 26px;
+  padding: 4px 14px;
+  background: linear-gradient(135deg, #b91c1c, #f59e0b);
+  border-width: 3px;
+  transform: rotate(-6deg);
+}
+
+@keyframes vfxPunchPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  75% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42); }
+}
+
+@keyframes vfxFinisherPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.36); }
+}
+
+/* Pestnekromantikern Ultimate: 3-Skeleton Rush + Emerald Rot Explosion */
+.vfx-necro-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 72% 48%, rgba(74, 222, 128, 0.45), rgba(21, 128, 61, 0.22) 58%, transparent 88%);
+  animation: vfxFadeOut 1.05s ease-out forwards;
+}
+
+.vfx-skel-charger {
+  position: absolute;
+  left: 20%;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.9));
+}
+
+.vfx-skel-charger.c1 {
+  top: 26%;
+  animation: vfxSkelCharge 0.56s cubic-bezier(0.25, 0.7, 0.4, 1) 0.02s forwards;
+}
+
+.vfx-skel-charger.c2 {
+  top: 46%;
+  animation: vfxSkelCharge 0.56s cubic-bezier(0.25, 0.7, 0.4, 1) 0.13s forwards;
+}
+
+.vfx-skel-charger.c3 {
+  top: 64%;
+  animation: vfxSkelCharge 0.56s cubic-bezier(0.25, 0.7, 0.4, 1) 0.24s forwards;
+}
+
+@keyframes vfxSkelCharge {
+  0% { opacity: 0; transform: translate(0, -50%) scale(0.7) rotate(-8deg); }
+  18% { opacity: 1; transform: translate(12vw, -56%) scale(1.08) rotate(8deg); }
+  55% { opacity: 1; transform: translate(34vw, -44%) scale(1.15) rotate(-6deg); }
+  88% { opacity: 1; transform: translate(48vw, -52%) scale(1.22) rotate(12deg); }
+  100% { opacity: 0; transform: translate(52vw, -50%) scale(0.4); }
+}
+
+@media (min-width: 720px) {
+  @keyframes vfxSkelCharge {
+    0% { opacity: 0; transform: translate(0, -50%) scale(0.7) rotate(-8deg); }
+    18% { opacity: 1; transform: translate(110px, -56%) scale(1.08) rotate(8deg); }
+    55% { opacity: 1; transform: translate(290px, -44%) scale(1.15) rotate(-6deg); }
+    88% { opacity: 1; transform: translate(420px, -52%) scale(1.22) rotate(12deg); }
+    100% { opacity: 0; transform: translate(455px, -50%) scale(0.4); }
+  }
+}
+
+.vfx-rot-cloud {
+  position: absolute;
+  top: 48%;
+  left: 74%;
+  width: 165px;
+  height: 165px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 249, 157, 0.92) 0%, rgba(74, 222, 128, 0.78) 42%, rgba(21, 128, 61, 0.35) 70%, transparent 82%);
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  animation: vfxBurst 0.64s ease-out 0.38s forwards;
+}
+
+.vfx-rot-ring {
+  position: absolute;
+  top: 48%;
+  left: 74%;
+  width: 158px;
+  height: 158px;
+  border-radius: 50%;
+  border: 5px solid #bef264;
+  box-shadow: 0 0 24px #22c55e, inset 0 0 18px #4ade80;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  animation: vfxBurst 0.62s ease-out 0.4s forwards;
+}
+
+.vfx-rot-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ecfccb, #4ade80 65%, #166534);
+  border: 2px solid #052e16;
+  opacity: 0;
+}
+
+.vfx-rot-bubble.b1 {
+  width: 22px;
+  height: 22px;
+  top: 58%;
+  left: 68%;
+  animation: vfxRotBubble 0.6s ease-out 0.42s forwards;
+}
+
+.vfx-rot-bubble.b2 {
+  width: 16px;
+  height: 16px;
+  top: 52%;
+  left: 80%;
+  animation: vfxRotBubble 0.58s ease-out 0.48s forwards;
+}
+
+.vfx-rot-bubble.b3 {
+  width: 20px;
+  height: 20px;
+  top: 44%;
+  left: 73%;
+  animation: vfxRotBubble 0.62s ease-out 0.52s forwards;
+}
+
+@keyframes vfxRotBubble {
+  0% { opacity: 0; transform: translateY(10px) scale(0.4); }
+  30% { opacity: 1; transform: translateY(-14px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-54px) scale(0.75); }
+}
+
+.vfx-comic-pop.necro {
+  position: absolute;
+  top: 44%;
+  left: 74%;
+  transform: translate(-50%, -50%) rotate(6deg) scale(0.2);
+  opacity: 0;
+  font-size: 24px;
+  padding: 4px 13px;
+  color: #052e16;
+  text-shadow: none;
+  background: linear-gradient(135deg, #84cc16, #4ade80);
+  border: 3px solid #ecfccb;
+  animation: vfxFinisherPop 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) 0.42s forwards;
+}
+
+
 
 
 

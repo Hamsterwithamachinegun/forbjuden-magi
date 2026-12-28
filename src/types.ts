@@ -166,6 +166,8 @@ export type CombatVfx =
   | 'fireball'
   | 'lightning'
   | 'ultimate'
+  | 'ultimate_berserker'
+  | 'ultimate_necro'
   | 'shield'
   | 'perfect_block'
   | 'heal'

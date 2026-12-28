@@ -540,7 +540,7 @@ function triggerVfx(vfx: CombatVfx, shake = false): void {
   cb.arenaShake = shake;
 }
 
-function clearAnimsSoon(): void {
+function clearAnimsSoon(durationMs = 760): void {
   const seq = state.combat?.vfxSeq ?? 0;
   window.setTimeout(() => {
     if (!state.combat) return;
@@ -551,7 +551,7 @@ function clearAnimsSoon(): void {
     state.combat.enemyFloat = '';
     state.combat.vfx = '';
     state.combat.arenaShake = false;
-  }, 760);
+  }, durationMs);
 }
 
 function unleashUltimate(): void {
@@ -569,12 +569,12 @@ function unleashUltimate(): void {
     const dmg = 3 * skelDmg + 6 + state.hero.bonusDmg;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
     cb.enemyRot += 3;
-    cb.heroAnim = 'anim-lunge-right';
-    cb.enemyAnim = 'anim-shake';
+    cb.heroAnim = 'anim-necro-summon';
+    cb.enemyAnim = 'anim-shake-flurry';
     cb.heroFloat = '3 PESTSKELETT! 🦴';
     cb.enemyFloat = `-${dmg} PESTARMÉ! +3 RÖTA!`;
-    triggerVfx('ultimate', true);
-    SFX.ultimate();
+    triggerVfx('ultimate_necro', true);
+    SFX.ultimateNecro();
     cb.log = `FULL BENKRAFT: PESTARMÉ! 3 Pestskelett stormar fram, slår genom rustning för ${dmg} skada och sprider +3 Röta!`;
   } else if (state.hero.heroId === 'berserker') {
     const dmg = 14 + state.hero.stage * 2 + state.hero.bonusDmg;
@@ -583,13 +583,13 @@ function unleashUltimate(): void {
     cb.enemy.shield = 0;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
     state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + healAmt);
-    cb.heroAnim = 'anim-lunge-right';
-    cb.enemyAnim = 'anim-shake';
+    cb.heroAnim = 'anim-berserker-flurry';
+    cb.enemyAnim = 'anim-shake-flurry';
     cb.heroFloat = `+${healAmt} ❤️ BESTVRÅL!`;
     cb.enemyFloat = `-${dmg} KROSSAD!`;
-    triggerVfx('ultimate', true);
-    SFX.ultimate();
-    cb.log = `FULL VREDE: BESTVRÅL! ${shatteredShield ? 'Krossar fiendens sköld, slår' : 'Slår'} för ${dmg} skada och läker +${healAmt} HP!`;
+    triggerVfx('ultimate_berserker', true);
+    SFX.ultimateBerserker();
+    cb.log = `FULL VREDE: BESTVRÅL! ${shatteredShield ? 'Krossar fiendens sköld med en serie snabba slag' : 'Stormar in med en rasande serie slag'} för ${dmg} skada och läker +${healAmt} HP!`;
   } else {
     const dmg = 12 + state.hero.stage * 2 + state.hero.bonusDmg;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
@@ -606,7 +606,7 @@ function unleashUltimate(): void {
   checkEnemyMidFightTraits();
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
-  clearAnimsSoon();
+  clearAnimsSoon(1120);
 
   if (cb.enemy.hp <= 0) {
     cb.phase = 'feedback';
@@ -614,7 +614,7 @@ function unleashUltimate(): void {
     render();
     window.setTimeout(() => {
       if (state.combat) finishCombatWin();
-    }, 900);
+    }, 1180);
   }
 }
 

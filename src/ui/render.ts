@@ -730,6 +730,51 @@ function renderCombatVfx(vfx: string, seq: number): string {
       </div>
     `;
   }
+  if (vfx === 'ultimate_berserker') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-berserker-flash"></div>
+        <div class="vfx-punch-burst p1">
+          <span class="vfx-punch-ring"></span>
+          <span class="vfx-comic-pop">PANG!</span>
+        </div>
+        <div class="vfx-punch-burst p2">
+          <span class="vfx-punch-ring"></span>
+          <span class="vfx-comic-pop">PANG!</span>
+        </div>
+        <div class="vfx-punch-burst p3">
+          <span class="vfx-punch-ring"></span>
+          <span class="vfx-comic-pop">PANG!</span>
+        </div>
+        <div class="vfx-punch-finisher">
+          <svg class="vfx-claw-x" viewBox="0 0 140 140" aria-hidden="true">
+            <path d="M18 28 Q70 64 122 114" stroke="#ef4444" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <path d="M24 22 Q72 60 118 106" stroke="#fef08a" stroke-width="6" stroke-linecap="round" fill="none"/>
+            <path d="M122 28 Q70 64 18 114" stroke="#ef4444" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <path d="M116 22 Q68 60 22 106" stroke="#fef08a" stroke-width="6" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="vfx-finisher-ring"></span>
+          <span class="vfx-comic-pop finisher">KROSS!!</span>
+        </div>
+      </div>
+    `;
+  }
+  if (vfx === 'ultimate_necro') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-necro-flash"></div>
+        <div class="vfx-skel-charger c1">${skeletonMinionImg(50, true)}</div>
+        <div class="vfx-skel-charger c2">${skeletonMinionImg(54, true)}</div>
+        <div class="vfx-skel-charger c3">${skeletonMinionImg(50, true)}</div>
+        <div class="vfx-rot-cloud"></div>
+        <div class="vfx-rot-ring"></div>
+        <span class="vfx-rot-bubble b1"></span>
+        <span class="vfx-rot-bubble b2"></span>
+        <span class="vfx-rot-bubble b3"></span>
+        <span class="vfx-comic-pop necro">RÖTA!</span>
+      </div>
+    `;
+  }
   if (vfx === 'shield') {
     return `
       <div class="vfx-layer" data-vfx-seq="${seq}">
