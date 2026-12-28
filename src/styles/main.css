@@ -2393,5 +2393,80 @@ button {
   font-weight: 900;
 }
 
+/* Faction Traits, Elves & Alternate Boss UI */
+.elf-svg-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.trait-pill {
+  background: rgba(20, 17, 15, 0.86);
+  border: 1.5px solid rgba(214, 166, 86, 0.55);
+  color: #f3e6cf;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.dodge-pill {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(16, 185, 129, 0.32));
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+  font-size: 12.5px;
+  font-weight: 900;
+  animation: popIn 0.22s ease;
+}
+
+.enrage-pill {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.48), rgba(245, 158, 11, 0.4));
+  border-color: #fde047;
+  color: #fef08a;
+  font-size: 12.5px;
+  font-weight: 900;
+  animation: pulseDanger 1.3s ease-in-out infinite;
+}
+
+.barrier-pill {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.42), rgba(254, 240, 138, 0.28));
+  border-color: #fde047;
+  color: #fef9c3;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.sticky-pill {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.38), rgba(132, 204, 22, 0.34));
+  border-color: #84cc16;
+  color: #ecfccb;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.hand-card.card-locked {
+  opacity: 0.52;
+  filter: grayscale(0.45);
+  border-color: #f59e0b !important;
+  background: linear-gradient(180deg, rgba(120, 53, 15, 0.28), rgba(20, 17, 15, 0.94)) !important;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.card-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b45309, #f59e0b);
+  color: #140d0a;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+
 
 

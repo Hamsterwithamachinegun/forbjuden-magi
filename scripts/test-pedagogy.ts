@@ -7,6 +7,7 @@ import {
   BERSERKER_UPGRADE_STAGE4,
   cardArtKey,
   getBossTemplate,
+  getBossTemplates,
   getChoiceScenarios,
   getEnemyTemplates,
   getShopCatalogForZone,
@@ -24,6 +25,7 @@ import {
   UPGRADE_CARD_STAGE4
 } from '../src/game/data';
 import {
+  ALL_BOSS_KINDS,
   createInitialState,
   createOrLoadPlayerProfile,
   createPlayerProfile,
@@ -33,15 +35,17 @@ import {
   importProfileCode,
   loadProfileIntoState,
   loadProfiles,
+  normalizeClearedBosses,
   persistProfileState
 } from '../src/game/state';
 import { nextQuestion } from '../src/pedagogy/engine';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
 import { renderBerserkerSvg } from '../src/ui/berserkerArt';
+import { renderElfOrBossSvg } from '../src/ui/elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from '../src/ui/necroArt';
 import { renderMapUnderlay } from '../src/ui/mapUnderlay';
 import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
-import { renderVictoryComicPanel, VICTORY_COMICS } from '../src/ui/victoryComics';
+import { renderBossVictoryComicPanel, renderVictoryComicPanel, VICTORY_COMICS, VICTORY_COMICS_BY_BOSS } from '../src/ui/victoryComics';
 
 // Minimal localStorage stub for Node verification
 const store = new Map<string, string>();
@@ -175,19 +179,33 @@ if (
 ) {
   throw new Error('Expected 3 choice scenarios per zone');
 }
-if (getEnemyTemplates(2).length !== 3 || getBossTemplate(2).kind !== 'giant_slime') {
-  throw new Error('Zone 2 enemy/boss templates mismatch');
+const z1Enemies = getEnemyTemplates(1);
+if (z1Enemies.length !== 4 || !z1Enemies.some(e => e.kind === 'elf_archer')) {
+  throw new Error('Zone 1 enemy templates should include 4 enemies including elf_archer');
+}
+if (getBossTemplates(1).length !== 2 || getBossTemplate(1, 0).kind !== 'giant_boar' || getBossTemplate(1, 1).kind !== 'boss_sylvana') {
+  throw new Error('Zone 1 alternate boss templates mismatch');
+}
+const z2Enemies = getEnemyTemplates(2);
+if (z2Enemies.length !== 4 || !z2Enemies.some(e => e.kind === 'elf_druid')) {
+  throw new Error('Zone 2 enemy templates should include 4 enemies including elf_druid');
+}
+if (getBossTemplates(2).length !== 2 || getBossTemplate(2, 0).kind !== 'giant_slime' || getBossTemplate(2, 1).kind !== 'boss_root_king') {
+  throw new Error('Zone 2 alternate boss templates mismatch');
 }
 const z3Enemies = getEnemyTemplates(3);
-if (z3Enemies.length !== 3 || getBossTemplate(3).kind !== 'shadow_team') {
-  throw new Error('Zone 3 enemy/boss templates mismatch');
+if (z3Enemies.length !== 4 || !z3Enemies.some(e => e.kind === 'elf_bladedancer')) {
+  throw new Error('Zone 3 enemy templates should include 4 enemies including elf_bladedancer');
+}
+if (getBossTemplates(3).length !== 2 || getBossTemplate(3, 0).kind !== 'shadow_team' || getBossTemplate(3, 1).kind !== 'boss_aurelion') {
+  throw new Error('Zone 3 alternate boss templates mismatch');
 }
 if (!z3Enemies.some(e => e.kind === 'priest' && e.moves.some(m => (m.healsSelf ?? 0) > 0))) {
   throw new Error('Expected Zone 3 Ljuspräst with self-heal move');
 }
 const z4Enemies = getEnemyTemplates(4);
 const z4Boss = getBossTemplate(4);
-if (z4Enemies.length !== 3 || z4Boss.kind !== 'light_god') {
+if (z4Enemies.length !== 4 || z4Boss.kind !== 'light_god' || getBossTemplates(4).length !== 1) {
   throw new Error('Zone 4 enemy/boss templates mismatch');
 }
 if (!z4Enemies.some(e => e.kind === 'sun_seraph' && e.moves.some(m => (m.healsSelf ?? 0) > 0))) {
@@ -342,6 +360,29 @@ for (const z of [1, 2, 3, 4] as const) {
   }
 }
 
-console.log('Zone 1-4 Complete Campaign + RPG Underlays + Victory Comics + Profiles + Pedagogy test PASSED!');
+for (const kind of ['elf_archer', 'elf_bladedancer', 'elf_druid', 'boss_sylvana', 'boss_root_king', 'boss_aurelion'] as const) {
+  const svg = renderElfOrBossSvg(kind, 96);
+  if (!svg || !svg.includes('<svg') || !svg.includes('</svg>')) {
+    throw new Error(`Expected valid SVG placeholder for ${kind}`);
+  }
+}
+
+if (ALL_BOSS_KINDS.length !== 7) {
+  throw new Error(`Expected 7 total bosses in ALL_BOSS_KINDS, got ${ALL_BOSS_KINDS.length}`);
+}
+for (const bossKind of ALL_BOSS_KINDS) {
+  const comicHtml = renderBossVictoryComicPanel(bossKind);
+  const meta = VICTORY_COMICS_BY_BOSS[bossKind as keyof typeof VICTORY_COMICS_BY_BOSS];
+  if (!comicHtml.includes('<svg') || !comicHtml.includes(meta.sfxWord)) {
+    throw new Error(`Expected valid victory comic panel for boss ${bossKind}`);
+  }
+}
+
+const legacyMigrated = normalizeClearedBosses(undefined, [1, 3]);
+if (!legacyMigrated.includes('giant_boar') || !legacyMigrated.includes('shadow_team') || legacyMigrated.length !== 2) {
+  throw new Error(`Legacy clearedZones -> clearedBosses migration failed: ${JSON.stringify(legacyMigrated)}`);
+}
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Victory Comics + Profiles + Pedagogy test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

@@ -14,6 +14,8 @@ export const VICTORY_COMICS_ART_READY = false;
 export const BERSERKER_ART_READY = false;
 /** Flip to true once Nano Banana paints public/art/hero_necro_stage0..4.webp + minion_plague_skeleton.webp */
 export const NECRO_ART_READY = false;
+/** Flip to true once Nano Banana paints Elves & Boss B sprites */
+export const ELVES_BOSSES_ART_READY = false;
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
@@ -47,6 +49,12 @@ export const ART_FILES = {
   sun_seraph: 'art/enemy_sun_seraph.webp',
   inquisitor: 'art/enemy_inquisitor.webp',
   light_god: 'art/boss_light_god.webp',
+  elf_archer: 'art/enemy_elf_archer.webp',
+  elf_bladedancer: 'art/enemy_elf_bladedancer.webp',
+  elf_druid: 'art/enemy_elf_druid.webp',
+  boss_sylvana: 'art/boss_sylvana.webp',
+  boss_root_king: 'art/boss_root_king.webp',
+  boss_aurelion: 'art/boss_aurelion.webp',
   camp: 'art/tile_camp.webp',
   trap: 'art/tile_trap.webp',
   chest: 'art/tile_chest.webp',
@@ -958,6 +966,8 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 14,
     isBoss: false,
     weakness: 'fire',
+    trait: 'boar_enrage',
+    traitLabel: 'Vildsvins-ilska: +2 skada under halva HP!',
     moves: [
       { name: 'Grymt-stångning', type: 'attack', val: 4, icon: '🐗', desc: '4 skada' },
       { name: 'Lerskutt', type: 'shield', val: 3, icon: '🪨', desc: '+3 Sköld' },
@@ -971,6 +981,8 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 18,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'boar_enrage',
+    traitLabel: 'Vildsvins-ilska: +2 skada under halva HP!',
     moves: [
       { name: 'Tung tackling', type: 'attack', val: 5, icon: '💥', desc: '5 skada' },
       { name: 'Hård rygg', type: 'shield', val: 4, icon: '🛡️', desc: '+4 Sköld' },
@@ -984,10 +996,27 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 17,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'shield_bash',
+    traitLabel: 'Sköldstöt: +2 skada om han har Sköld kvar!',
     moves: [
       { name: 'Ljusspjut', type: 'attack', val: 5, icon: '☀️', desc: '5 skada' },
       { name: 'Solsköld', type: 'shield', val: 4, icon: '🛡️', desc: '+4 Sköld' },
       { name: 'Förbjud magi!', type: 'attack', val: 4, icon: '⚡', desc: '4 skada' }
+    ]
+  },
+  {
+    kind: 'elf_archer',
+    name: 'Alv-bågskytt',
+    hp: 14,
+    gold: 17,
+    isBoss: false,
+    weakness: 'fire',
+    trait: 'elf_dodge',
+    traitLabel: 'Alv-snabbhet: Undviker 1 slag varannan tur!',
+    moves: [
+      { name: 'Dubbelpil', type: 'attack', val: 3, hits: 2, icon: '🏹', desc: '2x3 snabba pilar!' },
+      { name: 'Skuggsteg', type: 'shield', val: 2, grantsDodge: 1, icon: '💨', desc: '+2 Sköld & Undvika!' },
+      { name: 'Ljus-pil', type: 'attack', val: 5, icon: '🏹', desc: '5 skada' }
     ]
   }
 ];
@@ -1000,6 +1029,8 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 18,
     isBoss: false,
     weakness: 'fire',
+    trait: 'slime_sticky',
+    traitLabel: 'Klibbigt Slem: Oblockad träff ger -1 på nästa sköld!',
     moves: [
       { name: 'Slem-smäll', type: 'attack', val: 5, icon: '🟢', desc: '5 skada' },
       { name: 'Studsgelé', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
@@ -1013,6 +1044,8 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 22,
     isBoss: false,
     weakness: 'fire',
+    trait: 'slime_sticky',
+    traitLabel: 'Klibbigt Slem: Oblockad träff ger -1 på nästa sköld!',
     moves: [
       { name: 'Syrataggar', type: 'attack', val: 6, icon: '☣️', desc: '6 skada & Gift', inflictsPoison: 2 },
       { name: 'Kristallhud', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
@@ -1026,10 +1059,27 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 21,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'shield_bash',
+    traitLabel: 'Sköldstöt: +2 skada om han har Sköld kvar!',
     moves: [
       { name: 'Solhugg', type: 'attack', val: 6, icon: '☀️', desc: '6 skada' },
       { name: 'Gyllene sköld', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
       { name: 'Ljusfälla', type: 'attack', val: 6, icon: '⚡', desc: '6 skada' }
+    ]
+  },
+  {
+    kind: 'elf_druid',
+    name: 'Skogs-druid (Alv)',
+    hp: 20,
+    gold: 23,
+    isBoss: false,
+    weakness: 'fire',
+    trait: 'thorn_shield',
+    traitLabel: 'Taggsköld: Sticks tillbaka 1 skada om du slår på skölden!',
+    moves: [
+      { name: 'Tagg-rankor', type: 'shield', val: 6, healsSelf: 2, icon: '🌿', desc: '+6 Taggsköld & +2 HP' },
+      { name: 'Rot-piska', type: 'attack', val: 6, icon: '🌿', desc: '6 skada' },
+      { name: 'Dubbel-tagg', type: 'attack', val: 4, hits: 2, icon: '🌿', desc: '2x4 skada!' }
     ]
   }
 ];
@@ -1042,6 +1092,8 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 24,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'shield_bash',
+    traitLabel: 'Sköldstöt: +2 skada om han har Sköld kvar!',
     moves: [
       { name: 'Stålsvärd', type: 'attack', val: 7, icon: '⚔️', desc: '7 skada' },
       { name: 'Sköldmur', type: 'shield', val: 6, icon: '🛡️', desc: '+6 Sköld' },
@@ -1055,6 +1107,8 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 26,
     isBoss: false,
     weakness: 'fire',
+    trait: 'sun_barrier',
+    traitLabel: 'Solbarriär: Halverar första slaget varje tur!',
     moves: [
       { name: 'Helig stråle', type: 'attack', val: 7, icon: '✨', desc: '7 skada' },
       { name: 'Solbön', type: 'shield', val: 5, icon: '☀️', desc: '+5 Sköld & +4 HP', healsSelf: 4 },
@@ -1068,10 +1122,27 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 28,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'shield_bash',
+    traitLabel: 'Sköldstöt: +2 skada om han har Sköld kvar!',
     moves: [
       { name: 'Gyllene hugg', type: 'attack', val: 8, icon: '👑', desc: '8 skada' },
       { name: 'Kunglig sköld', type: 'shield', val: 8, icon: '🛡️', desc: '+8 Sköld' },
       { name: 'Solspjut', type: 'attack', val: 9, icon: '⚔️', desc: '9 skada' }
+    ]
+  },
+  {
+    kind: 'elf_bladedancer',
+    name: 'Alv-svärdsdansare',
+    hp: 24,
+    gold: 27,
+    isBoss: false,
+    weakness: 'fire',
+    trait: 'elf_dodge',
+    traitLabel: 'Undvika: Första vanliga slaget swishar förbi (Kombo/Skelett/Röta bryter)!',
+    moves: [
+      { name: 'Dubbelklinga', type: 'attack', val: 4, hits: 2, icon: '⚔️', desc: '2x4 snabba hugg!' },
+      { name: 'Vinddans', type: 'shield', val: 4, grantsDodge: 1, icon: '💨', desc: '+4 Sköld & Undvika!' },
+      { name: 'Solsnitt', type: 'attack', val: 9, icon: '⚔️', desc: '9 skada' }
     ]
   }
 ];
@@ -1084,6 +1155,8 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 30,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'shield_bash',
+    traitLabel: 'Sköldstöt: +2 skada om han har Sköld kvar!',
     moves: [
       { name: 'Solsvärd', type: 'attack', val: 9, icon: '⚔️', desc: '9 skada' },
       { name: 'Tempelmur', type: 'shield', val: 9, icon: '🛡️', desc: '+9 Sköld' },
@@ -1097,6 +1170,8 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 32,
     isBoss: false,
     weakness: 'fire',
+    trait: 'sun_barrier',
+    traitLabel: 'Solbarriär: Halverar första träffen (Kombo/Skelett bryter)!',
     moves: [
       { name: 'Sollans', type: 'attack', val: 9, icon: '✨', desc: '9 skada' },
       { name: 'Himmelsk bön', type: 'shield', val: 6, icon: '☀️', desc: '+6 Sköld & +6 HP', healsSelf: 6 },
@@ -1110,10 +1185,27 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     gold: 34,
     isBoss: false,
     weakness: 'bolt',
+    trait: 'inquisitor_ban',
+    traitLabel: 'Magiförbud: Låser 1 av dina 3 kort i 1 tur!',
     moves: [
       { name: 'Domarens eld', type: 'attack', val: 10, icon: '🔥', desc: '10 skada' },
-      { name: 'Antimagi-barriär', type: 'shield', val: 10, icon: '🛡️', desc: '+10 Sköld' },
-      { name: 'Förbjud all magi!', type: 'attack', val: 11, icon: '⚡', desc: '11 skada' }
+      { name: 'Antimagi-lås!', type: 'shield', val: 8, locksCard: true, icon: '🔒', desc: '+8 Sköld & låser 1 kort!' },
+      { name: 'Förbjud all magi!', type: 'attack', val: 10, locksCard: true, icon: '⚡', desc: '10 skada & låser 1 kort!' }
+    ]
+  },
+  {
+    kind: 'elf_bladedancer',
+    name: 'Solalv-klingmästare',
+    hp: 29,
+    gold: 33,
+    isBoss: false,
+    weakness: 'fire',
+    trait: 'elf_dodge',
+    traitLabel: 'Elit-Undvika: Swishar förbi första slaget & slår 2x!',
+    moves: [
+      { name: 'Stjärnklingor', type: 'attack', val: 5, hits: 2, icon: '⚔️', desc: '2x5 snabba hugg!' },
+      { name: 'Sol-dans', type: 'shield', val: 6, grantsDodge: 1, icon: '💨', desc: '+6 Sköld & Undvika!' },
+      { name: 'Ljusvirvel', type: 'attack', val: 6, hits: 2, icon: '✨', desc: '2x6 hugg!' }
     ]
   }
 ];
@@ -1125,11 +1217,30 @@ export const GIANT_BOAR_BOSS: EnemyTemplate = {
   gold: 45,
   isBoss: true,
   weakness: 'bolt',
+  trait: 'boar_enrage',
+  traitLabel: 'Vildsvins-ilska: Under halva HP får han +2 skada på allt!',
   moves: [
     { name: 'Skogs-kross', type: 'attack', val: 6, icon: '🐗', desc: '6 skada' },
     { name: 'JÄTTERUSNING!', type: 'charge', val: 10, icon: '🚨', desc: 'Laddar 10 skada! Bryt med 2 snabba svar!' },
     { name: 'Stålborst', type: 'shield', val: 5, icon: '🛡️', desc: '+5 Sköld' },
     { name: 'Betesstorm', type: 'attack', val: 7, icon: '💥', desc: '7 skada' }
+  ]
+};
+
+export const SYLVANA_BOSS: EnemyTemplate = {
+  kind: 'boss_sylvana',
+  name: 'SYLVANA (ALVDROTTNING)',
+  hp: 26,
+  gold: 48,
+  isBoss: true,
+  weakness: 'fire',
+  trait: 'elf_dodge',
+  traitLabel: 'Skogsalv-snabbhet: Undviker första vanliga slaget efter Vindsteg!',
+  moves: [
+    { name: 'Tvillingpilar', type: 'attack', val: 3, hits: 2, icon: '🏹', desc: '2x3 snabba pilar!' },
+    { name: 'PILREGN!', type: 'charge', val: 10, icon: '🚨', desc: 'Laddar 10 skada! Bryt med 2 snabba svar!' },
+    { name: 'Vindsteg', type: 'shield', val: 4, grantsDodge: 1, icon: '💨', desc: '+4 Sköld & Undvika!' },
+    { name: 'Gyllene pil', type: 'attack', val: 7, icon: '🏹', desc: '7 skada' }
   ]
 };
 
@@ -1140,11 +1251,30 @@ export const GIANT_SLIME_BOSS: EnemyTemplate = {
   gold: 65,
   isBoss: true,
   weakness: 'fire',
+  trait: 'slime_split',
+  traitLabel: 'Slem-klyvning: Vid halva HP skapar han +6 slemsköld (Eld smälter den)!',
   moves: [
     { name: 'Jätteplask', type: 'attack', val: 7, icon: '🟢', desc: '7 skada' },
     { name: 'SYRA-TSUNAMI!', type: 'charge', val: 12, icon: '🚨', desc: 'Laddar 12 skada! Bryt med 2 snabba svar!' },
     { name: 'Slemborg', type: 'shield', val: 7, icon: '🛡️', desc: '+7 Sköld' },
     { name: 'Frätande våg', type: 'attack', val: 8, icon: '☣️', desc: '8 skada & Gift', inflictsPoison: 2 }
+  ]
+};
+
+export const ROOT_KING_BOSS: EnemyTemplate = {
+  kind: 'boss_root_king',
+  name: 'ROTKUNGEN (TRÄSK-ENT)',
+  hp: 40,
+  gold: 68,
+  isBoss: true,
+  weakness: 'fire',
+  trait: 'thorn_shield',
+  traitLabel: 'Taggsköld: Slag mot skölden sticks 1 skada (Eld & Blixt bränner rakt igenom)!',
+  moves: [
+    { name: 'Barksvep', type: 'attack', val: 7, icon: '🌳', desc: '7 skada' },
+    { name: 'ROT-KROSS!', type: 'charge', val: 12, icon: '🚨', desc: 'Laddar 12 skada! Bryt med 2 snabba svar!' },
+    { name: 'Taggborg', type: 'shield', val: 8, healsSelf: 3, icon: '🌿', desc: '+8 Taggsköld & +3 HP' },
+    { name: 'Snärjande rötter', type: 'attack', val: 4, hits: 2, icon: '🌿', desc: '2x4 rotslag!' }
   ]
 };
 
@@ -1155,11 +1285,30 @@ export const SHADOW_TEAM_BOSS: EnemyTemplate = {
   gold: 90,
   isBoss: true,
   weakness: 'bolt',
+  trait: 'shield_bash',
+  traitLabel: 'Sköldformation: +2 skada om de har Sköld kvar på sin tur!',
   moves: [
     { name: 'Järnhammare', type: 'attack', val: 9, icon: '🔨', desc: '9 skada' },
     { name: 'SKUGGFÄNGELSE!', type: 'charge', val: 14, icon: '🚨', desc: 'Laddar 14 skada! Bryt med 2 snabba svar!' },
     { name: 'Sköldformation', type: 'shield', val: 9, icon: '🛡️', desc: '+9 Sköld & +3 HP', healsSelf: 3 },
     { name: 'Truppslag', type: 'attack', val: 10, icon: '⚔️', desc: '10 skada' }
+  ]
+};
+
+export const AURELION_BOSS: EnemyTemplate = {
+  kind: 'boss_aurelion',
+  name: 'AURELION (SOLALV-FURSTE)',
+  hp: 45,
+  gold: 95,
+  isBoss: true,
+  weakness: 'fire',
+  trait: 'elf_dodge',
+  traitLabel: 'Stjärndans: Undviker första vanliga slaget efter Solsteg & slår 2x!',
+  moves: [
+    { name: 'Tvillingklingor', type: 'attack', val: 5, hits: 2, icon: '⚔️', desc: '2x5 snabba hugg!' },
+    { name: 'STJÄRNFALL!', type: 'charge', val: 14, icon: '🚨', desc: 'Laddar 14 skada! Bryt med 2 snabba svar!' },
+    { name: 'Solsteg', type: 'shield', val: 7, grantsDodge: 1, icon: '💨', desc: '+7 Sköld & Undvika!' },
+    { name: 'Gyllene storm', type: 'attack', val: 6, hits: 2, icon: '✨', desc: '2x6 ljushugg!' }
   ]
 };
 
@@ -1170,6 +1319,8 @@ export const LIGHT_GOD_BOSS: EnemyTemplate = {
   gold: 150,
   isBoss: true,
   weakness: 'bolt',
+  trait: 'light_god_phases',
+  traitLabel: 'Två faser: Vid halva HP vaknar VREDGAD SOL (+3 skada & +8 sköld)!',
   moves: [
     { name: 'Solstråle', type: 'attack', val: 10, icon: '☀️', desc: '10 skada' },
     { name: 'LJUSDOMEN!', type: 'charge', val: 16, icon: '🚨', desc: 'Laddar 16 skada! Bryt med 2 snabba svar!' },
@@ -1185,11 +1336,16 @@ export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {
   return ENEMY_TEMPLATES;
 }
 
-export function getBossTemplate(zone: ZoneId): EnemyTemplate {
-  if (zone === 4) return LIGHT_GOD_BOSS;
-  if (zone === 3) return SHADOW_TEAM_BOSS;
-  if (zone === 2) return GIANT_SLIME_BOSS;
-  return GIANT_BOAR_BOSS;
+export function getBossTemplates(zone: ZoneId): readonly EnemyTemplate[] {
+  if (zone === 4) return [LIGHT_GOD_BOSS];
+  if (zone === 3) return [SHADOW_TEAM_BOSS, AURELION_BOSS];
+  if (zone === 2) return [GIANT_SLIME_BOSS, ROOT_KING_BOSS];
+  return [GIANT_BOAR_BOSS, SYLVANA_BOSS];
+}
+
+export function getBossTemplate(zone: ZoneId, bossIdx = 0): EnemyTemplate {
+  const list = getBossTemplates(zone);
+  return list[Math.abs(bossIdx) % list.length];
 }
 
 export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [

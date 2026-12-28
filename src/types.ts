@@ -19,7 +19,25 @@ export type EnemyKind =
   | 'templar'
   | 'sun_seraph'
   | 'inquisitor'
-  | 'light_god';
+  | 'light_god'
+  | 'elf_archer'
+  | 'elf_bladedancer'
+  | 'elf_druid'
+  | 'boss_sylvana'
+  | 'boss_root_king'
+  | 'boss_aurelion';
+
+export type EnemyTraitId =
+  | 'boar_enrage'
+  | 'slime_sticky'
+  | 'slime_split'
+  | 'shield_bash'
+  | 'sun_barrier'
+  | 'inquisitor_ban'
+  | 'elf_dodge'
+  | 'thorn_shield'
+  | 'light_god_phases';
+
 export type TileType = 'camp' | 'enemy' | 'trap' | 'chest' | 'shop' | 'choice' | 'boss';
 export type ScreenName = 'setup' | 'map' | 'combat' | 'event' | 'shop' | 'upgrade' | 'defeat' | 'victory';
 
@@ -90,10 +108,13 @@ export interface EnemyMove {
   name: string;
   type: 'attack' | 'shield' | 'charge';
   val: number;
+  hits?: number;
   icon: string;
   desc: string;
   inflictsPoison?: number;
   healsSelf?: number;
+  grantsDodge?: number;
+  locksCard?: boolean;
 }
 
 export interface EnemyTemplate {
@@ -103,12 +124,17 @@ export interface EnemyTemplate {
   gold: number;
   isBoss: boolean;
   weakness?: 'fire' | 'bolt';
+  trait?: EnemyTraitId;
+  traitLabel?: string;
   moves: EnemyMove[];
 }
 
 export interface ActiveEnemy extends EnemyTemplate {
   maxHp: number;
   shield: number;
+  dodge: number;
+  enraged: boolean;
+  sunBarrier: boolean;
   moveIdx: number;
 }
 
@@ -155,6 +181,8 @@ export interface CombatState {
   heroPoison: number;
   skeletons: number;
   enemyRot: number;
+  lockedCardIdx: number | null;
+  stickyPenalty: number;
   combo: number;
   turn: number;
   hand: Card[];
@@ -252,6 +280,7 @@ export interface GameState {
   screen: ScreenName;
   zone: ZoneId;
   selectedHeroId: HeroId;
+  lastDefeatedBossKind?: EnemyKind;
   showParentModal: boolean;
   showComicAlbum: boolean;
   settings: AdultSettings;

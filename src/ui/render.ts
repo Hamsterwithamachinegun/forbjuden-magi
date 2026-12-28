@@ -1,4 +1,4 @@
-import type { AdultSettings, EnemyMove, GameState, HeroId, ZoneId } from '../types';
+import type { AdultSettings, EnemyKind, EnemyMove, GameState, HeroId, ZoneId } from '../types';
 import {
   ART_FILES,
   type ArtKey,
@@ -7,6 +7,8 @@ import {
   BERSERKER_ART_READY,
   cardArtKey,
   cardElement,
+  ELVES_BOSSES_ART_READY,
+  getBossTemplate,
   getEnemyTemplates,
   getEnvById,
   getHeroDef,
@@ -20,13 +22,14 @@ import {
   ZONE3_ART_READY
 } from '../game/data';
 import { canStepTo, isTileRevealed } from '../game/map';
-import type { PlayerProfile } from '../game/state';
+import { ALL_BOSS_KINDS, normalizeClearedBosses, type PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
 import { renderBerserkerSvg } from './berserkerArt';
+import { renderElfOrBossSvg } from './elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from './necroArt';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
 import { renderMapUnderlay } from './mapUnderlay';
-import { renderVictoryComicPanel, VICTORY_COMICS } from './victoryComics';
+import { renderBossVictoryComicPanel, VICTORY_COMICS_BY_BOSS } from './victoryComics';
 
 export interface ProfileViewContext {
   profiles: PlayerProfile[];
@@ -141,6 +144,10 @@ const ZONE3_SPRITE_AURA: Record<string, string> = {
 };
 
 function enemyImg(kind: string, size = 112, extraClass = ''): string {
+  if (!ELVES_BOSSES_ART_READY) {
+    const svg = renderElfOrBossSvg(kind as EnemyKind, size, extraClass);
+    if (svg) return svg;
+  }
   const key = (kind in ART_FILES ? kind : 'boar') as ArtKey;
   const aura = !ZONE3_ART_READY && ZONE3_SPRITE_AURA[kind] ? ZONE3_SPRITE_AURA[kind] : '';
   return spriteImg(key, size, kind, `${extraClass} ${aura}`.trim());
@@ -432,7 +439,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             <p class="xs muted" style="margin:4px 0 0;">Skriv ditt namn för att skapa ett konto, eller skriv exakt samma namn igen för att ladda ditt sparade konto på den här enheten.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedZones.length}/4)</button>
+            <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${normalizeClearedBosses(active?.clearedBosses, clearedZones).length}/${ALL_BOSS_KINDS.length})</button>
             <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 18)} Flytta konto / Vuxen</button>
           </div>
         </div>
@@ -531,6 +538,7 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
   const h = state.hero;
   const zMeta = getZoneMeta(state.zone);
   const enemies = getEnemyTemplates(state.zone);
+  const mapBoss = getBossTemplate(state.zone, state.map[3]?.[3]?.enemyIdx ?? 0);
   const bossUnlocked = h.runes >= 5;
 
   const tileMeta: Record<string, { label: string; sub: string }> = {
@@ -540,7 +548,7 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
     chest: { label: 'Runkista', sub: 'Skatt & HP' },
     choice: { label: 'Mystiskt val', sub: 'Välj belöning' },
     shop: { label: 'Smugglare', sub: 'Köp kort' },
-    boss: { label: zMeta.bossName, sub: bossUnlocked ? (state.zone === 4 ? 'UTMANA SLUTBOSS!' : 'UTMANA BOSS!') : `Kräver ${h.runes}/5 runor` }
+    boss: { label: mapBoss.name, sub: bossUnlocked ? (state.zone === 4 ? 'UTMANA SLUTBOSS!' : 'UTMANA BOSS!') : `Kräver ${h.runes}/5 runor` }
   };
 
   const tilesHtml = state.map.flat().map(tile => {
@@ -578,9 +586,11 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
       tileArtHtml = enemyImg(tpl.kind, 58, 'tile-sprite');
       tileLabel = tpl.name;
     } else if (tile.type === 'boss') {
+      const tileBoss = getBossTemplate(state.zone, tile.enemyIdx);
+      tileLabel = tileBoss.name;
       tileArtHtml = `
         <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
-          ${enemyImg(zMeta.bossArt, 62, bossUnlocked ? 'tile-sprite' : 'tile-sprite sprite-locked')}
+          ${enemyImg(tileBoss.kind, 62, bossUnlocked ? 'tile-sprite' : 'tile-sprite sprite-locked')}
           ${!bossUnlocked ? spriteImg('ui_lock', 30, 'Låst', 'tile-lock-badge') : ''}
         </div>
       `;
@@ -622,7 +632,7 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
             <h2 class="title-md">Kortkarta - ${zMeta.fullName}</h2>
             <p class="small muted" style="margin:4px 0 0;">
               ${bossUnlocked
-                ? `Runporten är öppen! Gå till <strong class="hl-boss">${zMeta.bossName}</strong> nere till höger eller handla i shopen först.`
+                ? `Runporten är öppen! Gå till <strong class="hl-boss">${mapBoss.name}</strong> nere till höger eller handla i shopen först.`
                 : `Välj ett kort bredvid dig. Avklarade kort avslöjar kartan under! Samla <strong class="hl-dmg">5 röda runstenar (${h.runes}/5)</strong>.`}
             </p>
           </div>
@@ -834,6 +844,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${cb.lockedCardIdx !== null ? `<span class="pill barrier-pill">${uiIcon('ui_lock', 15)} 1 kort förbjudet denna tur!</span>` : ''}
             ${isNecro && cb.skeletons > 0 ? `<span class="pill pill-swamp">🦴 ${cb.skeletons}/3 Pestskelett (${cb.skeletons * skelUnitDmg} skada + ${cb.skeletons} Röta/tur)</span>` : ''}
             ${isBerserker && h.stage >= 2 ? `<span class="pill pill-swamp">${uiIcon('ui_heart', 15)} Besthand: 6+ skada = +2 HP</span>` : ''}
             ${state.settings.speedCrit ? `<span class="pill hl-gold">${uiIcon('card_bolt', 16)} Snabbt rätt svar = +2 CRIT!</span>` : ''}
@@ -842,6 +853,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         </div>
         <div class="grid-3">
           ${cb.hand.map((card, idx) => {
+            const isLocked = cb.lockedCardIdx === idx;
             const typeTag =
               card.summonSkeletons && card.type !== 'shield'
                 ? 'Pestskelett'
@@ -862,27 +874,31 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             const fireBonus = card.dmg > 0 && elem === 'fire' && e.weakness === 'fire';
             const boltBonus = card.dmg > 0 && elem === 'bolt' && (e.shield > 0 || e.weakness === 'bolt');
             const curesPoison = card.heal > 0 && cb.heroPoison > 0;
-            const smartTip = curesPoison
-              ? `<span class="smart-tag smart-cure">${uiIcon('card_potion', 15)} BOTAR GIFT!</span>`
-              : card.rotBurstMult && cb.enemyRot > 0
-                ? `<span class="smart-tag smart-fire">${uiIcon('ui_poison', 15)} SPRÄNGER ${cb.enemyRot} RÖTA (+${cb.enemyRot * card.rotBurstMult} SKADA)!</span>`
-                : card.triggerSkeletons && cb.skeletons > 0
-                  ? `<span class="smart-tag smart-cure">🦴 ALLA ${cb.skeletons} SKELETT SLÅR (+${cb.skeletons * skelUnitDmg})!</span>`
-                  : card.summonSkeletons && cb.skeletons < 3
-                    ? `<span class="smart-tag smart-cure">🦴 +${Math.min(card.summonSkeletons, 3 - cb.skeletons)} PESTSKELETT!</span>`
-                    : card.rot
-                      ? `<span class="smart-tag smart-cure">${uiIcon('ui_poison', 15)} +${card.rot} RÖTA!</span>`
-                      : card.counter && currentMove.type === 'attack'
-                        ? `<span class="smart-tag smart-bolt">${uiIcon('ui_sword', 15)} SLÅR TILLBAKA ${card.counter} SKADA!</span>`
-                        : card.hits && card.hits > 1
-                          ? `<span class="smart-tag smart-fire">${uiIcon('card_bolt', 15)} 2 SNABBA SLAG!</span>`
-                          : fireBonus
-                            ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
-                            : boltBonus
-                              ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
-                              : '';
+            const smartTip = isLocked
+              ? `<span class="card-locked-badge">${uiIcon('ui_lock', 14)} LÅST AV INKVISITORN!</span>`
+              : curesPoison
+                ? `<span class="smart-tag smart-cure">${uiIcon('card_potion', 15)} BOTAR GIFT!</span>`
+                : e.dodge > 0 && card.hits && card.hits > 1
+                  ? `<span class="smart-tag smart-bolt">💨 BRYTER UNDVIKA + TRÄFFAR!</span>`
+                  : card.rotBurstMult && cb.enemyRot > 0
+                    ? `<span class="smart-tag smart-fire">${uiIcon('ui_poison', 15)} SPRÄNGER ${cb.enemyRot} RÖTA (+${cb.enemyRot * card.rotBurstMult} SKADA)!</span>`
+                    : card.triggerSkeletons && cb.skeletons > 0
+                      ? `<span class="smart-tag smart-cure">🦴 ALLA ${cb.skeletons} SKELETT SLÅR (+${cb.skeletons * skelUnitDmg})!</span>`
+                      : card.summonSkeletons && cb.skeletons < 3
+                        ? `<span class="smart-tag smart-cure">🦴 +${Math.min(card.summonSkeletons, 3 - cb.skeletons)} PESTSKELETT!</span>`
+                        : card.rot
+                          ? `<span class="smart-tag smart-cure">${uiIcon('ui_poison', 15)} +${card.rot} RÖTA!</span>`
+                          : card.counter && currentMove.type === 'attack'
+                            ? `<span class="smart-tag smart-bolt">${uiIcon('ui_sword', 15)} SLÅR TILLBAKA ${card.counter} SKADA!</span>`
+                            : card.hits && card.hits > 1
+                              ? `<span class="smart-tag smart-fire">${uiIcon('card_bolt', 15)} 2 SNABBA SLAG!</span>`
+                              : fireBonus
+                                ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
+                                : boltBonus
+                                  ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
+                                  : '';
             return `
-              <button data-card="${idx}" class="hand-card ${cardClass} ${smartTip ? 'hand-card-smart' : ''}">
+              <button data-card="${idx}" ${isLocked ? 'disabled' : ''} class="hand-card ${cardClass} ${isLocked ? 'card-locked' : smartTip ? 'hand-card-smart' : ''}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   ${renderCardIcon(card.id, card.icon, 48, true)}
                   <span class="pill ${pillClass}">${typeTag}</span>
@@ -894,7 +910,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                     ${formatGameText(card.desc)}${card.dmg && h.bonusDmg ? ` <span class="hl-heal">(+${h.bonusDmg} bonus${card.hits && card.hits > 1 ? '/slag' : ''})</span>` : ''}
                   </div>
                 </div>
-                <div class="xs" style="color:var(--brass);font-weight:900;padding-top:8px;border-top:1px solid var(--border);">Spela kort →</div>
+                <div class="xs" style="color:${isLocked ? '#fca5a5' : 'var(--brass)'};font-weight:900;padding-top:8px;border-top:1px solid var(--border);">${isLocked ? 'Förbjudet denna tur' : 'Spela kort →'}</div>
               </button>
             `;
           }).join('')}
@@ -1013,6 +1029,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
           ${cb.heroCounter > 0 ? `<span class="pill counter-pill">${uiIcon('ui_sword', 16)} Mot-smäll redo: ${cb.heroCounter} skada!</span>` : ''}
+          ${cb.stickyPenalty > 0 ? `<span class="pill sticky-pill">🟢 Klibbigt slem (-${cb.stickyPenalty} nästa sköld)</span>` : ''}
           ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • ${isNecro ? 'Själ-skörd botar' : isBerserker ? 'Stridsvrål botar' : 'Lila Brygd botar'}</span>` : ''}
           <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite', h.heroId)}</div>
           ${skeletonsArenaHtml}
@@ -1032,6 +1049,12 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             <span>Fiendens kort: <strong>${currentMove.name}</strong> (${currentMove.type === 'charge' ? `<span class="hl-dmg">${currentMove.val}${uiIcon('ui_sword', 16)}!</span>` : formatGameText(currentMove.desc)})</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            ${e.traitLabel ? `<span class="pill trait-pill">${escapeHtml(e.traitLabel)}</span>` : ''}
+            ${e.dodge > 0 ? `<span class="pill dodge-pill">💨 UNDVIKA (${e.dodge})</span>` : ''}
+            ${e.sunBarrier ? `<span class="pill barrier-pill">☀️ SOLBARRIÄR (halv skada)</span>` : ''}
+            ${e.enraged && e.trait === 'boar_enrage' ? `<span class="pill enrage-pill">🔥 VILDSVINS-ILSKA (+2)</span>` : ''}
+            ${e.enraged && e.trait === 'light_god_phases' ? `<span class="pill enrage-pill">☀️ FAS 2: VREDGAD SOL (+3)</span>` : ''}
+            ${e.trait === 'thorn_shield' && e.shield > 0 ? `<span class="pill pill-swamp">🌿 TAGGSKÖLD (-1 HP vid slag)</span>` : ''}
             ${weaknessBadge}
             ${cb.enemyRot > 0 ? `<span class="pill rot-pill">${uiIcon('ui_poison', 16)} ${cb.enemyRot} Röta (-${cb.enemyRot} HP nästa tur!)</span>` : ''}
           </div>
@@ -1282,7 +1305,7 @@ function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string 
   const toStage: 1 | 2 | 3 | 4 = h.stage >= 4 ? 4 : h.stage >= 3 ? 3 : h.stage >= 2 ? 2 : 1;
   const fromStage = toStage - 1;
   const isStage4 = toStage === 4;
-  const zMeta = getZoneMeta(state.zone);
+  const mapBoss = getBossTemplate(state.zone, state.map[3]?.[3]?.enemyIdx ?? 0);
   const hpGain = heroDef.stageHpBonus[toStage];
   const upgradeCard = heroDef.upgradeCards[toStage];
   const highlight = heroDef.stageUpgradeHighlights[toStage];
@@ -1317,11 +1340,11 @@ function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string 
       </div>
 
       <p class="small muted" style="margin:0;">
-        Runporten nere till höger på kartan har öppnats. <strong class="hl-boss">${zMeta.bossName}</strong> väntar!
+        Runporten nere till höger på kartan har öppnats. <strong class="hl-boss">${mapBoss.name}</strong> väntar!
       </p>
 
       <div>
-        <button data-action="back-to-map" class="btn-primary">Utforska & utmana ${zMeta.bossName} →</button>
+        <button data-action="back-to-map" class="btn-primary">Utforska & utmana ${mapBoss.name} →</button>
       </div>
     </section>
   `;
@@ -1350,7 +1373,15 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const heroId = h.heroId;
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : null;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : null;
-  const clearedCount = ctx.activeProfile?.clearedZones.length ?? 1;
+  const clearedBosses = normalizeClearedBosses(ctx.activeProfile?.clearedBosses, ctx.activeProfile?.clearedZones ?? []);
+  const clearedCount = clearedBosses.length;
+  const totalBosses = ALL_BOSS_KINDS.length;
+  const defeatedBossKind: EnemyKind =
+    state.lastDefeatedBossKind ?? getBossTemplate(state.zone, state.map[3]?.[3]?.enemyIdx ?? 0).kind;
+  const bossMeta =
+    defeatedBossKind in VICTORY_COMICS_BY_BOSS
+      ? VICTORY_COMICS_BY_BOSS[defeatedBossKind as keyof typeof VICTORY_COMICS_BY_BOSS]
+      : VICTORY_COMICS_BY_BOSS.giant_boar;
   const isZone4 = state.zone === 4;
   const isZone3 = state.zone === 3;
   const isZone2 = state.zone === 2;
@@ -1364,7 +1395,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
           ${playerDisplayName(ctx)} BESEGRADE LJUSGUDEN!
         </h2>
 
-        ${renderVictoryComicPanel(4)}
+        ${renderBossVictoryComicPanel('light_god')}
 
         <div class="victory-hero-row">
           <div class="anim-float">${heroImg(4, 96, '', heroId)}</div>
@@ -1391,15 +1422,15 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         <div class="grid-2" style="text-align:left;">
           <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:var(--success);">
             <strong>${uiIcon('ui_cleared', 18)} Zon 1: Utmarken</strong>
-            <span class="muted">Vildsvin & Giant Boar besegrade</span>
+            <span class="muted">Vildsvin, Skogsalv & 2 unika bossar</span>
           </div>
           <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:var(--success);">
             <strong>${uiIcon('ui_cleared', 18)} Zon 2: Träsket</strong>
-            <span class="muted">Slime Blobs & Giant Slime Blob besegrade</span>
+            <span class="muted">Slime Blobs, Skogsdruid & 2 unika bossar</span>
           </div>
           <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:var(--success);">
             <strong>${uiIcon('ui_cleared', 18)} Zon 3: Utposten</strong>
-            <span class="muted">Royal Guards & Shadow Control Team besegrade</span>
+            <span class="muted">Royal Guards, Alver & 2 unika bossar</span>
           </div>
           <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:#fde047;">
             <strong>${uiIcon('ui_trophy', 18)} Zon 4: Ljusets Tempel</strong>
@@ -1413,7 +1444,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         </div>
 
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-          <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Öppna Seriealbum (${clearedCount}/4)</button>
+          <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Öppna Seriealbum (${clearedCount}/${totalBosses})</button>
           <button data-action="start-zone4" class="btn-primary">Spela Ljusets Tempel igen (ny karta!)</button>
           <button data-action="start-zone1" class="btn-secondary">Starta ny kampanj från Zon 1</button>
           <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
@@ -1422,7 +1453,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
     `;
   }
 
-  const bossLabel = isZone3 ? 'SHADOW CONTROL TEAM' : isZone2 ? 'GIANT SLIME BLOB' : 'GIANT BOAR';
+  const bossLabel = bossMeta.bossName.toUpperCase();
   const stageShown = isZone3
     ? Math.max(3, h.stage)
     : isZone2
@@ -1434,25 +1465,27 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
       ? '<em>Giftträsket och Slemgrottan är rensade!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-gold">Zon 3: Utposten</strong>!'
       : heroId === 'berserker'
         ? '<em>Skogen är fri och din kaoskraft vaknar på allvar!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!'
-        : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!';
+        : heroId === 'plague_necro'
+          ? '<em>Skogen är fri och din pestkraft växer starkare!</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!'
+          : '<em>Skogen är fri och din förbjudna röda magi växer.</em> Ta med dig din kortlek och ditt <strong class="hl-gold">guld</strong> vidare in i <strong class="hl-heal">Zon 2: Träsket</strong>!';
 
   const actionButtons = isZone3
     ? `
       <button data-action="advance-zone4" class="btn-primary">Fortsätt till Zon 4: Ljusets Tempel →</button>
-      <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
+      <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/${totalBosses})</button>
       <button data-action="start-zone3" class="btn-secondary">Spela Zon 3 igen</button>
       <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
     `
     : isZone2
       ? `
         <button data-action="advance-zone3" class="btn-primary">Fortsätt till Zon 3: Utposten →</button>
-        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
+        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/${totalBosses})</button>
         <button data-action="start-zone2" class="btn-secondary">Spela Zon 2 igen</button>
         <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
       `
       : `
         <button data-action="advance-zone2" class="btn-primary">Fortsätt till Zon 2: Träsket →</button>
-        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/4)</button>
+        <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${clearedCount}/${totalBosses})</button>
         <button data-action="start-zone1" class="btn-secondary">Spela Zon 1 igen</button>
         <button data-action="to-setup" class="btn-secondary">Byt ämnen / nivå</button>
       `;
@@ -1465,7 +1498,7 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
         ${playerDisplayName(ctx)} BESEGRADE ${bossLabel}!
       </h2>
 
-      ${renderVictoryComicPanel(state.zone)}
+      ${renderBossVictoryComicPanel(defeatedBossKind)}
 
       <div class="victory-hero-row">
         <div>${heroImg(stageShown, 86, '', heroId)}</div>
@@ -1475,11 +1508,11 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
       <div class="grid-3" style="text-align:left;">
         <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone2 || isZone3 ? 'var(--success)' : 'var(--crimson-bright)'};">
           <strong>${isZone2 || isZone3 ? `${uiIcon('ui_cleared', 17)} Zon 2: Träsket` : `${uiIcon('runestone', 17)} Zon 2: Träsket (Upplåst!)`}</strong>
-          <span class="muted">Slime Blobs & Giant Slime Blob</span>
+          <span class="muted">Giant Slime Blob eller Rotkungen</span>
         </div>
         <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone3 ? 'var(--success)' : isZone2 ? 'var(--gold)' : 'var(--border)'};">
           <strong>${isZone3 ? `${uiIcon('ui_cleared', 17)} Zon 3: Utposten` : isZone2 ? `${uiIcon('runestone', 17)} Zon 3: Utposten (Upplåst!)` : 'Zon 3: Utposten'}</strong>
-          <span class="muted">Soldater, Präster & Shadow Control Team</span>
+          <span class="muted">Shadow Control Team eller Solprins Aurelion</span>
         </div>
         <div class="deck-row" style="flex-direction:column;align-items:flex-start;gap:3px;border-color:${isZone3 ? '#fde047' : 'var(--border)'};">
           <strong>${isZone3 ? `${uiIcon('runestone', 17)} Zon 4: Ljusets Tempel (Upplåst!)` : 'Zon 4: Ljusets Tempel'}</strong>
@@ -1501,36 +1534,33 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
 
 function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): string {
   if (!state.showComicAlbum) return '';
-  const cleared = ctx.activeProfile?.clearedZones ?? [];
-  const zones: ZoneId[] = [1, 2, 3, 4];
+  const clearedBosses = normalizeClearedBosses(ctx.activeProfile?.clearedBosses, ctx.activeProfile?.clearedZones ?? []);
 
-  const cardsHtml = zones
-    .map(z => {
-      if (cleared.includes(z)) {
-        return renderVictoryComicPanel(z, true);
-      }
-      const zMeta = getZoneMeta(z);
-      const cMeta = VICTORY_COMICS[z];
-      return `
-        <div class="comic-locked-card">
-          <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
-            ${enemyImg(zMeta.bossArt, 82, 'sprite-locked')}
-            ${spriteImg('ui_lock', 30, 'Låst', 'tile-lock-badge')}
-          </div>
-          <strong class="card-title">Zon ${z}: ${cMeta.bossName}</strong>
-          <p class="xs muted" style="margin:0;">Besegra <strong>${cMeta.bossName}</strong> i ${zMeta.fullName} för att låsa upp den komiska seriebilden!</p>
+  const cardsHtml = ALL_BOSS_KINDS.map(bossKind => {
+    if (clearedBosses.includes(bossKind)) {
+      return renderBossVictoryComicPanel(bossKind, true);
+    }
+    const cMeta = VICTORY_COMICS_BY_BOSS[bossKind as keyof typeof VICTORY_COMICS_BY_BOSS];
+    const zMeta = getZoneMeta(cMeta.zone);
+    return `
+      <div class="comic-locked-card">
+        <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
+          ${enemyImg(bossKind, 82, 'sprite-locked')}
+          ${spriteImg('ui_lock', 30, 'Låst', 'tile-lock-badge')}
         </div>
-      `;
-    })
-    .join('');
+        <strong class="card-title">Zon ${cMeta.zone}: ${cMeta.bossName}</strong>
+        <p class="xs muted" style="margin:0;">Besegra <strong>${cMeta.bossName}</strong> i ${zMeta.fullName} för att låsa upp den komiska seriebilden!</p>
+      </div>
+    `;
+  }).join('');
 
   return `
     <div class="modal-backdrop">
       <div class="modal-card album-modal anim-pop">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <h3 class="title-md">${uiIcon('ui_trophy', 22)} ${playerDisplayName(ctx)}s Seriealbum (${cleared.length}/4)</h3>
-            <p class="xs muted" style="margin:3px 0 0;">Varje besegrad boss låser upp sin egen komiska seriebild i ditt troférum!</p>
+            <h3 class="title-md">${uiIcon('ui_trophy', 22)} ${playerDisplayName(ctx)}s Seriealbum (${clearedBosses.length}/${ALL_BOSS_KINDS.length})</h3>
+            <p class="xs muted" style="margin:3px 0 0;">Alla 7 bossar (inklusive nya alternativa alv- och träskbossar) har varsin komisk seriebild att samla!</p>
           </div>
           <button data-action="toggle-album" class="btn-secondary">Stäng</button>
         </div>

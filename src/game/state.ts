@@ -1,8 +1,18 @@
-import type { AdultSettings, GameState, HeroId, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
+import type { AdultSettings, EnemyKind, GameState, HeroId, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
 import { normalizeHeroId } from './data';
 
 const PROFILES_STORAGE_KEY = 'forbjuden_magi_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
+
+export const ALL_BOSS_KINDS: readonly EnemyKind[] = [
+  'giant_boar',
+  'boss_sylvana',
+  'giant_slime',
+  'boss_root_king',
+  'shadow_team',
+  'boss_aurelion',
+  'light_god'
+];
 
 export interface SavedRun {
   version: 1;
@@ -21,6 +31,7 @@ export interface PlayerProfile {
   bossesDefeated: number;
   unlockedZone: ZoneId;
   clearedZones: ZoneId[];
+  clearedBosses?: EnemyKind[];
   savedHero: HeroState | null;
   settings: AdultSettings;
   stats: SessionStats;
@@ -120,6 +131,21 @@ function normalizeClearedZones(raw: unknown, bossesDefeated: number): ZoneId[] {
   return Array.from(set).sort((a, b) => a - b);
 }
 
+export function normalizeClearedBosses(raw: unknown, clearedZones: ZoneId[]): EnemyKind[] {
+  const set = new Set<EnemyKind>();
+  if (Array.isArray(raw)) {
+    for (const b of raw) {
+      if (ALL_BOSS_KINDS.includes(b as EnemyKind)) set.add(b as EnemyKind);
+    }
+  }
+  // Backwards compatibility: if a zone was cleared before alternate bosses existed, ensure Boss A is unlocked
+  if (clearedZones.includes(1) && !set.has('giant_boar') && !set.has('boss_sylvana')) set.add('giant_boar');
+  if (clearedZones.includes(2) && !set.has('giant_slime') && !set.has('boss_root_king')) set.add('giant_slime');
+  if (clearedZones.includes(3) && !set.has('shadow_team') && !set.has('boss_aurelion')) set.add('shadow_team');
+  if (clearedZones.includes(4)) set.add('light_god');
+  return ALL_BOSS_KINDS.filter(k => set.has(k));
+}
+
 function profileProgressScore(p: PlayerProfile): number {
   return (
     p.clearedZones.length * 100 +
@@ -142,6 +168,7 @@ export function loadProfiles(): PlayerProfile[] {
       .map(p => {
         const bosses = typeof p.bossesDefeated === 'number' ? p.bossesDefeated : 0;
         const clearedZones = normalizeClearedZones(p.clearedZones, bosses);
+        const clearedBosses = normalizeClearedBosses(p.clearedBosses, clearedZones);
         const unlockedZone = computeUnlockedZone(p.unlockedZone, clearedZones, bosses);
         const validRun =
           p.activeRun &&
@@ -160,6 +187,7 @@ export function loadProfiles(): PlayerProfile[] {
           bossesDefeated: bosses,
           unlockedZone,
           clearedZones,
+          clearedBosses,
           savedHero,
           settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
           stats: {
@@ -240,6 +268,7 @@ export function createPlayerProfile(rawName: string, baseSettings?: AdultSetting
     bossesDefeated: 0,
     unlockedZone: 1,
     clearedZones: [],
+    clearedBosses: [],
     savedHero: null,
     settings: { ...DEFAULT_SETTINGS, ...(baseSettings || {}) },
     stats: emptyStats(),
@@ -281,6 +310,7 @@ export function persistProfileState(
     unlockZone?: ZoneId;
     unlockZone2?: boolean;
     markZoneCleared?: ZoneId;
+    markBossCleared?: EnemyKind;
     saveCampaignHero?: boolean;
   } = {}
 ): void {
@@ -317,6 +347,12 @@ export function persistProfileState(
   if (options.markZoneCleared) clearedSet.add(options.markZoneCleared);
   const clearedZones = Array.from(clearedSet).sort((a, b) => a - b);
 
+  const bossSet = new Set<EnemyKind>(normalizeClearedBosses(existing.clearedBosses, existing.clearedZones));
+  if (options.markBossCleared && ALL_BOSS_KINDS.includes(options.markBossCleared)) {
+    bossSet.add(options.markBossCleared);
+  }
+  const clearedBosses = normalizeClearedBosses(Array.from(bossSet), clearedZones);
+
   const nextBosses = existing.bossesDefeated + (options.incrementBoss ? 1 : 0);
   const extraUnlock: ZoneId | undefined = options.unlockZone ?? (options.unlockZone2 ? 2 : undefined);
   const nextUnlocked = computeUnlockedZone(existing.unlockedZone, clearedZones, nextBosses, extraUnlock);
@@ -328,6 +364,7 @@ export function persistProfileState(
     bossesDefeated: nextBosses,
     unlockedZone: nextUnlocked,
     clearedZones,
+    clearedBosses,
     savedHero,
     settings: { ...state.settings },
     stats: {
@@ -434,6 +471,7 @@ export function exportProfileCode(profile: PlayerProfile): string {
     bossesDefeated: profile.bossesDefeated,
     unlockedZone: profile.unlockedZone,
     clearedZones: profile.clearedZones,
+    clearedBosses: normalizeClearedBosses(profile.clearedBosses, profile.clearedZones),
     savedHero: profile.savedHero,
     settings: profile.settings,
     stats: profile.stats,
@@ -457,6 +495,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
     const cleanName = data.name.trim().slice(0, 20);
     const bosses = typeof data.bossesDefeated === 'number' ? data.bossesDefeated : 0;
     const clearedZones = normalizeClearedZones(data.clearedZones, bosses);
+    const clearedBosses = normalizeClearedBosses(data.clearedBosses, clearedZones);
     const unlockedZone = computeUnlockedZone(data.unlockedZone, clearedZones, bosses);
     const activeRun =
       data.activeRun &&
@@ -487,6 +526,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
       bossesDefeated: bosses,
       unlockedZone,
       clearedZones,
+      clearedBosses,
       savedHero,
       settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
       stats: {

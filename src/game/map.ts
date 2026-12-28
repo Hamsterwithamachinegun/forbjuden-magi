@@ -1,9 +1,10 @@
 import type { Card, GameState, MapTile, TileType, ZoneId } from '../types';
 import { randInt, shuffle } from '../pedagogy/rng';
-import { getEnemyTemplates } from './data';
+import { getBossTemplates, getEnemyTemplates } from './data';
 
 export function createZoneMap(zone: ZoneId = 1): MapTile[][] {
   const enemies = getEnemyTemplates(zone);
+  const bosses = getBossTemplates(zone);
   const pool: TileType[] = [
     'enemy', 'enemy', 'enemy', 'enemy', 'enemy', 'enemy',
     'trap', 'trap',
@@ -29,7 +30,12 @@ export function createZoneMap(zone: ZoneId = 1): MapTile[][] {
         type,
         cleared: type === 'camp',
         visited: type === 'camp',
-        enemyIdx: type === 'enemy' ? randInt(0, enemies.length - 1) : 0
+        enemyIdx:
+          type === 'enemy'
+            ? randInt(0, enemies.length - 1)
+            : type === 'boss'
+              ? randInt(0, bosses.length - 1)
+              : 0
       });
     }
     grid.push(row);
