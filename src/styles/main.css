@@ -1209,6 +1209,18 @@ button {
   box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.55), 0 0 18px rgba(251, 191, 36, 0.22);
 }
 
+.zone-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(214, 166, 86, 0.52);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  user-select: none;
+  pointer-events: none;
+}
+
 /* Shop */
 .shop-item {
   padding: 15px;

@@ -15,6 +15,7 @@ import {
   getHeroPassiveLabel,
   getHeroStageTitle,
   getShopCatalogForZone,
+  getZoneEnvironments,
   getZoneMeta,
   HERO_DEFS,
   NECRO_ART_READY,
@@ -291,10 +292,11 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             ? (active && active.unlockedZone >= 2 ? '<span class="pill pill-swamp">Upplåst!</span>' : '<span class="pill pill-swamp">Öppen!</span>')
             : '<span class="pill">Startzon</span>';
     const zoneClass = z === 4 ? 'zone-temple' : z === 3 ? 'zone-outpost' : z === 2 ? 'zone-swamp' : '';
+    const zoneEnv = getZoneEnvironments(z)[0];
     const upgradeLabel = `Uppgradering: ${selectedHeroDef.stageTitles[z]} (Stadie ${z})`;
     return `
       <button data-select-zone="${z}" class="zone-card ${isSel ? 'active' : ''} ${zoneClass}">
-        ${enemyImg(meta.bossArt, 64)}
+        <img src="${assetUrl(zoneEnv.artFile)}" width="68" height="68" alt="${meta.name}" draggable="false" class="zone-thumb" />
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong class="card-title">${meta.fullName}</strong>
@@ -467,7 +469,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
       <section class="panel section-stack">
         <div>
           <h2 class="title-md">${uiIcon('ui_card_back', 24)} Välj zon för nytt äventyr</h2>
-          <p class="xs muted" style="margin:4px 0 0;">Spela hela resan från <strong>Utmarken</strong>, eller kliv rakt in i stora finalen <strong class="hl-gold">Zon 4: Ljusets Tempel</strong> mot själva <strong class="hl-boss">Ljusguden</strong>!</p>
+          <p class="xs muted" style="margin:4px 0 0;">Spela hela resan från <strong>Utmarken</strong>, eller kliv rakt in i en senare zon. Vilka fiender och bossar som gömmer sig där upptäcker du först när du vänder upp kartan!</p>
         </div>
         <div class="grid-2">
           ${zoneChoiceCard(1)}
