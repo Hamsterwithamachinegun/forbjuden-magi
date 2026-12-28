@@ -15,6 +15,7 @@ import {
   getShopCatalogForZone,
   getZoneMeta,
   HERO_DEFS,
+  NECRO_ART_READY,
   READY_OPTIONAL_ART,
   ZONE3_ART_READY
 } from '../game/data';
@@ -22,6 +23,7 @@ import { canStepTo, isTileRevealed } from '../game/map';
 import type { PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
 import { renderBerserkerSvg } from './berserkerArt';
+import { renderNecroSvg, renderPlagueSkeletonSvg } from './necroArt';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
 import { renderMapUnderlay } from './mapUnderlay';
 import { renderVictoryComicPanel, VICTORY_COMICS } from './victoryComics';
@@ -103,6 +105,14 @@ function heroTitle(stage: number, heroId: HeroId = 'shadow_mage'): string {
 }
 
 function heroImg(stage: number, size = 112, extraClass = '', heroId: HeroId = 'shadow_mage'): string {
+  if (heroId === 'plague_necro') {
+    if (NECRO_ART_READY) {
+      const key: ArtKey =
+        stage >= 4 ? 'necro4' : stage >= 3 ? 'necro3' : stage >= 2 ? 'necro2' : stage >= 1 ? 'necro1' : 'necro0';
+      return spriteImg(key, size, heroTitle(stage, heroId), extraClass);
+    }
+    return renderNecroSvg(stage, size, extraClass);
+  }
   if (heroId === 'berserker') {
     if (BERSERKER_ART_READY) {
       const key: ArtKey =
@@ -114,6 +124,13 @@ function heroImg(stage: number, size = 112, extraClass = '', heroId: HeroId = 's
   const key: ArtKey = stage >= 4 ? 'hero4' : stage >= 3 ? 'hero3' : stage >= 2 ? 'hero2' : stage >= 1 ? 'hero1' : 'hero0';
   const aura = !ZONE3_ART_READY && stage === 3 ? 'sprite-z3-hero3' : '';
   return spriteImg(key, size, heroTitle(stage, heroId), `${extraClass} ${aura}`.trim());
+}
+
+function skeletonMinionImg(size = 46, isBig = false): string {
+  if (NECRO_ART_READY) {
+    return spriteImg('minion_skeleton', size, isBig ? 'Stort Pestskelett' : 'Pestskelett', `skel-minion-img ${isBig ? 'big' : ''}`);
+  }
+  return renderPlagueSkeletonSvg(size, isBig);
 }
 
 const ZONE3_SPRITE_AURA: Record<string, string> = {
@@ -169,6 +186,8 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const name = playerDisplayName(ctx);
   const zonePillClass =
     state.zone === 4 ? 'pill-temple' : state.zone === 3 ? 'pill-outpost' : state.zone === 2 ? 'pill-swamp' : '';
+  const heroPillClass =
+    h.heroId === 'plague_necro' ? 'pill-swamp' : h.heroId === 'berserker' ? 'pill-attack' : '';
 
   const backBtn =
     state.screen === 'map'
@@ -183,7 +202,7 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
         <div>
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${name}</strong>
-            <span class="pill ${h.heroId === 'berserker' ? 'pill-attack' : ''}">${stageLabel}</span>
+            <span class="pill ${heroPillClass}">${stageLabel}</span>
             <span class="pill ${zonePillClass}">${zMeta.shortLabel}: ${zMeta.name}</span>
           </div>
           <div class="stat-row">
@@ -229,15 +248,16 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const heroChoiceCard = (hid: HeroId) => {
     const def = HERO_DEFS[hid];
     const isSel = state.selectedHeroId === hid;
-    const previewStage = hid === 'berserker' ? 2 : 2;
+    const heroCardClass = hid === 'plague_necro' ? 'hero-necro' : hid === 'berserker' ? 'hero-berserker' : '';
+    const badgeClass = hid === 'plague_necro' ? 'pill-swamp' : hid === 'berserker' ? 'pill-attack' : 'pill-shield';
     return `
-      <button data-select-hero="${hid}" class="hero-select-card ${isSel ? 'active' : ''} ${hid === 'berserker' ? 'hero-berserker' : ''}">
+      <button data-select-hero="${hid}" class="hero-select-card ${isSel ? 'active' : ''} ${heroCardClass}">
         <div class="hero-select-head">
-          ${heroImg(previewStage, 72, '', hid)}
+          ${heroImg(2, 68, '', hid)}
           <div style="min-width:0;flex:1;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong class="card-title">${def.name}</strong>
-              <span class="pill ${hid === 'berserker' ? 'pill-attack' : 'pill-shield'}">${def.badge}</span>
+              <span class="pill ${badgeClass}">${def.badge}</span>
               ${isSel ? `<span class="pill pill-swamp">${uiIcon('ui_cleared', 14)} Vald</span>` : ''}
             </div>
             <div class="xs muted" style="margin-top:4px;">${def.tagline}</div>
@@ -396,9 +416,11 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
           <div class="eyebrow">Zon 1: Utmarken • Zon 2: Träsket • Zon 3: Utposten • Zon 4: Ljusets Tempel</div>
           <h1 class="title-xl">Förbjuden Magi</h1>
           <p class="small muted" style="margin:6px 0 0;">
-            ${state.selectedHeroId === 'berserker'
-              ? `<em>Spela som nya hjälten <strong class="hl-dmg">Bestkämpen</strong>!</em> Ta smällar för att ladda <strong class="hl-dmg">Vrede</strong>, slå dubbelt med <strong class="hl-gold">1-2-Kombo</strong> och mutera till en <strong class="hl-gold">Bestfurste</strong>!`
-              : `<em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas hela vägen till bevingad <strong class="hl-gold">Skuggfurste</strong>, och besegra slutbossen <strong class="hl-boss">Ljusguden</strong>!`}
+            ${state.selectedHeroId === 'plague_necro'
+              ? `<em>Spela som nya hjälten <strong class="hl-heal">Pestnekromantikern</strong>!</em> Kalla fram egna <strong class="hl-heal">Pestskelett</strong>, stapla <strong class="hl-heal">Röta</strong> på fienderna och stig till mäktig <strong class="hl-gold">Pestfurste</strong>!`
+              : state.selectedHeroId === 'berserker'
+                ? `<em>Spela som <strong class="hl-dmg">Bestkämpen</strong>!</em> Ta smällar för att ladda <strong class="hl-dmg">Vrede</strong>, slå dubbelt med <strong class="hl-gold">1-2-Kombo</strong> och mutera till en <strong class="hl-gold">Bestfurste</strong>!`
+                : `<em>Ljusguden har förbjudit all magi.</em> Samla <strong class="hl-dmg">5 röda runstenar</strong> per zon, förvandlas hela vägen till bevingad <strong class="hl-gold">Skuggfurste</strong>, och besegra slutbossen <strong class="hl-boss">Ljusguden</strong>!`}
           </p>
         </div>
       </section>
@@ -425,12 +447,13 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
 
       <section class="panel section-stack">
         <div>
-          <h2 class="title-md">${uiIcon('ui_sword', 24)} Välj din hjälte</h2>
-          <p class="xs muted" style="margin:4px 0 0;">Två helt olika spelstilar! Klicka på hjälten för att se alla 5 förvandlingar ovanför.</p>
+          <h2 class="title-md">${uiIcon('ui_sword', 24)} Välj din hjälte (3 unika spelstilar!)</h2>
+          <p class="xs muted" style="margin:4px 0 0;">Klicka på hjälten för att se alla 5 förvandlingar högst upp.</p>
         </div>
-        <div class="grid-2">
+        <div class="grid-3">
           ${heroChoiceCard('shadow_mage')}
           ${heroChoiceCard('berserker')}
+          ${heroChoiceCard('plague_necro')}
         </div>
       </section>
 
@@ -622,8 +645,14 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
           </div>
         </div>
 
-        <div class="xs hero-passive-box ${h.heroId === 'berserker' ? 'berserker' : ''}">
-          <strong>${h.heroId === 'berserker' ? `${uiIcon('card_fire', 16)} Bestkraft:` : `${uiIcon('runestone', 16)} Magikraft:`}</strong>
+        <div class="xs hero-passive-box ${h.heroId === 'plague_necro' ? 'necro' : h.heroId === 'berserker' ? 'berserker' : ''}">
+          <strong>
+            ${h.heroId === 'plague_necro'
+              ? `${uiIcon('ui_poison', 16)} Pestkraft:`
+              : h.heroId === 'berserker'
+                ? `${uiIcon('card_fire', 16)} Bestkraft:`
+                : `${uiIcon('runestone', 16)} Magikraft:`}
+          </strong>
           ${formatGameText(getHeroPassiveLabel(h.heroId, h.stage))}
         </div>
 
@@ -638,6 +667,8 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
                 <span class="deck-card-label">${renderCardIcon(c.id, c.icon, 24, false)}<span>${c.name}</span></span>
                 <span style="font-weight:800;white-space:nowrap;">
                   ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + h.bonusDmg}${uiIcon('ui_sword', 17)}</span> ` : ''}
+                  ${c.summonSkeletons ? `<span class="hl-heal">+${c.summonSkeletons}🦴</span> ` : ''}
+                  ${c.rot ? `<span class="hl-heal">+${c.rot}${uiIcon('ui_poison', 16)}</span> ` : ''}
                   ${c.shield ? `<span class="hl-shield">+${c.shield}${uiIcon('ui_shield', 17)}</span> ` : ''}
                   ${c.counter ? `<span class="hl-gold">↩${c.counter}</span> ` : ''}
                   ${c.heal ? `<span class="hl-heal">+${c.heal}${uiIcon('ui_heart', 17)}</span>` : ''}
@@ -736,46 +767,63 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
   const h = state.hero;
   const e = cb.enemy;
   const isBerserker = h.heroId === 'berserker';
+  const isNecro = h.heroId === 'plague_necro';
   const heroPct = Math.round((h.hp / h.maxHp) * 100);
   const enemyPct = Math.round((e.hp / e.maxHp) * 100);
   const charge = Math.max(0, Math.min(4, h.magicCharge ?? 0));
   const ultReady = charge >= 4;
-  const ultDmg = (isBerserker ? 14 : 12) + h.stage * 2 + h.bonusDmg;
+  const skelUnitDmg = h.stage >= 3 ? 3 : 2;
+  const ultDmg = isNecro ? 3 * skelUnitDmg + 6 + h.bonusDmg : (isBerserker ? 14 : 12) + h.stage * 2 + h.bonusDmg;
   const ultHeal = h.stage >= 4 ? 6 : 4;
   const dmgRageGain = h.stage >= 3 ? 2 : 1;
 
   const chargeOrbs = Array.from({ length: 4 }, (_, i) =>
-    `<span class="magic-orb ${isBerserker ? 'rage-orb' : ''} ${i < charge ? 'filled' : ''}"></span>`
+    `<span class="magic-orb ${isNecro ? 'necro-orb' : isBerserker ? 'rage-orb' : ''} ${i < charge ? 'filled' : ''}"></span>`
   ).join('');
 
-  const ultimateBarHtml = isBerserker
+  const ultimateBarHtml = isNecro
     ? `
-      <div class="ult-bar rage-bar ${ultReady ? 'ready' : ''} ${cb.rageFlash ? 'rage-flash' : ''}">
+      <div class="ult-bar necro-bar ${ultReady ? 'ready' : ''}">
         <div class="ult-bar-left">
-          <span class="ult-title">${uiIcon('card_fire', 22)} VREDE</span>
-          <div class="magic-orb-row" aria-label="Vrede ${charge} av 4">${chargeOrbs}</div>
-          <span class="xs" style="font-weight:900;color:${ultReady ? '#fde047' : '#fca5a5'};">
-            ${ultReady ? 'FULL VREDE!' : `${charge}/4 Vrede`}
+          <span class="ult-title">${uiIcon('ui_poison', 22)} BENKRAFT</span>
+          <div class="magic-orb-row" aria-label="Benkraft ${charge} av 4">${chargeOrbs}</div>
+          <span class="xs" style="font-weight:900;color:${ultReady ? '#bef264' : '#86efac'};">
+            ${ultReady ? 'PESTARMÉ REDO!' : `${charge}/4 Benkraft`}
           </span>
-          ${cb.rageFlash ? `<span class="pill pill-attack rage-gain-badge">+${dmgRageGain} VREDE AV SKADA!</span>` : ''}
         </div>
         ${ultReady && cb.phase === 'choose_card'
-          ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BESTVRÅL! (${ultDmg}${uiIcon('ui_sword', 18)} + ${ultHeal}${uiIcon('ui_heart', 18)})</button>`
-          : `<span class="xs rage-rule-hint">Träff = +1 Vrede • <strong>Tar du skada = +${dmgRageGain} Vrede!</strong></span>`}
+          ? `<button data-action="cast-ultimate" class="btn-ult btn-ult-necro">${uiIcon('ui_poison', 20)} KALLA PESTARMÉ! (3🦴 + ${ultDmg}${uiIcon('ui_sword', 17)} + 3 Röta)</button>`
+          : `<span class="xs rage-rule-hint">Rätt svar = +1 • <strong>Skelett-offer = +1 Benkraft!</strong></span>`}
       </div>
     `
-    : `
-      <div class="ult-bar ${ultReady ? 'ready' : ''}">
-        <div class="ult-bar-left">
-          <span class="ult-title">${uiIcon('card_fire', 22)} Röd Supermagi</span>
-          <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
-          <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+    : isBerserker
+      ? `
+        <div class="ult-bar rage-bar ${ultReady ? 'ready' : ''} ${cb.rageFlash ? 'rage-flash' : ''}">
+          <div class="ult-bar-left">
+            <span class="ult-title">${uiIcon('card_fire', 22)} VREDE</span>
+            <div class="magic-orb-row" aria-label="Vrede ${charge} av 4">${chargeOrbs}</div>
+            <span class="xs" style="font-weight:900;color:${ultReady ? '#fde047' : '#fca5a5'};">
+              ${ultReady ? 'FULL VREDE!' : `${charge}/4 Vrede`}
+            </span>
+            ${cb.rageFlash ? `<span class="pill pill-attack rage-gain-badge">+${dmgRageGain} VREDE AV SKADA!</span>` : ''}
+          </div>
+          ${ultReady && cb.phase === 'choose_card'
+            ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BESTVRÅL! (${ultDmg}${uiIcon('ui_sword', 18)} + ${ultHeal}${uiIcon('ui_heart', 18)})</button>`
+            : `<span class="xs rage-rule-hint">Träff = +1 Vrede • <strong>Tar du skada = +${dmgRageGain} Vrede!</strong></span>`}
         </div>
-        ${ultReady && cb.phase === 'choose_card'
-          ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BLODSTORM (${ultDmg}${uiIcon('ui_sword', 18)} + 3${uiIcon('ui_shield', 18)})</button>`
-          : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
-      </div>
-    `;
+      `
+      : `
+        <div class="ult-bar ${ultReady ? 'ready' : ''}">
+          <div class="ult-bar-left">
+            <span class="ult-title">${uiIcon('card_fire', 22)} Röd Supermagi</span>
+            <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
+            <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+          </div>
+          ${ultReady && cb.phase === 'choose_card'
+            ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BLODSTORM (${ultDmg}${uiIcon('ui_sword', 18)} + 3${uiIcon('ui_shield', 18)})</button>`
+            : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
+        </div>
+      `;
 
   let actionPanel = '';
 
@@ -786,6 +834,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${isNecro && cb.skeletons > 0 ? `<span class="pill pill-swamp">🦴 ${cb.skeletons}/3 Pestskelett (${cb.skeletons * skelUnitDmg} skada + ${cb.skeletons} Röta/tur)</span>` : ''}
             ${isBerserker && h.stage >= 2 ? `<span class="pill pill-swamp">${uiIcon('ui_heart', 15)} Besthand: 6+ skada = +2 HP</span>` : ''}
             ${state.settings.speedCrit ? `<span class="pill hl-gold">${uiIcon('card_bolt', 16)} Snabbt rätt svar = +2 CRIT!</span>` : ''}
             ${cb.combo >= 2 ? `<span class="pill pill-attack">${uiIcon('card_fire', 16)} ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
@@ -793,7 +842,20 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         </div>
         <div class="grid-3">
           ${cb.hand.map((card, idx) => {
-            const typeTag = card.hits && card.hits > 1 ? '1-2-Kombo' : card.counter ? 'Mot-smäll' : card.type === 'attack' ? 'Attack' : card.type === 'shield' ? 'Skydd' : 'Special';
+            const typeTag =
+              card.summonSkeletons && card.type !== 'shield'
+                ? 'Pestskelett'
+                : card.rotBurstMult
+                  ? 'Röt-smäll'
+                  : card.hits && card.hits > 1
+                    ? '1-2-Kombo'
+                    : card.counter
+                      ? 'Mot-smäll'
+                      : card.type === 'attack'
+                        ? 'Attack'
+                        : card.type === 'shield'
+                          ? 'Skydd'
+                          : 'Special';
             const pillClass = card.type === 'attack' ? 'pill-attack' : card.type === 'shield' ? 'pill-shield' : 'pill-special';
             const cardClass = `card-${card.type}`;
             const elem = cardElement(card);
@@ -802,15 +864,23 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             const curesPoison = card.heal > 0 && cb.heroPoison > 0;
             const smartTip = curesPoison
               ? `<span class="smart-tag smart-cure">${uiIcon('card_potion', 15)} BOTAR GIFT!</span>`
-              : card.counter && currentMove.type === 'attack'
-                ? `<span class="smart-tag smart-bolt">${uiIcon('ui_sword', 15)} SLÅR TILLBAKA ${card.counter} SKADA!</span>`
-                : card.hits && card.hits > 1
-                  ? `<span class="smart-tag smart-fire">${uiIcon('card_bolt', 15)} 2 SNABBA SLAG!</span>`
-                  : fireBonus
-                    ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
-                    : boltBonus
-                      ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
-                      : '';
+              : card.rotBurstMult && cb.enemyRot > 0
+                ? `<span class="smart-tag smart-fire">${uiIcon('ui_poison', 15)} SPRÄNGER ${cb.enemyRot} RÖTA (+${cb.enemyRot * card.rotBurstMult} SKADA)!</span>`
+                : card.triggerSkeletons && cb.skeletons > 0
+                  ? `<span class="smart-tag smart-cure">🦴 ALLA ${cb.skeletons} SKELETT SLÅR (+${cb.skeletons * skelUnitDmg})!</span>`
+                  : card.summonSkeletons && cb.skeletons < 3
+                    ? `<span class="smart-tag smart-cure">🦴 +${Math.min(card.summonSkeletons, 3 - cb.skeletons)} PESTSKELETT!</span>`
+                    : card.rot
+                      ? `<span class="smart-tag smart-cure">${uiIcon('ui_poison', 15)} +${card.rot} RÖTA!</span>`
+                      : card.counter && currentMove.type === 'attack'
+                        ? `<span class="smart-tag smart-bolt">${uiIcon('ui_sword', 15)} SLÅR TILLBAKA ${card.counter} SKADA!</span>`
+                        : card.hits && card.hits > 1
+                          ? `<span class="smart-tag smart-fire">${uiIcon('card_bolt', 15)} 2 SNABBA SLAG!</span>`
+                          : fireBonus
+                            ? `<span class="smart-tag smart-fire">${uiIcon('card_fire', 15)} +2 SVAGHET!</span>`
+                            : boltBonus
+                              ? `<span class="smart-tag smart-bolt">${uiIcon('card_bolt', 15)} ${e.shield > 0 ? 'KROSSAR SKÖLD!' : 'GENOM SKÖLD!'}</span>`
+                              : '';
             return `
               <button data-card="${idx}" class="hand-card ${cardClass} ${smartTip ? 'hand-card-smart' : ''}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -922,6 +992,18 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ? `<span class="pill pill-shield" style="font-size:12px;">${uiIcon('card_bolt', 16)} Blixt slår genom sköld</span>`
         : '';
 
+  const skeletonsArenaHtml = isNecro
+    ? `
+      <div class="skel-squad-row" aria-label="Pestskelett ${cb.skeletons} av 3">
+        ${Array.from({ length: 3 }, (_, i) =>
+          i < cb.skeletons
+            ? `<span class="skel-slot filled">${skeletonMinionImg(46, h.stage >= 3)}</span>`
+            : `<span class="skel-slot empty" title="Ledig plats för Pestskelett">🦴</span>`
+        ).join('')}
+      </div>
+    `
+    : '';
+
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack">
@@ -931,8 +1013,9 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
           ${cb.heroCounter > 0 ? `<span class="pill counter-pill">${uiIcon('ui_sword', 16)} Mot-smäll redo: ${cb.heroCounter} skada!</span>` : ''}
-          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • ${isBerserker ? 'Stridsvrål botar' : 'Lila Brygd botar'}</span>` : ''}
+          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • ${isNecro ? 'Själ-skörd botar' : isBerserker ? 'Stridsvrål botar' : 'Lila Brygd botar'}</span>` : ''}
           <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite', h.heroId)}</div>
+          ${skeletonsArenaHtml}
           <div class="hp-wrap">
             <div class="hp-meta">
               <span>${playerDisplayName(ctx)}</span>
@@ -948,7 +1031,10 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             <span>${enemyMoveIcon(currentMove, 20)}</span>
             <span>Fiendens kort: <strong>${currentMove.name}</strong> (${currentMove.type === 'charge' ? `<span class="hl-dmg">${currentMove.val}${uiIcon('ui_sword', 16)}!</span>` : formatGameText(currentMove.desc)})</span>
           </div>
-          ${weaknessBadge}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            ${weaknessBadge}
+            ${cb.enemyRot > 0 ? `<span class="pill rot-pill">${uiIcon('ui_poison', 16)} ${cb.enemyRot} Röta (-${cb.enemyRot} HP nästa tur!)</span>` : ''}
+          </div>
           <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, e.isBoss ? 162 : 144, e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
@@ -1202,9 +1288,11 @@ function renderUpgradeScreen(state: GameState, ctx: ProfileViewContext): string 
   const highlight = heroDef.stageUpgradeHighlights[toStage];
 
   const highlightIcon: ArtKey =
-    h.heroId === 'berserker'
-      ? toStage >= 3 ? 'card_fire' : 'ui_sword'
-      : toStage === 4 ? 'card_cloak' : toStage === 3 ? 'ui_trophy' : toStage === 2 ? 'ui_shield' : 'card_cloak';
+    h.heroId === 'plague_necro'
+      ? 'ui_poison'
+      : h.heroId === 'berserker'
+        ? toStage >= 3 ? 'card_fire' : 'ui_sword'
+        : toStage === 4 ? 'card_cloak' : toStage === 3 ? 'ui_trophy' : toStage === 2 ? 'ui_shield' : 'card_cloak';
 
   const rewardHtml = `
     <div class="deck-row" style="justify-content:center;font-weight:800;">${uiIcon(highlightIcon, 20)} ${highlight}</div>

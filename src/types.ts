@@ -3,7 +3,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export type CardType = 'attack' | 'shield' | 'special';
 export type CardElement = 'fire' | 'bolt' | 'shadow';
 export type ZoneId = 1 | 2 | 3 | 4;
-export type HeroId = 'shadow_mage' | 'berserker';
+export type HeroId = 'shadow_mage' | 'berserker' | 'plague_necro';
 export type EnemyKind =
   | 'boar'
   | 'armored_boar'
@@ -65,6 +65,10 @@ export interface Card {
   hits?: number;
   counter?: number;
   rageBonus?: number;
+  summonSkeletons?: number;
+  rot?: number;
+  triggerSkeletons?: boolean;
+  rotBurstMult?: number;
   diff: Difficulty;
   subject: Subject;
   desc: string;
@@ -149,6 +153,8 @@ export interface CombatState {
   heroShield: number;
   heroCounter: number;
   heroPoison: number;
+  skeletons: number;
+  enemyRot: number;
   combo: number;
   turn: number;
   hand: Card[];

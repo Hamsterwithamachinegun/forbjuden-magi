@@ -2300,4 +2300,98 @@ button {
   font-weight: 900;
 }
 
+/* Hero 3: Pestnekromantikern (Pestskelett & Röta) */
+.hero-select-card.hero-necro.active {
+  border-color: #4ade80;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.22), rgba(16, 23, 18, 0.95));
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.48), 0 8px 22px rgba(22, 163, 74, 0.25);
+}
+
+.hero-passive-box.necro {
+  border-color: rgba(74, 222, 128, 0.58);
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.2), rgba(16, 22, 18, 0.94));
+}
+
+.ult-bar.necro-bar {
+  border-color: rgba(74, 222, 128, 0.62);
+  background: linear-gradient(90deg, rgba(20, 83, 45, 0.36), rgba(18, 22, 19, 0.94));
+}
+
+.magic-orb.necro-orb.filled {
+  background: radial-gradient(circle at 35% 30%, #dcfce7, #22c55e 55%, #14532d 100%);
+  border-color: #bef264;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.85);
+}
+
+.btn-ult.btn-ult-necro {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border-color: #bef264;
+  color: #052e16;
+  text-shadow: none;
+}
+
+.skel-squad-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.skel-slot {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skel-slot.filled {
+  background: radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.24), rgba(16, 22, 18, 0.86));
+  border: 1.5px solid rgba(74, 222, 128, 0.68);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: skelBounce 2.2s ease-in-out infinite;
+}
+
+.skel-slot.filled:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.skel-slot.filled:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+.skel-slot.empty {
+  border: 1.5px dashed rgba(148, 163, 184, 0.35);
+  background: rgba(16, 18, 16, 0.45);
+  opacity: 0.42;
+  font-size: 18px;
+}
+
+@keyframes skelBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.skel-minion-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+}
+
+.skel-minion-wrap.big {
+  filter: drop-shadow(0 0 6px rgba(190, 242, 100, 0.65)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.75));
+}
+
+.rot-pill {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.34), rgba(101, 163, 13, 0.34));
+  border-color: #84cc16;
+  color: #ecfccb;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+
 

@@ -12,6 +12,8 @@ export const MAP_UNDERLAY_ART_READY = false;
 export const VICTORY_COMICS_ART_READY = false;
 /** Flip to true once Nano Banana paints public/art/hero_berserker_stage0..4.webp */
 export const BERSERKER_ART_READY = false;
+/** Flip to true once Nano Banana paints public/art/hero_necro_stage0..4.webp + minion_plague_skeleton.webp */
+export const NECRO_ART_READY = false;
 
 export const ART_FILES = {
   hero0: 'art/hero_stage0.webp',
@@ -24,6 +26,12 @@ export const ART_FILES = {
   berserker2: 'art/hero_berserker_stage2.webp',
   berserker3: 'art/hero_berserker_stage3.webp',
   berserker4: 'art/hero_berserker_stage4.webp',
+  necro0: 'art/hero_necro_stage0.webp',
+  necro1: 'art/hero_necro_stage1.webp',
+  necro2: 'art/hero_necro_stage2.webp',
+  necro3: 'art/hero_necro_stage3.webp',
+  necro4: 'art/hero_necro_stage4.webp',
+  minion_skeleton: 'art/minion_plague_skeleton.webp',
   boar: 'art/enemy_boar.webp',
   armored_boar: 'art/enemy_armored_boar.webp',
   guard: 'art/enemy_light_guard.webp',
@@ -77,6 +85,7 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'iron_jab':
     case 'one_two_combo':
     case 'brass_knuckle_fury':
+    case 'rattle_command':
       return 'card_bolt';
     case 'shadow_bolt':
     case 'forbidden_fire':
@@ -85,19 +94,25 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'shop_blade':
     case 'savage_slam':
     case 'beast_claw_rend':
+    case 'rot_explosion':
+    case 'plague_catapult':
       return 'card_fire';
     case 'rune_storm':
     case 'blood_moon_bolt':
     case 'shadow_apocalypse':
     case 'darkness_doom':
     case 'khorne_cataclysm':
+    case 'grave_lord_army':
       return 'card_storm';
     case 'rune_shield':
     case 'crimson_shield':
     case 'iron_skin':
+    case 'bone_wall':
       return 'card_shield';
     case 'shadow_cloak':
     case 'shadow_wings':
+    case 'raise_plague_skeleton':
+    case 'double_grave':
       return 'card_cloak';
     case 'mirror_shield':
     case 'dark_fortress':
@@ -110,6 +125,9 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
     case 'void_elixir':
     case 'shop_potion':
     case 'battle_roar':
+    case 'plague_mist':
+    case 'soul_harvest':
+    case 'moss_harvest':
       return 'card_potion';
     case 'shop_amulet':
       return 'runestone';
@@ -467,6 +485,76 @@ export const BERSERKER_UPGRADE_STAGE4: Card = {
   icon: '☄️'
 };
 
+export const NECRO_STARTER_DECK: readonly Card[] = [
+  { id: 'raise_plague_skeleton', name: 'Res Pestskelett', type: 'special', dmg: 3, shield: 0, heal: 0, summonSkeletons: 1, diff: 'easy', subject: 'matte', desc: 'Kallar fram +1 Pestskelett (max 3) & gör 3 skada!', icon: '🦴' },
+  { id: 'plague_mist', name: 'Pestdimma', type: 'attack', dmg: 4, shield: 0, heal: 0, rot: 2, diff: 'easy', subject: 'matte', desc: '4 skada & +2 Röta som fräter på fienden varje tur!', icon: '☣️' },
+  { id: 'rot_explosion', name: 'Röt-explosion', type: 'attack', element: 'fire', dmg: 4, shield: 0, heal: 0, rotBurstMult: 2, diff: 'hard', subject: 'matte', desc: '4 skada + DUBBEL extraskada för varje Röta på fienden!', icon: '💥' },
+  { id: 'bone_wall', name: 'Benmur', type: 'shield', dmg: 0, shield: 4, heal: 0, summonSkeletons: 1, diff: 'easy', subject: 'matte', desc: '+4 Sköld & +1 Pestskelett (eller +2 extra Sköld om full trupp)', icon: '🛡️' },
+  { id: 'rattle_command', name: 'Skrammel-order', type: 'attack', element: 'bolt', dmg: 3, shield: 0, heal: 0, triggerSkeletons: true, diff: 'normal', subject: 'svenska', desc: '3 skada & alla dina Pestskelett slår en extra gång direkt!', icon: '⚔️' },
+  { id: 'soul_harvest', name: 'Själ-skörd', type: 'special', dmg: 2, shield: 0, heal: 4, rot: 2, diff: 'normal', subject: 'svenska', desc: '+4 HP, botar gift, 2 skada & +2 Röta på fienden!', icon: '💚' }
+];
+
+export const NECRO_UPGRADE_STAGE1: Card = {
+  id: 'double_grave',
+  name: 'Dubbel-grav',
+  type: 'special',
+  dmg: 0,
+  shield: 3,
+  heal: 0,
+  summonSkeletons: 2,
+  diff: 'easy',
+  subject: 'matte',
+  desc: 'Kallar fram +2 Pestskelett direkt & +3 Sköld!',
+  icon: '🦴'
+};
+
+export const NECRO_UPGRADE_STAGE2: Card = {
+  id: 'moss_harvest',
+  name: 'Moss-skörd',
+  type: 'special',
+  dmg: 6,
+  shield: 0,
+  heal: 3,
+  rot: 3,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '6 skada, +3 Röta & +3 HP ur förruttnelsen!',
+  icon: '💚'
+};
+
+export const NECRO_UPGRADE_STAGE3: Card = {
+  id: 'plague_catapult',
+  name: 'Pest-katapult',
+  type: 'attack',
+  element: 'fire',
+  dmg: 10,
+  shield: 0,
+  heal: 0,
+  rot: 4,
+  summonSkeletons: 1,
+  diff: 'normal',
+  subject: 'matte',
+  desc: '10 skada, +4 Röta & kallar fram +1 Pestskelett!',
+  icon: '☄️'
+};
+
+export const NECRO_UPGRADE_STAGE4: Card = {
+  id: 'grave_lord_army',
+  name: 'Gravfurstens Armé',
+  type: 'special',
+  element: 'bolt',
+  dmg: 6,
+  shield: 0,
+  heal: 0,
+  summonSkeletons: 3,
+  triggerSkeletons: true,
+  rot: 5,
+  diff: 'normal',
+  subject: 'matte',
+  desc: 'Fyller till 3 Pestskelett, alla slår direkt & +5 Röta!',
+  icon: '👑'
+};
+
 export interface HeroDef {
   id: HeroId;
   name: string;
@@ -514,7 +602,7 @@ export const HERO_DEFS: Record<HeroId, HeroDef> = {
   berserker: {
     id: 'berserker',
     name: 'Bestkämpen',
-    badge: 'NY! Kaos-pugilist',
+    badge: 'Kaos-pugilist',
     shortRole: 'Musklig bärsärk & mutant',
     tagline: 'Hög HP, Vrede när du träffar ELLER tar skada, 1-2-Kombo & Mot-smäll!',
     bullets: ['28 start-HP (+8 mer än magikern!)', 'Tar skada av fiende = +1 Vrede (+2 i Stadie 3!)', 'Muterar stegvis: Besthand (Nivå 2) -> Halv-best (Nivå 3) -> Bestfurste'],
@@ -536,15 +624,43 @@ export const HERO_DEFS: Record<HeroId, HeroDef> = {
       3: 'Halv-best! (Tar du skada får du +2 Vrede!)',
       4: 'Full Bestfurste! (Bestvrål läker +6 HP!)'
     }
+  },
+  plague_necro: {
+    id: 'plague_necro',
+    name: 'Pestnekromantikern',
+    badge: 'NY! Pestskelett & Röta',
+    shortRole: 'Förruttnelse & odöda',
+    tagline: 'Kalla fram upp till 3 egna Pestskelett & stapla Röta som fräter på fienden!',
+    bullets: ['Pestskelett i arenan anfaller varje tur & sprider Röta', 'Vid hård smäll offrar sig ett skelett (-50% skada + röt-moln!)', 'Förvandlas: Gravgrävare -> Pestspridare -> Röt-häxmästare -> Pestfurste'],
+    stageTitles: ['Gravgrävaren', 'Benkallaren', 'Pestspridaren', 'Röt-häxmästaren', 'Pestfursten'],
+    zoneStartMaxHp: { 1: 22, 2: 26, 3: 32, 4: 38 },
+    stageHpBonus: { 1: 4, 2: 5, 3: 6, 4: 7 },
+    starterDeck: NECRO_STARTER_DECK,
+    upgradeCards: {
+      1: NECRO_UPGRADE_STAGE1,
+      2: NECRO_UPGRADE_STAGE2,
+      3: NECRO_UPGRADE_STAGE3,
+      4: NECRO_UPGRADE_STAGE4
+    },
+    ultimateName: 'PESTARMÉ',
+    ultimateBarTitle: 'Benkraft',
+    stageUpgradeHighlights: {
+      1: 'Dödskallestav & lysande svampar',
+      2: 'Pestspridare! (Startar varje strid med 1 Pestskelett!)',
+      3: 'Stora Pestskelett! (3 skada per skelett + extra Röta!)',
+      4: 'Pestfurste! (Röta-skada läker dig +1 HP varje tur!)'
+    }
   }
 };
 
 export function normalizeHeroId(raw: unknown): HeroId {
-  return raw === 'berserker' ? 'berserker' : 'shadow_mage';
+  if (raw === 'berserker') return 'berserker';
+  if (raw === 'plague_necro') return 'plague_necro';
+  return 'shadow_mage';
 }
 
 export function getHeroDef(heroId?: HeroId): HeroDef {
-  return HERO_DEFS[heroId === 'berserker' ? 'berserker' : 'shadow_mage'];
+  return HERO_DEFS[normalizeHeroId(heroId)];
 }
 
 export function getHeroStageTitle(heroId: HeroId | undefined, stage: number): string {
@@ -563,6 +679,18 @@ export function getZoneDeckForHero(heroId: HeroId, zone: ZoneId): Card[] {
 }
 
 export function getHeroPassiveLabel(heroId: HeroId | undefined, stage: number): string {
+  if (heroId === 'plague_necro') {
+    if (stage >= 4) {
+      return 'Pestfurste: Startar med 1 Stort Pestskelett (3 skada) • Röta-skada läker dig +1 HP varje tur!';
+    }
+    if (stage >= 3) {
+      return 'Röt-häxmästare: Startar med 1 Stort Pestskelett (3 skada + 1 Röta) • Skelett-offer ger +3 Röta!';
+    }
+    if (stage >= 2) {
+      return 'Pestspridare: Startar varje strid med 1 Pestskelett gratis! Skelett anfaller & sprider Röta varje tur.';
+    }
+    return 'Pestskelett (max 3): Anfaller automatiskt varje tur (2 skada + 1 Röta) och skyddar mot hårda smällar!';
+  }
   if (heroId !== 'berserker') {
     return '4 rätt i rad laddar Röd Blodstorm (+3 sköld & jätteskada).';
   }

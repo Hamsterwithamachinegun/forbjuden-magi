@@ -448,6 +448,7 @@ function answerEvent(choice: string): void {
 
 function startCombat(template: EnemyTemplate, tile: MapTile): void {
   clearBossTimer();
+  const startSkeletons = state.hero.heroId === 'plague_necro' && state.hero.stage >= 2 ? 1 : 0;
   state.combat = {
     tile,
     envId: pickRandomEnvId(template.isBoss),
@@ -460,6 +461,8 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     heroShield: 0,
     heroCounter: 0,
     heroPoison: 0,
+    skeletons: startSkeletons,
+    enemyRot: 0,
     combo: 0,
     turn: 1,
     hand: drawHand(state.hero.deck, 3),
@@ -475,9 +478,13 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     feedback: null,
     log: template.isBoss
       ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
-      : state.hero.heroId === 'berserker'
-        ? `${template.name} blockerar vägen! Slå hårt, kontra med Mot-smäll eller ladda Vrede genom att ta smällar!`
-        : `${template.name} blockerar vägen! Kolla fiendens svaghet och kort innan du väljer.`,
+      : state.hero.heroId === 'plague_necro'
+        ? startSkeletons > 0
+          ? `${template.name} blockerar vägen! Ditt Pestskelett klapprar fram redo för strid!`
+          : `${template.name} blockerar vägen! Kalla fram Pestskelett och sprid Röta!`
+        : state.hero.heroId === 'berserker'
+          ? `${template.name} blockerar vägen! Slå hårt, kontra med Mot-smäll eller ladda Vrede genom att ta smällar!`
+          : `${template.name} blockerar vägen! Kolla fiendens svaghet och kort innan du väljer.`,
     heroAnim: '',
     enemyAnim: '',
     heroFloat: '',
@@ -521,7 +528,20 @@ function unleashUltimate(): void {
   state.hero.magicCharge = 0;
   cb.rageFlash = false;
 
-  if (state.hero.heroId === 'berserker') {
+  if (state.hero.heroId === 'plague_necro') {
+    cb.skeletons = 3;
+    const skelDmg = state.hero.stage >= 3 ? 3 : 2;
+    const dmg = 3 * skelDmg + 6 + state.hero.bonusDmg;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
+    cb.enemyRot += 3;
+    cb.heroAnim = 'anim-lunge-right';
+    cb.enemyAnim = 'anim-shake';
+    cb.heroFloat = '3 PESTSKELETT! 🦴';
+    cb.enemyFloat = `-${dmg} PESTARMÉ! +3 RÖTA!`;
+    triggerVfx('ultimate', true);
+    SFX.ultimate();
+    cb.log = `FULL BENKRAFT: PESTARMÉ! 3 Pestskelett stormar fram, slår genom rustning för ${dmg} skada och sprider +3 Röta!`;
+  } else if (state.hero.heroId === 'berserker') {
     const dmg = 14 + state.hero.stage * 2 + state.hero.bonusDmg;
     const healAmt = state.hero.stage >= 4 ? 6 : 4;
     const shatteredShield = cb.enemy.shield > 0;
@@ -708,10 +728,11 @@ function tickHeroPoisonAndAdvance(): void {
   clearAnimsSoon();
 }
 
-function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0): void {
+function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0, rotTickNote = ''): void {
   const cb = state.combat;
   if (!cb) return;
   const isBerserker = state.hero.heroId === 'berserker';
+  const isNecro = state.hero.heroId === 'plague_necro';
   let dmg = rawDmg;
   let blocked = 0;
   if (cb.heroShield > 0) {
@@ -719,6 +740,21 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
     cb.heroShield -= blocked;
     dmg -= blocked;
   }
+
+  // Pestsköld: on a heavy hit (6+ unblocked dmg), one Pestskelett leaps in front!
+  let skelSacrificeNote = '';
+  let skelSacrificeFloat = '';
+  if (isNecro && cb.skeletons > 0 && dmg >= 6) {
+    cb.skeletons--;
+    const saved = Math.ceil(dmg / 2);
+    dmg -= saved;
+    const rotBurst = state.hero.stage >= 3 ? 3 : 2;
+    cb.enemyRot += rotBurst;
+    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
+    skelSacrificeFloat = ` 🦴-${saved} +${rotBurst} RÖTA!`;
+    skelSacrificeNote = ` Ett Pestskelett hoppade fram och tog ${saved} skada, exploderade i +${rotBurst} Röta och gav +1 Benkraft!`;
+  }
+
   state.hero.hp = Math.max(0, state.hero.hp - dmg);
   cb.enemyAnim = 'anim-lunge-left';
   cb.heroAnim = '';
@@ -732,9 +768,11 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
     let poisonNote = '';
     if (inflictsPoison > 0) {
       cb.heroPoison = Math.min(4, cb.heroPoison + inflictsPoison);
-      poisonNote = isBerserker
-        ? ' Du blev förgiftad (☣️ Gift - använd Stridsvrål eller Lila Brygd för att bota)!'
-        : ' Du blev förgiftad (☣️ Gift - drick Lila Brygd för att bota)!';
+      poisonNote = isNecro
+        ? ' Du blev förgiftad (☣️ Gift - använd Själ-skörd eller Lila Brygd för att bota)!'
+        : isBerserker
+          ? ' Du blev förgiftad (☣️ Gift - använd Stridsvrål eller Lila Brygd för att bota)!'
+          : ' Du blev förgiftad (☣️ Gift - drick Lila Brygd för att bota)!';
     }
 
     let rageNote = '';
@@ -750,15 +788,17 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
           : ` +${rageGain} VREDE! (Skada gör Bestkämpen starkare!)`;
     }
 
-    cb.heroFloat = `${inflictsPoison > 0 ? `-${dmg} ❤️ ☣️` : `-${dmg} ❤️`}${rageFloat}`;
+    cb.heroFloat = `${inflictsPoison > 0 ? `-${dmg} ❤️ ☣️` : `-${dmg} ❤️`}${rageFloat}${skelSacrificeFloat}`;
     triggerVfx(isSlime ? 'slime_splash' : 'enemy_hit', true);
     SFX.enemyHit();
     cb.log =
       (blocked > 0
         ? `${cb.enemy.name} använde ${moveName}! Din sköld stoppade ${blocked} skada (${dmg} gick igenom).`
         : `${cb.enemy.name} använde ${moveName} för ${dmg} skada!`) +
+      skelSacrificeNote +
       poisonNote +
-      rageNote;
+      rageNote +
+      rotTickNote;
 
     // Mot-smäll (Counter) triggers right back even when hero took damage!
     if (cb.heroCounter > 0 && state.hero.hp > 0) {
@@ -782,7 +822,7 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
       }
     }
   } else {
-    // PERFEKT BLOCK! Counter-attack + +1 Charge/Vrede + blocks poison!
+    // PERFEKT BLOCK! Counter-attack + +1 Charge/Vrede/Benkraft + blocks poison!
     const bonusCounter = cb.heroCounter;
     cb.heroCounter = 0;
     const counterDmg = 3 + state.hero.stage + bonusCounter;
@@ -793,8 +833,8 @@ function applyEnemyAttack(rawDmg: number, moveName: string, inflictsPoison = 0):
     cb.enemyFloat = `-${counterDmg} ${bonusCounter > 0 ? 'MOT-SMÄLL!' : 'MOTATTACK!'}`;
     triggerVfx('perfect_block', true);
     SFX.perfectBlock();
-    const chargeWord = isBerserker ? '+1 Vrede' : '+1 röd laddning';
-    cb.log = `PERFEKT BLOCK! Din sköld stoppade hela ${moveName} och slog tillbaka för ${counterDmg} skada (${chargeWord})!`;
+    const chargeWord = isNecro ? '+1 Benkraft' : isBerserker ? '+1 Vrede' : '+1 röd laddning';
+    cb.log = `PERFEKT BLOCK! Din sköld stoppade hela ${moveName} och slog tillbaka för ${counterDmg} skada (${chargeWord})!${rotTickNote}`;
 
     if (cb.enemy.hp <= 0) {
       cb.phase = 'feedback';
@@ -821,11 +861,41 @@ function executeEnemyTurn(): void {
   const move = currentEnemyMove();
   if (!cb || !move) return;
 
+  // Förruttnelse / Röta tick at start of enemy turn (pierces enemy shield!)
+  let rotTickNote = '';
+  if (cb.enemyRot > 0) {
+    const rotDmg = cb.enemyRot;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - rotDmg);
+    cb.enemyRot = Math.max(0, cb.enemyRot - 1);
+    let healNote = '';
+    if (state.hero.heroId === 'plague_necro' && state.hero.stage >= 4 && state.hero.hp < state.hero.maxHp) {
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 1);
+      healNote = ' Pestfursten läkte +1 HP!';
+    }
+    rotTickNote = ` (☣️ Röta frätte -${rotDmg} HP på ${cb.enemy.name}!${healNote})`;
+
+    if (cb.enemy.hp <= 0) {
+      cb.enemyAnim = 'anim-shake';
+      cb.enemyFloat = `-${rotDmg} ☣️ RÖTA!`;
+      triggerVfx('slime_splash', true);
+      SFX.hit(true);
+      cb.log = `FÖRRUTTNELSE! Rötan frätte bort de sista ${rotDmg} HP på ${cb.enemy.name}!${healNote}`;
+      cb.phase = 'feedback';
+      cb.feedback = { correct: true, rightAnswer: '', text: cb.log };
+      render();
+      clearAnimsSoon();
+      window.setTimeout(() => {
+        if (state.combat) finishCombatWin();
+      }, 850);
+      return;
+    }
+  }
+
   if (move.type === 'charge') {
     SFX.bossWarn();
     cb.chargeProgress = 0;
     cb.chargeGoal = 2;
-    cb.log = `VARNING! ${cb.enemy.name} laddar ${move.name} Svara rätt på 2 snabba uppgifter för att avbryta!`;
+    cb.log = `VARNING! ${cb.enemy.name} laddar ${move.name} Svara rätt på 2 snabba uppgifter för att avbryta!${rotTickNote}`;
     startChargeQuestion();
     return;
   }
@@ -838,19 +908,19 @@ function executeEnemyTurn(): void {
       SFX.heal();
       cb.enemyFloat = move.val > 0 ? `+${move.val} 🛡️ +${healed} ❤️` : `+${healed} ❤️`;
       cb.log =
-        move.val > 0
+        (move.val > 0
           ? `${cb.enemy.name} spelade ${move.name} (+${move.val} Sköld och +${healed} HP)!`
-          : `${cb.enemy.name} spelade ${move.name} och helade +${healed} HP!`;
+          : `${cb.enemy.name} spelade ${move.name} och helade +${healed} HP!`) + rotTickNote;
     } else {
       SFX.shield();
       cb.enemyFloat = `+${move.val} 🛡️`;
-      cb.log = `${cb.enemy.name} spelade ${move.name} (+${move.val} Sköld).`;
+      cb.log = `${cb.enemy.name} spelade ${move.name} (+${move.val} Sköld).${rotTickNote}`;
     }
     tickHeroPoisonAndAdvance();
     return;
   }
 
-  applyEnemyAttack(move.val, move.name, move.inflictsPoison ?? 0);
+  applyEnemyAttack(move.val, move.name, move.inflictsPoison ?? 0, rotTickNote);
 }
 
 function answerCombatQuestion(choice: string): void {
@@ -859,6 +929,7 @@ function answerCombatQuestion(choice: string): void {
 
   const correct = choice === cb.question.answer;
   const isBerserker = state.hero.heroId === 'berserker';
+  const isNecro = state.hero.heroId === 'plague_necro';
   recordAnswer(cb.question, correct);
 
   if (cb.phase === 'charge_question') {
@@ -877,7 +948,7 @@ function answerCombatQuestion(choice: string): void {
         cb.enemyAnim = 'anim-shake';
         cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
         triggerVfx('lightning', true);
-        const chargeWord = isBerserker ? '+1 Vrede' : '+1 röd laddning';
+        const chargeWord = isNecro ? '+1 Benkraft' : isBerserker ? '+1 Vrede' : '+1 röd laddning';
         cb.log = `GRYMT! Du bröt ${cb.enemy.name}s laddning och gjorde ${stunDmg} bonusskada (${chargeWord})!`;
         cb.combo++;
         if (cb.enemy.hp <= 0) {
@@ -940,8 +1011,10 @@ function answerCombatQuestion(choice: string): void {
       const boltPierces = elem === 'bolt';
       const hadEnemyShield = cb.enemy.shield > 0;
       const armorCrushBonus = boltPierces && hadEnemyShield ? 1 : 0;
+      const rotBurstBonus = card.rotBurstMult && cb.enemyRot > 0 ? cb.enemyRot * card.rotBurstMult : 0;
 
-      const totalDmg = card.dmg + state.hero.bonusDmg + comboBonus + critBonus + fireWeakBonus + armorCrushBonus;
+      const totalDmg =
+        card.dmg + state.hero.bonusDmg + comboBonus + critBonus + fireWeakBonus + armorCrushBonus + rotBurstBonus;
       dmgThisHit = totalDmg;
       cb.multiHitDmgSoFar += totalDmg;
 
@@ -959,21 +1032,62 @@ function answerCombatQuestion(choice: string): void {
       cb.enemyAnim = 'anim-shake';
       const hitTag = isMultiHit
         ? ` SLAG ${cb.multiHitStep}!`
-        : isSpeedCrit
-          ? ' ⚡CRIT!'
-          : fireWeakBonus
-            ? ' 🔥SVAGHET!'
-            : armorCrushBonus
-              ? ' ⚡PANSARKROSS!'
-              : comboBonus
-                ? ' COMBO!'
-                : '';
+        : rotBurstBonus > 0
+          ? ' ☣️RÖT-EXPLOSION!'
+          : isSpeedCrit
+            ? ' ⚡CRIT!'
+            : fireWeakBonus
+              ? ' 🔥SVAGHET!'
+              : armorCrushBonus
+                ? ' ⚡PANSARKROSS!'
+                : comboBonus
+                  ? ' COMBO!'
+                  : '';
       cb.enemyFloat = `-${totalDmg}${hitTag}`;
-      triggerVfx(boltPierces ? 'lightning' : 'fireball', isSpeedCrit || cb.combo >= 2 || totalDmg >= 8);
-      SFX.hit(isSpeedCrit || cb.combo >= 2 || fireWeakBonus > 0 || isMultiHit);
+      triggerVfx(
+        rotBurstBonus > 0 ? 'slime_splash' : boltPierces ? 'lightning' : 'fireball',
+        isSpeedCrit || cb.combo >= 2 || totalDmg >= 8 || rotBurstBonus > 0
+      );
+      SFX.hit(isSpeedCrit || cb.combo >= 2 || fireWeakBonus > 0 || isMultiHit || rotBurstBonus > 0);
       parts.push(`${totalDmg} skada`);
+      if (rotBurstBonus > 0) extras.push(`RÖT-EXPLOSION +${rotBurstBonus}!`);
       if (fireWeakBonus > 0) extras.push('SVAG MOT ELD +2!');
       if (armorCrushBonus > 0) extras.push('PANSAR KROSSAT!');
+    }
+
+    if (!hasMoreHits && card.summonSkeletons && card.summonSkeletons > 0) {
+      const before = cb.skeletons;
+      cb.skeletons = Math.min(3, cb.skeletons + card.summonSkeletons);
+      const added = cb.skeletons - before;
+      if (added > 0) {
+        parts.push(`+${added} Pestskelett (${cb.skeletons}/3)`);
+        cb.heroFloat = `${cb.heroFloat ? `${cb.heroFloat} ` : ''}+${added} 🦴`;
+        if (card.dmg === 0 && card.shield === 0) {
+          triggerVfx('slime_splash', false);
+          SFX.rune();
+        }
+      } else if (card.id === 'bone_wall') {
+        cb.heroShield += 2;
+        parts.push('+2 extra sköld (full trupp)');
+      }
+    }
+
+    if (!hasMoreHits && card.rot && card.rot > 0) {
+      cb.enemyRot += card.rot;
+      parts.push(`+${card.rot} Röta`);
+      cb.enemyFloat = `${cb.enemyFloat ? `${cb.enemyFloat} ` : ''}+${card.rot} ☣️RÖTA`;
+      if (card.dmg === 0) triggerVfx('slime_splash', false);
+    }
+
+    if (!hasMoreHits && card.triggerSkeletons && cb.skeletons > 0 && cb.enemy.hp > 0) {
+      const skelUnitDmg = state.hero.stage >= 3 ? 3 : 2;
+      const cmdDmg = cb.skeletons * skelUnitDmg;
+      cb.enemy.hp = Math.max(0, cb.enemy.hp - cmdDmg);
+      cb.enemyRot += cb.skeletons;
+      cb.enemyAnim = 'anim-shake';
+      cb.enemyFloat = `${cb.enemyFloat ? `${cb.enemyFloat} ` : ''}-${cmdDmg} 🦴`;
+      extras.push(`Skrammel-order: ${cb.skeletons} skelett slog ${cmdDmg} skada & +${cb.skeletons} Röta!`);
+      SFX.hit(true);
     }
 
     if (!hasMoreHits && card.shield > 0) {
@@ -1045,9 +1159,25 @@ function answerCombatQuestion(choice: string): void {
         ? `Nästan! Rätt svar var "${cb.question.answer}". Slag 1 snuddade (-1), ny chans på Slag ${cb.multiHitStep + 1}!`
         : isBerserker
           ? `Nästan! Rätt svar var "${cb.question.answer}". Slaget blev svagt.`
-          : `Nästan! Rätt svar var "${cb.question.answer}". Magin blev svag.`
+          : isNecro
+            ? `Nästan! Rätt svar var "${cb.question.answer}". Pestmagin blev svag.`
+            : `Nästan! Rätt svar var "${cb.question.answer}". Magin blev svag.`
     };
     cb.log = cb.feedback.text;
+  }
+
+  // Automatic Pestskelett end-of-turn attack (runs whenever you have active minions!)
+  if (!hasMoreHits && isNecro && cb.skeletons > 0 && cb.enemy.hp > 0) {
+    const skelUnitDmg = state.hero.stage >= 3 ? 3 : 2;
+    const autoDmg = cb.skeletons * skelUnitDmg;
+    cb.enemy.hp = Math.max(0, cb.enemy.hp - autoDmg);
+    cb.enemyRot += cb.skeletons;
+    cb.enemyAnim = 'anim-shake';
+    const skelLabel = cb.skeletons === 1 ? '1 Pestskelett' : `${cb.skeletons} Pestskelett`;
+    const autoText = ` ${skelLabel} anföll: -${autoDmg} HP & +${cb.skeletons} Röta!`;
+    cb.log += autoText;
+    if (cb.feedback) cb.feedback.text += autoText;
+    cb.enemyFloat = cb.enemyFloat ? `${cb.enemyFloat} 🦴-${autoDmg}` : `-${autoDmg} 🦴 +${cb.skeletons} RÖTA`;
   }
 
   cb.phase = 'feedback';

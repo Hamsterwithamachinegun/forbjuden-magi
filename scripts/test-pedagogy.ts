@@ -11,6 +11,11 @@ import {
   getEnemyTemplates,
   getShopCatalogForZone,
   HERO_DEFS,
+  NECRO_STARTER_DECK,
+  NECRO_UPGRADE_STAGE1,
+  NECRO_UPGRADE_STAGE2,
+  NECRO_UPGRADE_STAGE3,
+  NECRO_UPGRADE_STAGE4,
   SHOP_CATALOG,
   STARTER_DECK,
   UPGRADE_CARD,
@@ -33,6 +38,7 @@ import {
 import { nextQuestion } from '../src/pedagogy/engine';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
 import { renderBerserkerSvg } from '../src/ui/berserkerArt';
+import { renderNecroSvg, renderPlagueSkeletonSvg } from '../src/ui/necroArt';
 import { renderMapUnderlay } from '../src/ui/mapUnderlay';
 import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
 import { renderVictoryComicPanel, VICTORY_COMICS } from '../src/ui/victoryComics';
@@ -198,7 +204,7 @@ if (!z4Shop.some(i => i.id === 'shop_demon_flame') || !z4Shop.some(i => i.id ===
   throw new Error('Zone 4 shop missing Temple exclusive cards');
 }
 
-// Verify 100% of playable cards (both heroes) and shop items have dedicated painted card art
+// Verify 100% of playable cards (all 3 heroes) and shop items have dedicated painted card art
 const allCards = [
   ...STARTER_DECK,
   UPGRADE_CARD,
@@ -209,7 +215,12 @@ const allCards = [
   BERSERKER_UPGRADE_STAGE1,
   BERSERKER_UPGRADE_STAGE2,
   BERSERKER_UPGRADE_STAGE3,
-  BERSERKER_UPGRADE_STAGE4
+  BERSERKER_UPGRADE_STAGE4,
+  ...NECRO_STARTER_DECK,
+  NECRO_UPGRADE_STAGE1,
+  NECRO_UPGRADE_STAGE2,
+  NECRO_UPGRADE_STAGE3,
+  NECRO_UPGRADE_STAGE4
 ];
 for (const c of allCards) {
   if (!cardArtKey(c.id)) throw new Error(`Missing cardArtKey for card: ${c.id}`);
@@ -223,11 +234,25 @@ if (HERO_DEFS.berserker.zoneStartMaxHp[1] <= HERO_DEFS.shadow_mage.zoneStartMaxH
 if (!BERSERKER_STARTER_DECK.some(c => (c.hits ?? 1) === 2) || !BERSERKER_STARTER_DECK.some(c => (c.counter ?? 0) > 0)) {
   throw new Error('Expected Berserker starter deck to include 1-2-Kombo (hits: 2) and Mot-smäll (counter)');
 }
+if (
+  !NECRO_STARTER_DECK.some(c => (c.summonSkeletons ?? 0) > 0) ||
+  !NECRO_STARTER_DECK.some(c => (c.rot ?? 0) > 0) ||
+  !NECRO_STARTER_DECK.some(c => (c.rotBurstMult ?? 0) > 0)
+) {
+  throw new Error('Expected Plague Necromancer starter deck to include Pestskelett summon, Rot, and Rot Explosion');
+}
 for (let s = 0; s <= 4; s++) {
   const svg = renderBerserkerSvg(s, 96);
   if (!svg.includes('<svg') || !svg.includes(`Stadie ${s}`)) {
     throw new Error(`Invalid Berserker SVG placeholder for stage ${s}`);
   }
+  const nSvg = renderNecroSvg(s, 96);
+  if (!nSvg.includes('<svg') || !nSvg.includes(`Stadie ${s}`)) {
+    throw new Error(`Invalid Necro SVG placeholder for stage ${s}`);
+  }
+}
+if (!renderPlagueSkeletonSvg(46, false).includes('<svg') || !renderPlagueSkeletonSvg(46, true).includes('<svg')) {
+  throw new Error('Invalid Plague Skeleton SVG placeholder');
 }
 
 // Verify every single Swedish item (all 140) has 4 unique choices including answer & valid richText
