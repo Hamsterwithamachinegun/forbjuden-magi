@@ -47,6 +47,13 @@ import {
 } from '../src/game/achievements';
 import { buildAchievementSvg, renderAchievementComicPanel } from '../src/ui/achievementArt';
 import {
+  ALL_RUNE_KINDS,
+  normalizeCollectedRunes,
+  rollRuneChoices,
+  summarizeActiveRunePowers
+} from '../src/game/runes';
+import { renderRuneCircleAltar, renderRuneStoneSvg } from '../src/ui/runeArt';
+import {
   ALL_BOSS_KINDS,
   createInitialState,
   createOrLoadPlayerProfile,
@@ -608,6 +615,32 @@ if (sampleCard.dmg !== origDmg + 2 || !sampleCard.name.endsWith(' +')) {
   throw new Error(`Unexpected forged card result: ${sampleCard.name} dmg=${sampleCard.dmg}`);
 }
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Analytics + 200 Run-ormen Grids PASSED!');
+// 11. Verify 6 Kraftrunor, 2-choice distinctness, legacy rune backfill & Run-cirkel SVG
+if (ALL_RUNE_KINDS.length !== 6) {
+  throw new Error(`Expected 6 Kraftrunor, got ${ALL_RUNE_KINDS.length}`);
+}
+for (const rk of ALL_RUNE_KINDS) {
+  if (!renderRuneStoneSvg(rk, 32).includes('<svg')) {
+    throw new Error(`Missing SVG icon for rune ${rk}`);
+  }
+}
+for (let i = 0; i < 30; i++) {
+  const [r1, r2] = rollRuneChoices(['fire', 'shield']);
+  if (r1 === r2) throw new Error(`rollRuneChoices returned duplicate rune ${r1}`);
+}
+const legacyRunes = normalizeCollectedRunes(undefined, 3);
+if (legacyRunes.length !== 3) {
+  throw new Error(`Expected legacy rune count 3 to backfill 3 Kraftrunor, got ${legacyRunes.length}`);
+}
+const summary = summarizeActiveRunePowers(['fire', 'fire', 'shield']);
+if (summary.length !== 2 || summary[0].bonusText !== '+2 Skada' || summary[1].bonusText !== '+3 Startsköld') {
+  throw new Error(`Unexpected rune summary: ${JSON.stringify(summary)}`);
+}
+const altarHtml = renderRuneCircleAltar(['fire', 'shield', 'bolt', 'life', 'shadow'], 2);
+if (!altarHtml.includes('Bossport upplåst!') || !altarHtml.includes('<svg')) {
+  throw new Error('Expected full 5/5 Run-cirkel altar SVG with Bossport upplåst!');
+}
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

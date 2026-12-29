@@ -217,8 +217,18 @@ export interface CombatState {
   dmgDealt: number;
   dmgTaken: number;
   cardsPlayed: string[];
-  winReward?: { goldGain: number; runeGain: number };
+  winReward?: {
+    goldGain: number;
+    goldBonus?: number;
+    healGain?: number;
+    runeGain: number;
+    runeChoices?: [RuneKind, RuneKind];
+    pickedRune?: RuneKind;
+    triggersUpgrade?: boolean;
+  };
 }
+
+export type RuneKind = 'fire' | 'shield' | 'bolt' | 'life' | 'shadow' | 'gold';
 
 export interface ChoiceOption {
   id: 'brave' | 'safe';
@@ -291,6 +301,7 @@ export interface HeroState {
   maxHp: number;
   gold: number;
   runes: number;
+  collectedRunes?: RuneKind[];
   stage: number;
   bonusDmg: number;
   magicCharge: number;

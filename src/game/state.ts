@@ -17,6 +17,7 @@ import {
   emptyAchievementProgress,
   normalizeAchievementProgress
 } from './achievements';
+import { normalizeCollectedRunes } from './runes';
 
 const PROFILES_STORAGE_KEY = 'forbjuden_magi_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
@@ -108,9 +109,12 @@ function computeUnlockedZone(
 }
 
 function cloneHero(hero: HeroState): HeroState {
+  const collectedRunes = normalizeCollectedRunes(hero.collectedRunes, hero.runes);
   return {
     ...hero,
     heroId: normalizeHeroId(hero.heroId),
+    runes: collectedRunes.length,
+    collectedRunes,
     magicCharge: typeof hero.magicCharge === 'number' ? Math.max(0, Math.min(4, hero.magicCharge)) : 0,
     deck: hero.deck.map(c => ({ ...c })),
     boughtShopIds: [...hero.boughtShopIds],
@@ -123,12 +127,14 @@ function normalizeHero(raw: unknown): HeroState | null {
   const h = raw as Partial<HeroState>;
   if (!Array.isArray(h.deck) || h.deck.length === 0) return null;
   const maxHp = typeof h.maxHp === 'number' && h.maxHp > 0 ? h.maxHp : 20;
+  const collectedRunes = normalizeCollectedRunes(h.collectedRunes, typeof h.runes === 'number' ? h.runes : 0);
   return {
     heroId: normalizeHeroId(h.heroId),
     hp: typeof h.hp === 'number' ? Math.max(1, Math.min(maxHp, h.hp)) : maxHp,
     maxHp,
     gold: typeof h.gold === 'number' ? Math.max(0, h.gold) : 16,
-    runes: typeof h.runes === 'number' ? Math.max(0, Math.min(5, h.runes)) : 0,
+    runes: collectedRunes.length,
+    collectedRunes,
     stage: typeof h.stage === 'number' ? Math.max(0, h.stage) : 0,
     bonusDmg: typeof h.bonusDmg === 'number' ? Math.max(0, h.bonusDmg) : 0,
     magicCharge: typeof h.magicCharge === 'number' ? Math.max(0, Math.min(4, h.magicCharge)) : 0,
@@ -363,6 +369,7 @@ export function persistProfileState(
     if (options.markZoneCleared) {
       savedHero.hp = savedHero.maxHp;
       savedHero.runes = 0;
+      savedHero.collectedRunes = [];
       savedHero.pos = { r: 0, c: 0 };
     }
   }
@@ -463,8 +470,9 @@ export function createInitialState(): GameState {
       heroId: initialHeroId,
       hp: 20,
       maxHp: 20,
-      gold: 16,
+      gold: 14,
       runes: 0,
+      collectedRunes: [],
       stage: 0,
       bonusDmg: 0,
       magicCharge: 0,

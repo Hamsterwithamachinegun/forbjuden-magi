@@ -261,6 +261,20 @@ export class SoundEngine {
       this.tone(f * 1.5, idx === 3 ? 0.28 : 0.09, 'sine', 0.06, t + 0.015);
     });
   }
+
+  /** Mystical carved-stone rune lock-in chime that rises with each rune slot (1..5) and rune pitch! */
+  runeCollect(slotCount: number, baseFreq = 392): void {
+    const mult = 1 + Math.max(0, Math.min(4, slotCount - 1)) * 0.11;
+    const f1 = baseFreq * mult;
+    this.tone(f1 * 0.5, 0.2, 'sine', 0.16, 0, f1 * 0.75);
+    this.tone(f1, 0.24, 'triangle', 0.15, 0.03, f1 * 1.02);
+    this.tone(f1 * 1.5, 0.3, 'sine', 0.11, 0.1);
+    if (slotCount >= 5) {
+      // Extra arcane chord burst when completing the 5-rune circle!
+      this.tone(f1 * 2, 0.42, 'triangle', 0.14, 0.18);
+      this.noiseBurst(0.22, 'bandpass', 1800, 600, 0.14, 0.14);
+    }
+  }
 }
 
 export const SFX = new SoundEngine();

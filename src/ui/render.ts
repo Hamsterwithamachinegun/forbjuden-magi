@@ -44,8 +44,10 @@ import { renderElfOrBossSvg } from './elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from './necroArt';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
 import { ACHIEVEMENTS } from '../game/achievements';
+import { countHeroRune, getHeroRunes, RUNE_DEFS, summarizeActiveRunePowers } from '../game/runes';
 import { buildAchievementSvg, renderAchievementComicPanel } from './achievementArt';
 import { renderMapUnderlay } from './mapUnderlay';
+import { renderEmptyRuneSlotSvg, renderRuneCircleAltar, renderRuneStoneSvg } from './runeArt';
 import { renderBossVictoryComicPanel, VICTORY_COMICS_BY_BOSS } from './victoryComics';
 
 export interface ProfileViewContext {
@@ -172,23 +174,6 @@ function enemyImg(kind: string, size = 112, extraClass = ''): string {
   return spriteImg(key, size, kind, `${extraClass} ${aura}`.trim());
 }
 
-function svgRuneStone(filled: boolean, size = 24): string {
-  if (READY_OPTIONAL_ART.runestoneIcon) {
-    return `<img src="${artUrl('runestone')}" width="${size + 4}" height="${size + 4}" alt="Runsten" draggable="false" class="${filled ? 'anim-rune' : 'sprite-locked'}" style="width:${size + 4}px;height:${size + 4}px;object-fit:contain;" />`;
-  }
-  return `
-    <svg viewBox="0 0 36 42" width="${size}" height="${Math.round(size * 1.15)}" class="${filled ? 'anim-rune' : ''}" style="opacity:${filled ? 1 : 0.3}">
-      <polygon points="18,2 32,12 29,36 18,40 7,36 4,12"
-        fill="${filled ? '#b91c1c' : '#475569'}"
-        stroke="${filled ? '#fca5a5' : '#64748b'}"
-        stroke-width="2.2" />
-      <path d="M18 9 L18 32 M18 15 L25 21 M18 22 L11 16"
-        stroke="${filled ? '#fef2f2' : '#11161d'}"
-        stroke-width="2.4" stroke-linecap="round" fill="none" />
-    </svg>
-  `;
-}
-
 function renderEnvLayer(envId?: string): string {
   const env = getEnvById(envId);
   const bgStyle = READY_OPTIONAL_ART.envBackdrops
@@ -207,7 +192,13 @@ function playerDisplayName(ctx: ProfileViewContext): string {
 function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const h = state.hero;
   const zMeta = getZoneMeta(state.zone);
-  const runeSlots = Array.from({ length: 5 }, (_, i) => svgRuneStone(i < h.runes, 24)).join('');
+  const heroRunes = getHeroRunes(h);
+  const runeSlots = Array.from({ length: 5 }, (_, i) => {
+    const kind = heroRunes[i];
+    if (!kind) return `<span class="rune-slot-wrap" title="Tom runplats (${i + 1}/5)">${renderEmptyRuneSlotSvg(25)}</span>`;
+    const def = RUNE_DEFS[kind];
+    return `<span class="rune-slot-wrap anim-rune" title="${def.name}: ${def.desc}">${renderRuneStoneSvg(kind, 25)}</span>`;
+  }).join('');
   const stageLabel = heroTitle(h.stage, h.heroId);
   const name = playerDisplayName(ctx);
   const zonePillClass =
@@ -688,17 +679,19 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
           ${formatGameText(getHeroPassiveLabel(h.heroId, h.stage))}
         </div>
 
+        ${renderRuneCircleAltar(getHeroRunes(h), state.zone)}
+
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="eyebrow">Din kortlek (${h.deck.length})</span>
-            ${h.bonusDmg > 0 ? `<span class="xs hl-heal" style="font-weight:900;">+${h.bonusDmg} attackskada</span>` : ''}
+            ${h.bonusDmg + countHeroRune(h, 'fire') > 0 ? `<span class="xs hl-heal" style="font-weight:900;">+${h.bonusDmg + countHeroRune(h, 'fire')} attackskada</span>` : ''}
           </div>
           <div class="deck-list">
             ${h.deck.map(c => `
               <div class="deck-row">
                 <span class="deck-card-label">${renderCardIcon(c.id, c.icon, 24, false)}<span>${c.name}</span></span>
                 <span style="font-weight:800;white-space:nowrap;">
-                  ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + h.bonusDmg}${uiIcon('ui_sword', 17)}</span> ` : ''}
+                  ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + h.bonusDmg + countHeroRune(h, 'fire')}${uiIcon('ui_sword', 17)}</span> ` : ''}
                   ${c.summonSkeletons ? `<span class="hl-heal">+${c.summonSkeletons}🦴</span> ` : ''}
                   ${c.rot ? `<span class="hl-heal">+${c.rot}${uiIcon('ui_poison', 16)}</span> ` : ''}
                   ${c.shield ? `<span class="hl-shield">+${c.shield}${uiIcon('ui_shield', 17)}</span> ` : ''}
@@ -904,10 +897,29 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
 
   let actionPanel = '';
 
+  const activeRuneSummaries = summarizeActiveRunePowers(getHeroRunes(h));
+  const activeRunesStripHtml = activeRuneSummaries.length
+    ? `
+      <div class="combat-runes-strip">
+        ${activeRuneSummaries
+          .map(
+            s => `
+            <span class="rune-power-pill compact" style="border-color:${s.color}88;background:${s.color}1a;color:#fef3c7;" title="${RUNE_DEFS[s.kind].desc}">
+              ${renderRuneStoneSvg(s.kind, 16)}
+              <span>${s.name}${s.count > 1 ? ` ×${s.count}` : ''} (${s.bonusText})</span>
+            </span>
+          `
+          )
+          .join('')}
+      </div>
+    `
+    : '';
+
   if (cb.phase === 'choose_card') {
     actionPanel = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         ${ultimateBarHtml}
+        ${activeRunesStripHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -974,7 +986,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                 <div>
                   <div class="card-title">${card.name}</div>
                   <div class="card-desc">
-                    ${formatGameText(card.desc)}${card.dmg && h.bonusDmg ? ` <span class="hl-heal">(+${h.bonusDmg} bonus${card.hits && card.hits > 1 ? '/slag' : ''})</span>` : ''}
+                    ${formatGameText(card.desc)}${card.dmg && (h.bonusDmg + countHeroRune(h, 'fire')) > 0 ? ` <span class="hl-heal">(+${h.bonusDmg + countHeroRune(h, 'fire')} bonus${card.hits && card.hits > 1 ? '/slag' : ''})</span>` : ''}
                   </div>
                 </div>
                 <div class="xs" style="color:${isLocked ? '#fca5a5' : 'var(--brass)'};font-weight:900;padding-top:8px;border-top:1px solid var(--border);">${isLocked ? 'Förbjudet denna tur' : 'Spela kort →'}</div>
@@ -1055,15 +1067,61 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
       </div>
     `;
   } else if (cb.phase === 'win' && cb.winReward) {
+    const rw = cb.winReward;
+    const healAmt = rw.healGain ?? 3;
+    const pickedDef = rw.pickedRune ? RUNE_DEFS[rw.pickedRune] : null;
+    const needsRunePick = Boolean(rw.runeChoices && !rw.pickedRune);
+
+    const runePickHtml = needsRunePick && rw.runeChoices
+      ? `
+        <div class="rune-pick-panel">
+          <div class="eyebrow" style="color:#fde047;text-align:center;">✨ VÄLJ 1 AV 2 KRAFTRUNOR TILL DIN RUN-CIRKEL (${h.runes + 1}/5)</div>
+          <div class="grid-2" style="width:100%;margin-top:8px;">
+            ${rw.runeChoices
+              .map(kind => {
+                const def = RUNE_DEFS[kind];
+                return `
+                  <button data-pick-rune="${kind}" class="rune-choice-card" style="--rune-col:${def.color};">
+                    <div class="rune-choice-icon">${renderRuneStoneSvg(kind, 48, 'anim-rune')}</div>
+                    <div class="rune-choice-body">
+                      <strong style="color:${def.glow};font-size:16.5px;">${def.name}</strong>
+                      <span class="rune-choice-power" style="color:${def.color};">${def.shortPower}</span>
+                      <span class="xs muted">${def.desc}</span>
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `
+      : pickedDef
+        ? `
+          <div class="rune-picked-banner anim-pop" style="border-color:${pickedDef.color};background:${pickedDef.color}1e;">
+            ${renderRuneStoneSvg(pickedDef.kind, 38, 'anim-rune')}
+            <div>
+              <strong style="color:${pickedDef.glow};">${pickedDef.name} tänd i din Run-cirkel (${h.runes}/5)!</strong>
+              <div class="xs muted">${pickedDef.desc}</div>
+            </div>
+          </div>
+        `
+        : `<span class="hl-dmg" style="font-weight:800;">${uiIcon('runestone', 20)} Run-cirkeln är redan full (5/5)!</span>`;
+
+    const continueBtnHtml = needsRunePick
+      ? ''
+      : rw.triggersUpgrade
+        ? `<button data-action="trigger-rune-upgrade" class="btn-primary anim-pop">🔥 5/5 Runor tända! Släpp lös förvandlingen →</button>`
+        : `<button data-action="back-to-map" class="btn-primary">Tillbaka till kortkartan →</button>`;
+
     actionPanel = `
       <div class="banner ok anim-pop" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
         <div class="title-md" style="font-size:22px;">${uiIcon('ui_trophy', 26)} Seger mot ${e.name}!</div>
         <div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:16px;">
-          ${cb.winReward.runeGain ? `<span class="hl-dmg">${uiIcon('runestone', 20)} +1 Röd Runsten!</span>` : `<span class="hl-dmg">${uiIcon('runestone', 20)} Redan 5/5 runstenar!</span>`}
-          <span class="hl-gold">${uiIcon('ui_gold', 20)} +${cb.winReward.goldGain} guld</span>
-          <span class="hl-heal">${uiIcon('ui_heart', 20)} +3 HP vila</span>
+          <span class="hl-gold">${uiIcon('ui_gold', 20)} +${rw.goldGain} guld${rw.goldBonus ? ` (+${rw.goldBonus} Guldruna)` : ''}</span>
+          <span class="hl-heal">${uiIcon('ui_heart', 20)} +${healAmt} HP vila${healAmt > 3 ? ' (Livsruna!)' : ''}</span>
         </div>
-        <button data-action="back-to-map" class="btn-primary">Tillbaka till kortkartan →</button>
+        ${runePickHtml}
+        ${continueBtnHtml}
       </div>
     `;
   }

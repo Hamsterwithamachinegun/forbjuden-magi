@@ -48,10 +48,11 @@ import {
   recordRuneSnakeSolvedForAchievements,
   type AchievementDef
 } from './game/achievements';
+import { countHeroRune, getHeroRunes, isRuneKind, rollRuneChoices, RUNE_DEFS } from './game/runes';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
 import { generateRuneSnakePuzzle } from './pedagogy/runeSnake';
-import type { AdultSettings, CombatVfx, EnemyMove, EnemyTemplate, MapTile, Question, ZoneId } from './types';
+import type { AdultSettings, CombatVfx, EnemyMove, EnemyTemplate, MapTile, Question, RuneKind, ZoneId } from './types';
 import { renderApp } from './ui/render';
 
 const root = document.getElementById('app')!;
@@ -216,6 +217,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
       maxHp: nextMaxHp,
       hp: nextMaxHp,
       runes: 0,
+      collectedRunes: [],
       pos: { r: 0, c: 0 }
     };
   } else {
@@ -225,6 +227,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
       maxHp: baseMaxHp,
       gold: startGold,
       runes: 0,
+      collectedRunes: [],
       stage: minStage,
       bonusDmg: 0,
       magicCharge: 0,
@@ -276,6 +279,7 @@ function advanceToZone(targetZone: 2 | 3 | 4): void {
   state.hero.maxHp = Math.max(minMaxHp, state.hero.maxHp);
   state.hero.hp = state.hero.maxHp;
   state.hero.runes = 0;
+  state.hero.collectedRunes = [];
   state.hero.pos = { r: 0, c: 0 };
 
   state.map = createZoneMap(targetZone);
@@ -696,6 +700,24 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
   const startSkeletons = state.hero.heroId === 'plague_necro' && state.hero.stage >= 2 ? 1 : 0;
   const startsWithDodge =
     template.kind === 'elf_bladedancer' || template.kind === 'boss_aurelion' ? 1 : 0;
+  const startShield = countHeroRune(state.hero, 'shield') * 3;
+  const startChargeBonus = countHeroRune(state.hero, 'shadow');
+  if (startChargeBonus > 0) {
+    state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + startChargeBonus);
+  }
+  const runeStartNotes: string[] = [];
+  if (startShield > 0) runeStartNotes.push(`Sköldruna gav +${startShield} Sköld`);
+  if (startChargeBonus > 0) {
+    const chWord =
+      state.hero.heroId === 'plague_necro'
+        ? 'Benkraft'
+        : state.hero.heroId === 'berserker'
+          ? 'Vrede'
+          : 'Magiladdning';
+    runeStartNotes.push(`Skuggruna gav +${startChargeBonus} ${chWord}`);
+  }
+  const runeLogSuffix = runeStartNotes.length ? ` (${runeStartNotes.join(' • ')}!)` : '';
+
   state.combat = {
     tile,
     envId: pickRandomEnvId(template.isBoss),
@@ -708,7 +730,7 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
       sunBarrier: template.trait === 'sun_barrier',
       moveIdx: 0
     },
-    heroShield: 0,
+    heroShield: startShield,
     heroCounter: 0,
     heroPoison: 0,
     skeletons: startSkeletons,
@@ -728,15 +750,16 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     questionShownAt: 0,
     showHint: false,
     feedback: null,
-    log: template.isBoss
-      ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
-      : state.hero.heroId === 'plague_necro'
-        ? startSkeletons > 0
-          ? `${template.name} blockerar vägen! Ditt Pestskelett klapprar fram redo för strid!`
-          : `${template.name} blockerar vägen! Kalla fram Pestskelett och sprid Röta!`
-        : state.hero.heroId === 'berserker'
-          ? `${template.name} blockerar vägen! Slå hårt, kontra med Mot-smäll eller ladda Vrede genom att ta smällar!`
-          : `${template.name} blockerar vägen! Kolla fiendens knep och kort innan du väljer.`,
+    log:
+      (template.isBoss
+        ? `${template.name} vrålar och skakar marken! Använd dina kort smart!`
+        : state.hero.heroId === 'plague_necro'
+          ? startSkeletons > 0
+            ? `${template.name} blockerar vägen! Ditt Pestskelett klapprar fram redo för strid!`
+            : `${template.name} blockerar vägen! Kalla fram Pestskelett och sprid Röta!`
+          : state.hero.heroId === 'berserker'
+            ? `${template.name} blockerar vägen! Slå hårt, kontra med Mot-smäll eller ladda Vrede genom att ta smällar!`
+            : `${template.name} blockerar vägen! Kolla fiendens knep och kort innan du väljer.`) + runeLogSuffix,
     heroAnim: '',
     enemyAnim: '',
     heroFloat: '',
@@ -964,7 +987,8 @@ function finishCombatWin(): void {
     cardsPlayed: [...cb.cardsPlayed]
   });
   cb.tile.cleared = true;
-  const goldGain = cb.enemy.gold;
+  const goldBonus = countHeroRune(state.hero, 'gold') * 4;
+  const goldGain = cb.enemy.gold + goldBonus;
   state.hero.gold += goldGain;
 
   if (cb.enemy.isBoss) {
@@ -985,37 +1009,76 @@ function finishCombatWin(): void {
     return;
   }
 
-  const prevRunes = state.hero.runes;
-  state.hero.runes = Math.min(5, state.hero.runes + 1);
-  const heroDef = getHeroDef(state.hero.heroId);
-  const targetStage: 1 | 2 | 3 | 4 | null =
-    state.zone === 1 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 1
-      ? 1
-      : state.zone === 2 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 2
-        ? 2
-        : state.zone === 3 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 3
-          ? 3
-          : state.zone === 4 && prevRunes < 5 && state.hero.runes === 5 && state.hero.stage < 4
-            ? 4
-            : null;
+  SFX.monsterDefeated();
+  const healGain = 3 + countHeroRune(state.hero, 'life') * 2;
+  state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + healGain);
 
-  if (targetStage !== null) {
-    state.hero.stage = targetStage;
-    state.hero.maxHp += heroDef.stageHpBonus[targetStage];
-    state.hero.hp = state.hero.maxHp;
-    state.hero.deck.push({ ...heroDef.upgradeCards[targetStage] });
-    SFX.bossDefeated();
+  const currentRunes = getHeroRunes(state.hero);
+  const canCollectRune = currentRunes.length < 5;
+  const runeChoices = canCollectRune ? rollRuneChoices(currentRunes) : undefined;
+
+  cb.phase = 'win';
+  cb.winReward = {
+    goldGain,
+    goldBonus,
+    healGain,
+    runeGain: canCollectRune ? 1 : 0,
+    runeChoices
+  };
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  render();
+}
+
+function getPendingStageUpgrade(): 1 | 2 | 3 | 4 | null {
+  if (state.hero.runes < 5) return null;
+  if (state.zone === 1 && state.hero.stage < 1) return 1;
+  if (state.zone === 2 && state.hero.stage < 2) return 2;
+  if (state.zone === 3 && state.hero.stage < 3) return 3;
+  if (state.zone === 4 && state.hero.stage < 4) return 4;
+  return null;
+}
+
+function pickCombatRune(kind: RuneKind): void {
+  const cb = state.combat;
+  if (!cb || cb.phase !== 'win' || !cb.winReward?.runeChoices || cb.winReward.pickedRune) return;
+  if (!cb.winReward.runeChoices.includes(kind)) return;
+
+  const list = getHeroRunes(state.hero);
+  if (list.length < 5) {
+    list.push(kind);
+  }
+  state.hero.collectedRunes = list;
+  state.hero.runes = list.length;
+  cb.winReward.pickedRune = kind;
+
+  const def = RUNE_DEFS[kind];
+  SFX.runeCollect(list.length, def.chimeFreq);
+
+  const pendingUpgrade = getPendingStageUpgrade();
+  if (pendingUpgrade !== null) {
+    cb.winReward.triggersUpgrade = true;
+  }
+
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  render();
+}
+
+function triggerRuneStageUpgrade(): void {
+  const targetStage = getPendingStageUpgrade();
+  if (targetStage === null) {
     state.combat = null;
-    state.screen = 'upgrade';
-    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+    state.screen = 'map';
     render();
     return;
   }
-
-  SFX.monsterDefeated();
-  state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 3);
-  cb.phase = 'win';
-  cb.winReward = { goldGain, runeGain: prevRunes < 5 ? 1 : 0 };
+  const heroDef = getHeroDef(state.hero.heroId);
+  state.hero.stage = targetStage;
+  state.hero.maxHp += heroDef.stageHpBonus[targetStage];
+  state.hero.hp = state.hero.maxHp;
+  state.hero.deck.push({ ...heroDef.upgradeCards[targetStage] });
+  SFX.bossDefeated();
+  state.combat = null;
+  state.screen = 'upgrade';
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
@@ -1469,9 +1532,20 @@ function answerCombatQuestion(choice: string): void {
         const hadEnemyShield = cb.enemy.shield > 0;
         const armorCrushBonus = boltPierces && hadEnemyShield ? 1 : 0;
         const rotBurstBonus = card.rotBurstMult && cb.enemyRot > 0 ? cb.enemyRot * card.rotBurstMult : 0;
+        const fireRuneBonus = countHeroRune(state.hero, 'fire');
+        const boltRuneBonus = isSpeedCrit || cb.combo >= 2 ? countHeroRune(state.hero, 'bolt') * 2 : 0;
+        if (boltRuneBonus > 0) extras.push(`Blixtruna +${boltRuneBonus}`);
 
         let totalDmg =
-          card.dmg + state.hero.bonusDmg + comboBonus + critBonus + fireWeakBonus + armorCrushBonus + rotBurstBonus;
+          card.dmg +
+          state.hero.bonusDmg +
+          fireRuneBonus +
+          comboBonus +
+          critBonus +
+          boltRuneBonus +
+          fireWeakBonus +
+          armorCrushBonus +
+          rotBurstBonus;
 
         // Sun Barrier halves the first hit and breaks!
         if (cb.enemy.sunBarrier) {
@@ -1940,7 +2014,16 @@ document.addEventListener('click', e => {
     return;
   }
 
+  if (btn.dataset.pickRune && isRuneKind(btn.dataset.pickRune)) {
+    pickCombatRune(btn.dataset.pickRune);
+    return;
+  }
+
   const act = btn.dataset.action;
+  if (act === 'trigger-rune-upgrade') {
+    triggerRuneStageUpgrade();
+    return;
+  }
   if (act === 'cancel-forge') {
     state.shopForgePicking = false;
     SFX.click();
