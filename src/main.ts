@@ -1919,8 +1919,30 @@ document.addEventListener('submit', e => {
 
 document.addEventListener('click', e => {
   const target = e.target as HTMLElement | null;
+  if (target?.classList.contains('info-popup-backdrop')) {
+    state.infoPopup = null;
+    render();
+    return;
+  }
+  if (target?.classList.contains('deck-modal-backdrop')) {
+    state.showDeckModal = false;
+    render();
+    return;
+  }
   const btn = target?.closest('button');
   if (!btn || btn.disabled) return;
+
+  if (btn.dataset.infoTitle && btn.dataset.infoBody) {
+    state.infoPopup = {
+      title: decodeURIComponent(btn.dataset.infoTitle),
+      body: decodeURIComponent(btn.dataset.infoBody),
+      badge: btn.dataset.infoBadge ? decodeURIComponent(btn.dataset.infoBadge) : undefined,
+      accent: btn.dataset.infoAccent ? decodeURIComponent(btn.dataset.infoAccent) : undefined
+    };
+    SFX.click();
+    render();
+    return;
+  }
 
   if (btn.dataset.selectProfile) {
     const id = btn.dataset.selectProfile;
@@ -2020,6 +2042,21 @@ document.addEventListener('click', e => {
   }
 
   const act = btn.dataset.action;
+  if (act === 'close-info') {
+    state.infoPopup = null;
+    SFX.click();
+    render();
+    return;
+  }
+  if (act === 'toggle-deck') {
+    state.infoPopup = null;
+    state.showParentModal = false;
+    state.showComicAlbum = false;
+    state.showDeckModal = !state.showDeckModal;
+    SFX.click();
+    render();
+    return;
+  }
   if (act === 'trigger-rune-upgrade') {
     triggerRuneStageUpgrade();
     return;
@@ -2061,6 +2098,8 @@ document.addEventListener('click', e => {
     clearBossTimer();
     state.showParentModal = false;
     state.showComicAlbum = false;
+    state.showDeckModal = false;
+    state.infoPopup = null;
     state.shopForgePicking = false;
     state.screen = 'setup';
     render();
@@ -2068,6 +2107,8 @@ document.addEventListener('click', e => {
     clearBossTimer();
     state.combat = null;
     state.showComicAlbum = false;
+    state.showDeckModal = false;
+    state.infoPopup = null;
     state.shopForgePicking = false;
     state.screen = 'map';
     render();

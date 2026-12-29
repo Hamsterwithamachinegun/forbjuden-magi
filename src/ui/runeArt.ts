@@ -85,22 +85,32 @@ export function renderRuneCircleAltar(runes: readonly RuneKind[], zone: ZoneId):
     .join('');
 
   const summaries = summarizeActiveRunePowers(runes);
-  const pillsHtml = summaries.length
+  const iconDockHtml = summaries.length
     ? `
-      <div class="rune-power-pills">
+      <div class="rune-icon-dock">
         ${summaries
-          .map(
-            s => `
-            <span class="rune-power-pill" style="border-color:${s.color}88;background:${s.color}1a;color:#fef3c7;" title="${RUNE_DEFS[s.kind].desc}">
-              ${renderRuneStoneSvg(s.kind, 18)}
-              <span><strong>${s.name}${s.count > 1 ? ` ×${s.count}` : ''}:</strong> ${s.bonusText}</span>
-            </span>
-          `
-          )
+          .map(s => {
+            const def = RUNE_DEFS[s.kind];
+            const title = `${def.name}${s.count > 1 ? ` ×${s.count}` : ''} (${s.bonusText})`;
+            return `
+              <button
+                class="mini-info-icon rune-mini-btn"
+                style="--chip-col:${s.color};"
+                data-info-title="${encodeURIComponent(title)}"
+                data-info-body="${encodeURIComponent(def.desc)}"
+                data-info-badge="${encodeURIComponent('Kraftruna')}"
+                data-info-accent="${encodeURIComponent(s.color)}"
+                aria-label="${title}"
+              >
+                ${renderRuneStoneSvg(s.kind, 24)}
+                ${s.count > 1 ? `<span class="mini-chip-count">×${s.count}</span>` : ''}
+              </button>
+            `;
+          })
           .join('')}
       </div>
     `
-    : `<p class="xs muted" style="margin:0;text-align:center;">Vinn strider för att välja <strong>Kraftrunor</strong> som tänder cirkeln och ger dig extra kraft!</p>`;
+    : `<p class="xs muted" style="margin:0;text-align:center;">Vinn strider för att tända Kraftrunor!</p>`;
 
   const centerTitle = full ? 'ÖPPEN!' : `${count}/5`;
 
@@ -108,7 +118,7 @@ export function renderRuneCircleAltar(runes: readonly RuneKind[], zone: ZoneId):
     <div class="rune-circle-box ${full ? 'full' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <span class="eyebrow" style="color:${full ? '#fde047' : '#fca5a5'};">Zon ${zone} • Run-cirkeln</span>
-        <span class="xs" style="font-weight:900;color:${full ? '#fde047' : '#e5e7eb'};">${full ? '🔥 Bossport upplåst!' : `${count}/5 tända`}</span>
+        <span class="xs" style="font-weight:900;color:${full ? '#fde047' : '#e5e7eb'};">${full ? '🔥 Bossport upplåst!' : `${count}/5`}</span>
       </div>
       <svg viewBox="0 0 260 198" class="rune-circle-svg" role="img" aria-label="Run-cirkel med ${count} av 5 tända kraftrunor">
         <defs>
@@ -125,7 +135,7 @@ export function renderRuneCircleAltar(runes: readonly RuneKind[], zone: ZoneId):
         <text x="130" y="107" font-family="system-ui, sans-serif" font-size="${full ? 12 : 14}" font-weight="900" fill="${full ? '#fde047' : '#d6c8ad'}" text-anchor="middle">${centerTitle}</text>
         ${sockets}
       </svg>
-      ${pillsHtml}
+      ${iconDockHtml}
     </div>
   `;
 }

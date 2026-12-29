@@ -357,6 +357,13 @@ export interface AchievementBanner {
   sfxWord: string;
 }
 
+export interface InfoPopup {
+  title: string;
+  body: string;
+  badge?: string;
+  accent?: string;
+}
+
 export interface GameState {
   screen: ScreenName;
   zone: ZoneId;
@@ -366,6 +373,8 @@ export interface GameState {
   parentTab: 'overview' | 'analytics';
   showComicAlbum: boolean;
   albumTab: 'comics' | 'achievements';
+  showDeckModal: boolean;
+  infoPopup: InfoPopup | null;
   shopForgePicking: boolean;
   settings: AdultSettings;
   stats: SessionStats;

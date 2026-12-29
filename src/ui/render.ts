@@ -189,53 +189,85 @@ function playerDisplayName(ctx: ProfileViewContext): string {
   return ctx.activeProfile ? escapeHtml(ctx.activeProfile.name) : 'Äventyrare';
 }
 
+function infoIconBtn(
+  iconHtml: string,
+  title: string,
+  body: string,
+  opts: { badge?: string; accent?: string; countText?: string; extraClass?: string } = {}
+): string {
+  const styleAttr = opts.accent ? `style="--chip-col:${opts.accent};"` : '';
+  return `
+    <button
+      class="mini-info-icon ${opts.extraClass ?? ''}"
+      ${styleAttr}
+      data-info-title="${encodeURIComponent(title)}"
+      data-info-body="${encodeURIComponent(body)}"
+      ${opts.badge ? `data-info-badge="${encodeURIComponent(opts.badge)}"` : ''}
+      ${opts.accent ? `data-info-accent="${encodeURIComponent(opts.accent)}"` : ''}
+      aria-label="${escapeHtml(title)}"
+    >
+      ${iconHtml}
+      ${opts.countText ? `<span class="mini-chip-count">${escapeHtml(opts.countText)}</span>` : ''}
+    </button>
+  `;
+}
+
 function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   const h = state.hero;
   const zMeta = getZoneMeta(state.zone);
   const heroRunes = getHeroRunes(h);
   const runeSlots = Array.from({ length: 5 }, (_, i) => {
     const kind = heroRunes[i];
-    if (!kind) return `<span class="rune-slot-wrap" title="Tom runplats (${i + 1}/5)">${renderEmptyRuneSlotSvg(25)}</span>`;
+    if (!kind) {
+      return infoIconBtn(
+        renderEmptyRuneSlotSvg(24),
+        `Tom runplats (${i + 1}/5)`,
+        'Vinn en strid på kartan för att välja 1 av 2 Kraftrunor! Vid 5 tända runor förvandlas din hjälte och bossporten öppnas.',
+        { badge: 'Run-cirkeln', accent: '#6b7280', extraClass: 'rune-topbar-btn empty' }
+      );
+    }
     const def = RUNE_DEFS[kind];
-    return `<span class="rune-slot-wrap anim-rune" title="${def.name}: ${def.desc}">${renderRuneStoneSvg(kind, 25)}</span>`;
+    return infoIconBtn(
+      renderRuneStoneSvg(kind, 24),
+      `${def.name} (${def.shortPower})`,
+      def.desc,
+      { badge: 'Aktiv Kraftruna', accent: def.color, extraClass: 'rune-topbar-btn anim-rune' }
+    );
   }).join('');
-  const stageLabel = heroTitle(h.stage, h.heroId);
   const name = playerDisplayName(ctx);
   const zonePillClass =
     state.zone === 4 ? 'pill-temple' : state.zone === 3 ? 'pill-outpost' : state.zone === 2 ? 'pill-swamp' : '';
-  const heroPillClass =
-    h.heroId === 'plague_necro' ? 'pill-swamp' : h.heroId === 'berserker' ? 'pill-attack' : '';
 
   const backBtn =
     state.screen === 'map'
       ? '<button data-action="to-setup" class="btn-back" aria-label="Tillbaka till menyn">← Meny</button>'
-      : '<button data-action="back-to-map" class="btn-back" aria-label="Tillbaka till kortkartan">← Tillbaka till kartan</button>';
+      : '<button data-action="back-to-map" class="btn-back" aria-label="Tillbaka till kortkartan">← Karta</button>';
 
   return `
     <header class="panel topbar">
       <div class="topbar-left">
         ${backBtn}
-        <div class="hero-badge-img">${heroImg(h.stage, 46, '', h.heroId)}</div>
+        <div class="hero-badge-img">${heroImg(h.stage, 44, '', h.heroId)}</div>
         <div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-            <strong style="font-size:17px;">${name}</strong>
-            <span class="pill ${heroPillClass}">${stageLabel}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:16.5px;">${name}</strong>
             <span class="pill ${zonePillClass}">${zMeta.shortLabel}: ${zMeta.name}</span>
           </div>
           <div class="stat-row">
-            <span title="Hälsa" class="hl-heal">${uiIcon('ui_heart', 19)} ${h.hp}/${h.maxHp}</span>
-            <span title="Guldmynt" class="hl-gold">${uiIcon('ui_gold', 19)} ${h.gold} guld</span>
-            <span class="muted">${uiIcon('ui_card_back', 19)} ${h.deck.length} kort</span>
+            <span title="Hälsa" class="hl-heal">${uiIcon('ui_heart', 18)} ${h.hp}/${h.maxHp}</span>
+            <span title="Guldmynt" class="hl-gold">${uiIcon('ui_gold', 18)} ${h.gold}</span>
+            <button data-action="toggle-deck" class="topbar-deck-btn" aria-label="Visa din kortlek (${h.deck.length} kort)">
+              ${uiIcon('ui_card_back', 17)} <span>${h.deck.length}</span>
+            </button>
           </div>
         </div>
       </div>
 
       <div class="topbar-right">
-        <div class="rune-tray" title="Samla 5 runstenar för uppgradering och bossport!">
-          <span class="xs muted" style="font-weight:800;margin-right:4px;">Runstenar</span>
+        <div class="rune-tray" aria-label="Samlade kraftrunor (${h.runes} av 5)">
           ${runeSlots}
         </div>
-        <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 19)} Vuxen</button>
+        <button data-action="toggle-parent" class="btn-secondary" style="padding:8px 11px;" aria-label="Vuxenmeny">${uiIcon('ui_gear', 19)}</button>
       </div>
     </header>
   `;
@@ -629,12 +661,19 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
 
   const heroDef = getHeroDef(h.heroId);
   const nextStageTitle = heroDef.stageTitles[state.zone];
-  const nextStageHp = heroDef.stageHpBonus[state.zone];
-  const nextStageCard = heroDef.upgradeCards[state.zone].name;
   const nextEvoText =
     h.stage >= state.zone
-      ? `${nextStageTitle}! +${nextStageHp} Max-HP & ${nextStageCard}.`
-      : `${Math.max(0, 5 - h.runes)} röda runstenar kvar till ${nextStageTitle}!`;
+      ? `${nextStageTitle}!`
+      : `${Math.max(0, 5 - h.runes)} runor kvar till ${nextStageTitle}`;
+
+  const heroRunes = getHeroRunes(h);
+  const runeSummaries = summarizeActiveRunePowers(heroRunes);
+  const powersBody =
+    `${heroDef.name}: ${getHeroPassiveLabel(h.heroId, h.stage)}` +
+    (h.bonusDmg > 0 ? `\n\nFörbjuden Gnista: +${h.bonusDmg} extra attackskada.` : '') +
+    (runeSummaries.length
+      ? `\n\nAktiva Kraftrunor:\n${runeSummaries.map(s => `• ${s.name}${s.count > 1 ? ` ×${s.count}` : ''}: ${s.bonusText}`).join('\n')}`
+      : '\n\nVinn strider för att samla upp till 5 Kraftrunor i zonen!');
 
   return `
     ${renderTopBar(state, ctx)}
@@ -642,14 +681,14 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
       <section class="panel section-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
-            <h2 class="title-md">Kortkarta - ${zMeta.fullName}</h2>
-            <p class="small muted" style="margin:4px 0 0;">
+            <h2 class="title-md">${zMeta.fullName}</h2>
+            <p class="xs muted" style="margin:3px 0 0;">
               ${bossUnlocked
-                ? `Runporten är öppen! Gå till <strong class="hl-boss">${mapBoss.name}</strong> nere till höger eller handla i shopen först.`
-                : `Välj ett kort bredvid dig. Avklarade kort avslöjar kartan under! Samla <strong class="hl-dmg">5 röda runstenar (${h.runes}/5)</strong>.`}
+                ? `Runporten är öppen! Utmana <strong class="hl-boss">${mapBoss.name}</strong> nere till höger.`
+                : `Klicka på ett kort bredvid dig • <strong class="hl-dmg">${h.runes}/5 Kraftrunor</strong>`}
             </p>
           </div>
-          <button data-action="go-camp" class="btn-secondary">${uiIcon('camp', 22)} Vila i lägret</button>
+          <button data-action="go-camp" class="btn-secondary">${uiIcon('camp', 20)} Läger</button>
         </div>
 
         <div class="map-board-wrap">
@@ -658,53 +697,43 @@ function renderMapScreen(state: GameState, ctx: ProfileViewContext): string {
         </div>
       </section>
 
-      <aside class="panel section-stack">
-        <div style="display:flex;align-items:center;gap:12px;">
-          ${heroImg(h.stage, 72, '', h.heroId)}
-          <div>
+      <aside class="panel section-stack map-sidebar-compact">
+        <div style="display:flex;align-items:center;gap:11px;">
+          ${heroImg(h.stage, 66, '', h.heroId)}
+          <div style="min-width:0;">
             <div class="eyebrow">${heroDef.name}</div>
-            <strong class="card-title">${heroTitle(h.stage, h.heroId)}${h.stage > 0 ? ` (Stadie ${h.stage})` : ''}</strong>
-            <div class="xs muted" style="margin-top:3px;">${formatGameText(nextEvoText)}</div>
+            <strong class="card-title">${heroTitle(h.stage, h.heroId)}${h.stage > 0 ? ` (${h.stage})` : ''}</strong>
+            <div class="xs muted" style="margin-top:2px;">${nextEvoText}</div>
           </div>
         </div>
 
-        <div class="xs hero-passive-box ${h.heroId === 'plague_necro' ? 'necro' : h.heroId === 'berserker' ? 'berserker' : ''}">
-          <strong>
-            ${h.heroId === 'plague_necro'
-              ? `${uiIcon('ui_poison', 16)} Pestkraft:`
-              : h.heroId === 'berserker'
-                ? `${uiIcon('card_fire', 16)} Bestkraft:`
-                : `${uiIcon('runestone', 16)} Magikraft:`}
-          </strong>
-          ${formatGameText(getHeroPassiveLabel(h.heroId, h.stage))}
-        </div>
+        ${renderRuneCircleAltar(heroRunes, state.zone)}
 
-        ${renderRuneCircleAltar(getHeroRunes(h), state.zone)}
-
-        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="eyebrow">Din kortlek (${h.deck.length})</span>
-            ${h.bonusDmg + countHeroRune(h, 'fire') > 0 ? `<span class="xs hl-heal" style="font-weight:900;">+${h.bonusDmg + countHeroRune(h, 'fire')} attackskada</span>` : ''}
-          </div>
-          <div class="deck-list">
-            ${h.deck.map(c => `
-              <div class="deck-row">
-                <span class="deck-card-label">${renderCardIcon(c.id, c.icon, 24, false)}<span>${c.name}</span></span>
-                <span style="font-weight:800;white-space:nowrap;">
-                  ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + h.bonusDmg + countHeroRune(h, 'fire')}${uiIcon('ui_sword', 17)}</span> ` : ''}
-                  ${c.summonSkeletons ? `<span class="hl-heal">+${c.summonSkeletons}🦴</span> ` : ''}
-                  ${c.rot ? `<span class="hl-heal">+${c.rot}${uiIcon('ui_poison', 16)}</span> ` : ''}
-                  ${c.shield ? `<span class="hl-shield">+${c.shield}${uiIcon('ui_shield', 17)}</span> ` : ''}
-                  ${c.counter ? `<span class="hl-gold">↩${c.counter}</span> ` : ''}
-                  ${c.heal ? `<span class="hl-heal">+${c.heal}${uiIcon('ui_heart', 17)}</span>` : ''}
-                </span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="xs muted" style="background:rgba(20,17,15,0.8);border:1px solid var(--border);border-radius:12px;padding:12px;">
-          <strong class="hl-gold">Risk & belöning:</strong> Förlorar du en strid behåller du alla <strong class="hl-dmg">runstenar</strong>, men tappar <strong class="hl-gold">40% av ditt ospenderade guld</strong>. Handla i ${uiIcon('shop', 19)} Smugglarshopen i tid!
+        <div class="sidebar-icon-dock">
+          <button data-action="toggle-deck" class="sidebar-dock-btn">
+            ${uiIcon('ui_card_back', 22)}
+            <span>Kortlek (${h.deck.length})</span>
+          </button>
+          <button
+            class="sidebar-dock-btn"
+            data-info-title="${encodeURIComponent(`${heroDef.name}s krafter`)}"
+            data-info-body="${encodeURIComponent(powersBody)}"
+            data-info-badge="${encodeURIComponent('Hjältekraft & Runor')}"
+            data-info-accent="${encodeURIComponent('#fbbf24')}"
+          >
+            ${uiIcon(h.heroId === 'plague_necro' ? 'ui_poison' : h.heroId === 'berserker' ? 'card_fire' : 'runestone', 22)}
+            <span>Krafter</span>
+          </button>
+          <button
+            class="sidebar-dock-btn"
+            data-info-title="${encodeURIComponent('Risk & belöning på kartan')}"
+            data-info-body="${encodeURIComponent('• Förlorar du en strid behåller du alla Kraftrunor och kort, men tappar 40% av ditt ospenderade guld.\n• Handla i Smugglarshopen i tid!\n• Vila vid Lägerelden när du behöver full HP.')}"
+            data-info-badge="${encodeURIComponent('Speltips')}"
+            data-info-accent="${encodeURIComponent('#38bdf8')}"
+          >
+            ${svgMiniIcon('hint', 22)}
+            <span>Tips</span>
+          </button>
         </div>
       </aside>
     </div>
@@ -851,84 +880,135 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
     `<span class="magic-orb ${isNecro ? 'necro-orb' : isBerserker ? 'rage-orb' : ''} ${i < charge ? 'filled' : ''}"></span>`
   ).join('');
 
+  const ultInfoTitle = isNecro ? 'Benkraft & Pestarmé' : isBerserker ? 'Vrede & Bestvrål' : 'Röd Supermagi';
+  const ultInfoBody = isNecro
+    ? `Varje rätt svar ger +1 Benkraft. När ett Pestskelett offras för att rädda dig får du också +1 Benkraft!\n\nVid 4/4 kan du kalla Pestarmén gratis: 3 Pestskelett anfaller + ${ultDmg} skada + 3 Röta.`
+    : isBerserker
+      ? `Varje träff ger +1 Vrede. Tar du skada får du +${dmgRageGain} Vrede!\n\nVid 4/4 kan du släppa loss Bestvrål gratis: 3 snabba slag + KROSS (${ultDmg} skada) och läker +${ultHeal} HP.`
+      : `Varje rätt svar ger +1 röd laddning.\n\nVid 4/4 kan du släppa loss Blodstorm gratis: ${ultDmg} skada och +3 Sköld utan fråga!`;
+
+  const ultHelpBtn = infoIconBtn('<span class="mini-q-mark">?</span>', ultInfoTitle, ultInfoBody, {
+    badge: 'Superkraft',
+    accent: isNecro ? '#4ade80' : '#fbbf24',
+    extraClass: 'ult-help-btn'
+  });
+
   const ultimateBarHtml = isNecro
     ? `
       <div class="ult-bar necro-bar ${ultReady ? 'ready' : ''}">
         <div class="ult-bar-left">
-          <span class="ult-title">${uiIcon('ui_poison', 22)} BENKRAFT</span>
+          <span class="ult-title">${uiIcon('ui_poison', 20)} Benkraft</span>
           <div class="magic-orb-row" aria-label="Benkraft ${charge} av 4">${chargeOrbs}</div>
-          <span class="xs" style="font-weight:900;color:${ultReady ? '#bef264' : '#86efac'};">
-            ${ultReady ? 'PESTARMÉ REDO!' : `${charge}/4 Benkraft`}
-          </span>
+          <span class="xs" style="font-weight:900;color:${ultReady ? '#bef264' : '#86efac'};">${charge}/4</span>
         </div>
-        ${ultReady && cb.phase === 'choose_card'
-          ? `<button data-action="cast-ultimate" class="btn-ult btn-ult-necro">${uiIcon('ui_poison', 20)} KALLA PESTARMÉ! (3🦴 + ${ultDmg}${uiIcon('ui_sword', 17)} + 3 Röta)</button>`
-          : `<span class="xs rage-rule-hint">Rätt svar = +1 • <strong>Skelett-offer = +1 Benkraft!</strong></span>`}
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${ultReady && cb.phase === 'choose_card'
+            ? `<button data-action="cast-ultimate" class="btn-ult btn-ult-necro">${uiIcon('ui_poison', 19)} PESTARMÉ! (${ultDmg}${uiIcon('ui_sword', 16)})</button>`
+            : ultHelpBtn}
+        </div>
       </div>
     `
     : isBerserker
       ? `
         <div class="ult-bar rage-bar ${ultReady ? 'ready' : ''} ${cb.rageFlash ? 'rage-flash' : ''}">
           <div class="ult-bar-left">
-            <span class="ult-title">${uiIcon('card_fire', 22)} VREDE</span>
+            <span class="ult-title">${uiIcon('card_fire', 20)} Vrede</span>
             <div class="magic-orb-row" aria-label="Vrede ${charge} av 4">${chargeOrbs}</div>
-            <span class="xs" style="font-weight:900;color:${ultReady ? '#fde047' : '#fca5a5'};">
-              ${ultReady ? 'FULL VREDE!' : `${charge}/4 Vrede`}
-            </span>
-            ${cb.rageFlash ? `<span class="pill pill-attack rage-gain-badge">+${dmgRageGain} VREDE AV SKADA!</span>` : ''}
+            <span class="xs" style="font-weight:900;color:${ultReady ? '#fde047' : '#fca5a5'};">${charge}/4</span>
+            ${cb.rageFlash ? `<span class="pill pill-attack rage-gain-badge">+${dmgRageGain}!</span>` : ''}
           </div>
-          ${ultReady && cb.phase === 'choose_card'
-            ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BESTVRÅL! (${ultDmg}${uiIcon('ui_sword', 18)} + ${ultHeal}${uiIcon('ui_heart', 18)})</button>`
-            : `<span class="xs rage-rule-hint">Träff = +1 Vrede • <strong>Tar du skada = +${dmgRageGain} Vrede!</strong></span>`}
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${ultReady && cb.phase === 'choose_card'
+              ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 20)} BESTVRÅL! (${ultDmg}${uiIcon('ui_sword', 16)})</button>`
+              : ultHelpBtn}
+          </div>
         </div>
       `
       : `
         <div class="ult-bar ${ultReady ? 'ready' : ''}">
           <div class="ult-bar-left">
-            <span class="ult-title">${uiIcon('card_fire', 22)} Röd Supermagi</span>
+            <span class="ult-title">${uiIcon('card_fire', 20)} Supermagi</span>
             <div class="magic-orb-row" aria-label="Magiladdning ${charge} av 4">${chargeOrbs}</div>
-            <span class="xs muted" style="font-weight:800;">${ultReady ? 'FULL LADDNING!' : `${charge}/4 rätt`}</span>
+            <span class="xs muted" style="font-weight:800;">${charge}/4</span>
           </div>
-          ${ultReady && cb.phase === 'choose_card'
-            ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 22)} SLÄPP LOSS BLODSTORM (${ultDmg}${uiIcon('ui_sword', 18)} + 3${uiIcon('ui_shield', 18)})</button>`
-            : `<span class="xs muted">${ultReady ? 'Redo på din tur!' : 'Fyll 4/4 för gratis superattack!'}</span>`}
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${ultReady && cb.phase === 'choose_card'
+              ? `<button data-action="cast-ultimate" class="btn-ult">${uiIcon('card_storm', 20)} BLODSTORM! (${ultDmg}${uiIcon('ui_sword', 16)})</button>`
+              : ultHelpBtn}
+          </div>
         </div>
       `;
 
   let actionPanel = '';
 
   const activeRuneSummaries = summarizeActiveRunePowers(getHeroRunes(h));
-  const activeRunesStripHtml = activeRuneSummaries.length
-    ? `
-      <div class="combat-runes-strip">
-        ${activeRuneSummaries
-          .map(
-            s => `
-            <span class="rune-power-pill compact" style="border-color:${s.color}88;background:${s.color}1a;color:#fef3c7;" title="${RUNE_DEFS[s.kind].desc}">
-              ${renderRuneStoneSvg(s.kind, 16)}
-              <span>${s.name}${s.count > 1 ? ` ×${s.count}` : ''} (${s.bonusText})</span>
-            </span>
-          `
-          )
-          .join('')}
-      </div>
-    `
-    : '';
+  const dockIcons: string[] = activeRuneSummaries.map(s => {
+    const def = RUNE_DEFS[s.kind];
+    return infoIconBtn(
+      renderRuneStoneSvg(s.kind, 22),
+      `${def.name}${s.count > 1 ? ` ×${s.count}` : ''} (${s.bonusText})`,
+      def.desc,
+      { badge: 'Kraftruna', accent: s.color, countText: s.count > 1 ? `×${s.count}` : undefined }
+    );
+  });
+  if (isNecro && cb.skeletons > 0) {
+    dockIcons.push(
+      infoIconBtn(
+        '<span style="font-size:16px;line-height:1;">🦴</span>',
+        `Pestskelett (${cb.skeletons}/3)`,
+        `Varje tur gör dina ${cb.skeletons} Pestskelett ${cb.skeletons * skelUnitDmg} skada och +${cb.skeletons} Röta på fienden. De kan också offra sig för att stoppa en attack!`,
+        { badge: 'Armé', accent: '#4ade80', countText: String(cb.skeletons) }
+      )
+    );
+  }
+  if (isBerserker && h.stage >= 2) {
+    dockIcons.push(
+      infoIconBtn(
+        uiIcon('ui_heart', 18),
+        'Besthand (Helande slag)',
+        'När Bestkämpen gör 6 eller mer skada i en träff läker han automatiskt +2 HP!',
+        { badge: 'Hjältekraft', accent: '#ef4444' }
+      )
+    );
+  }
+  if (state.settings.speedCrit) {
+    dockIcons.push(
+      infoIconBtn(
+        uiIcon('card_bolt', 18),
+        'Blixtsvar (+2 CRIT)',
+        'Svara rätt snabbt (utan ledtråd) för att få +2 extra skada i CRIT-bonus! Ingen straff om du tar god tid på dig.',
+        { badge: 'Bonus', accent: '#fbbf24' }
+      )
+    );
+  }
+  if (cb.combo >= 2) {
+    dockIcons.push(
+      infoIconBtn(
+        uiIcon('card_fire', 18),
+        `${cb.combo} i rad-COMBO!`,
+        `Du har svarat rätt ${cb.combo} gånger i rad! Alla attacker får +1 kombobonus (och ännu mer med Blixtruna).`,
+        { badge: 'Kombo', accent: '#f97316', countText: `×${cb.combo}` }
+      )
+    );
+  }
+  if (cb.lockedCardIdx !== null) {
+    dockIcons.push(
+      infoIconBtn(
+        uiIcon('ui_lock', 18),
+        'Magiförbud!',
+        'Ärkeinkvisitorn har låst 1 av dina 3 kort denna tur. Spela ett av de andra två korten!',
+        { badge: 'Låst kort', accent: '#f87171' }
+      )
+    );
+  }
 
   if (cb.phase === 'choose_card') {
     actionPanel = `
-      <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
         ${ultimateBarHtml}
-        ${activeRunesStripHtml}
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <strong class="small">Välj ett kort att spela (Tur ${cb.turn}):</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            ${cb.lockedCardIdx !== null ? `<span class="pill barrier-pill">${uiIcon('ui_lock', 15)} 1 kort förbjudet denna tur!</span>` : ''}
-            ${isNecro && cb.skeletons > 0 ? `<span class="pill pill-swamp">🦴 ${cb.skeletons}/3 Pestskelett (${cb.skeletons * skelUnitDmg} skada + ${cb.skeletons} Röta/tur)</span>` : ''}
-            ${isBerserker && h.stage >= 2 ? `<span class="pill pill-swamp">${uiIcon('ui_heart', 15)} Besthand: 6+ skada = +2 HP</span>` : ''}
-            ${state.settings.speedCrit ? `<span class="pill hl-gold">${uiIcon('card_bolt', 16)} Snabbt rätt svar = +2 CRIT!</span>` : ''}
-            ${cb.combo >= 2 ? `<span class="pill pill-attack">${uiIcon('card_fire', 16)} ${cb.combo} i rad-COMBO (+1 bonus)</span>` : ''}
-          </div>
+        <div class="combat-choose-row">
+          <strong class="small">Tur ${cb.turn} • Välj ett kort:</strong>
+          ${dockIcons.length ? `<div class="mini-icon-dock">${dockIcons.join('')}</div>` : ''}
         </div>
         <div class="grid-3">
           ${cb.hand.map((card, idx) => {
@@ -1126,37 +1206,152 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
     `;
   }
 
-  const weaknessBadge =
-    e.weakness === 'fire'
-      ? `<span class="pill pill-attack" style="font-size:12px;">${uiIcon('card_fire', 16)} Svag mot Eld (+2)</span>`
-      : e.weakness === 'bolt'
-        ? `<span class="pill pill-shield" style="font-size:12px;">${uiIcon('card_bolt', 16)} Blixt slår genom sköld</span>`
-        : '';
+  const heroStatusIcons: string[] = [];
+  if (cb.heroCounter > 0) {
+    heroStatusIcons.push(
+      infoIconBtn(
+        uiIcon('ui_sword', 18),
+        `Mot-smäll redo (${cb.heroCounter} skada)`,
+        `När fienden anfaller slår du automatiskt tillbaka med ${cb.heroCounter} skada!`,
+        { badge: 'Status', accent: '#fbbf24', countText: `↩${cb.heroCounter}` }
+      )
+    );
+  }
+  if (cb.stickyPenalty > 0) {
+    heroStatusIcons.push(
+      infoIconBtn(
+        '<span style="font-size:15px;">🟢</span>',
+        `Klibbigt Slem (-${cb.stickyPenalty} sköld)`,
+        `Ditt nästa skyddskort ger ${cb.stickyPenalty} mindre Sköld på grund av klibbigt slem.`,
+        { badge: 'Nackdel', accent: '#84cc16', countText: `-${cb.stickyPenalty}` }
+      )
+    );
+  }
+  if (cb.heroPoison > 0) {
+    const cureName = isNecro ? 'Själ-skörd' : isBerserker ? 'Stridsvrål' : 'Lila Brygd';
+    heroStatusIcons.push(
+      infoIconBtn(
+        uiIcon('ui_poison', 18),
+        `Förgiftad (${cb.heroPoison} turer)`,
+        `Du tar 1 giftskada i slutet av turen. Spela ${cureName} för att bota giftet direkt!`,
+        { badge: 'Gift', accent: '#22c55e', countText: String(cb.heroPoison) }
+      )
+    );
+  }
+
+  const enemyStatusIcons: string[] = [];
+  if (e.traitLabel) {
+    enemyStatusIcons.push(
+      infoIconBtn('<span class="mini-q-mark">i</span>', `${e.name}s specialknep`, e.traitLabel, {
+        badge: 'Fiendens knep',
+        accent: '#f59e0b'
+      })
+    );
+  }
+  if (e.weakness === 'fire') {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        uiIcon('card_fire', 18),
+        'Svag mot Eld (+2 skada)',
+        `${e.name} tar +2 extra skada från alla Eld-kort!`,
+        { badge: 'Svaghet', accent: '#ef4444' }
+      )
+    );
+  } else if (e.weakness === 'bolt') {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        uiIcon('card_bolt', 18),
+        'Svag mot Blixt',
+        `Blixt-kort skär rakt igenom ${e.name}s Sköld och krossar rustningen (+1 bonus)!`,
+        { badge: 'Svaghet', accent: '#38bdf8' }
+      )
+    );
+  }
+  if (e.dodge > 0) {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        '<span style="font-size:15px;">💨</span>',
+        `Undvika (${e.dodge})`,
+        `${e.name} swishar förbi ditt första vanliga slag! 1-2-Kombo, Pestskelett och Röta träffar ändå.`,
+        { badge: 'Fiendestatus', accent: '#38bdf8', countText: String(e.dodge) }
+      )
+    );
+  }
+  if (e.sunBarrier) {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        '<span style="font-size:15px;">☀️</span>',
+        'Solbarriär aktiv',
+        'Halverar skadan på ditt första slag och spricker sedan bort!',
+        { badge: 'Fiendestatus', accent: '#fde047' }
+      )
+    );
+  }
+  if (e.enraged) {
+    const rageTitle = e.trait === 'light_god_phases' ? 'Fas 2: Vredgad Sol (+3)' : 'Vildsvins-ilska (+2)';
+    const rageBody = e.trait === 'light_god_phases'
+      ? 'Ljusguden är under halva HP och slår +3 hårdare på alla attacker!'
+      : `${e.name} är rasande under halva HP och gör +2 extra skada!`;
+    enemyStatusIcons.push(
+      infoIconBtn('<span style="font-size:15px;">🔥</span>', rageTitle, rageBody, {
+        badge: 'Rasande!',
+        accent: '#ef4444',
+        countText: e.trait === 'light_god_phases' ? '+3' : '+2'
+      })
+    );
+  }
+  if (e.trait === 'thorn_shield' && e.shield > 0) {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        '<span style="font-size:15px;">🌿</span>',
+        'Taggsköld aktiv',
+        'Vanliga slag mot skölden sticks tillbaka 1 skada. Eld- och Blixtkort bränner rakt igenom utan stick!',
+        { badge: 'Fiendestatus', accent: '#4ade80' }
+      )
+    );
+  }
+  if (cb.enemyRot > 0) {
+    enemyStatusIcons.push(
+      infoIconBtn(
+        uiIcon('ui_poison', 18),
+        `${cb.enemyRot} Röta`,
+        `${e.name} tar ${cb.enemyRot} rötskada i slutet av turen (går rakt genom sköld!).`,
+        { badge: 'Röta', accent: '#84cc16', countText: String(cb.enemyRot) }
+      )
+    );
+  }
+
+  const intentCompactVal =
+    currentMove.type === 'charge'
+      ? `<strong class="hl-boss">🚨 ${currentMove.val}!</strong>`
+      : currentMove.type === 'shield'
+        ? `<strong class="hl-shield">+${currentMove.val}</strong>`
+        : `<strong class="hl-dmg">${currentMove.hits && currentMove.hits > 1 ? `${currentMove.hits}×` : ''}${currentMove.val}</strong>`;
 
   const skeletonsArenaHtml = isNecro
     ? `
       <div class="skel-squad-row" aria-label="Pestskelett ${cb.skeletons} av 3">
         ${Array.from({ length: 3 }, (_, i) =>
           i < cb.skeletons
-            ? `<span class="skel-slot filled">${skeletonMinionImg(46, h.stage >= 3)}</span>`
-            : `<span class="skel-slot empty" title="Ledig plats för Pestskelett">🦴</span>`
+            ? `<span class="skel-slot filled">${skeletonMinionImg(44, h.stage >= 3)}</span>`
+            : `<span class="skel-slot empty">🦴</span>`
         ).join('')}
       </div>
     `
     : '';
 
+  const isQuestionFocus = cb.phase === 'question' || cb.phase === 'charge_question';
+
   return `
     ${renderTopBar(state, ctx)}
-    <section class="panel section-stack">
+    <section class="panel section-stack ${isQuestionFocus ? 'combat-question-focus' : ''}">
       <div class="arena ${cb.arenaShake ? 'arena-shake' : ''}">
         ${renderEnvLayer(cb.envId)}
         ${renderCombatVfx(cb.vfx, cb.vfxSeq)}
         <div class="fighter-col">
           ${cb.heroFloat ? `<div class="float-dmg hero">${cb.heroFloat}</div>` : ''}
-          ${cb.heroCounter > 0 ? `<span class="pill counter-pill">${uiIcon('ui_sword', 16)} Mot-smäll redo: ${cb.heroCounter} skada!</span>` : ''}
-          ${cb.stickyPenalty > 0 ? `<span class="pill sticky-pill">🟢 Klibbigt slem (-${cb.stickyPenalty} nästa sköld)</span>` : ''}
-          ${cb.heroPoison > 0 ? `<span class="pill pill-swamp" style="font-size:12.5px;">${uiIcon('ui_poison', 17)} Gift (${cb.heroPoison} tur) • ${isNecro ? 'Själ-skörd botar' : isBerserker ? 'Stridsvrål botar' : 'Lila Brygd botar'}</span>` : ''}
-          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, 144, 'combat-sprite', h.heroId)}</div>
+          ${heroStatusIcons.length ? `<div class="status-icon-row">${heroStatusIcons.join('')}</div>` : ''}
+          <div class="${cb.heroAnim || 'anim-float'}">${heroImg(h.stage, isQuestionFocus ? 114 : 140, 'combat-sprite', h.heroId)}</div>
           ${skeletonsArenaHtml}
           <div class="hp-wrap">
             <div class="hp-meta">
@@ -1169,21 +1364,19 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
 
         <div class="fighter-col">
           ${cb.enemyFloat ? `<div class="float-dmg enemy">${cb.enemyFloat}</div>` : ''}
-          <div class="intent-pill ${currentMove.type === 'charge' ? 'charge' : ''}">
-            <span>${enemyMoveIcon(currentMove, 20)}</span>
-            <span>Fiendens kort: <strong>${currentMove.name}</strong> (${currentMove.type === 'charge' ? `<span class="hl-dmg">${currentMove.val}${uiIcon('ui_sword', 16)}!</span>` : formatGameText(currentMove.desc)})</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
-            ${e.traitLabel ? `<span class="pill trait-pill">${escapeHtml(e.traitLabel)}</span>` : ''}
-            ${e.dodge > 0 ? `<span class="pill dodge-pill">💨 UNDVIKA (${e.dodge})</span>` : ''}
-            ${e.sunBarrier ? `<span class="pill barrier-pill">☀️ SOLBARRIÄR (halv skada)</span>` : ''}
-            ${e.enraged && e.trait === 'boar_enrage' ? `<span class="pill enrage-pill">🔥 VILDSVINS-ILSKA (+2)</span>` : ''}
-            ${e.enraged && e.trait === 'light_god_phases' ? `<span class="pill enrage-pill">☀️ FAS 2: VREDGAD SOL (+3)</span>` : ''}
-            ${e.trait === 'thorn_shield' && e.shield > 0 ? `<span class="pill pill-swamp">🌿 TAGGSKÖLD (-1 HP vid slag)</span>` : ''}
-            ${weaknessBadge}
-            ${cb.enemyRot > 0 ? `<span class="pill rot-pill">${uiIcon('ui_poison', 16)} ${cb.enemyRot} Röta (-${cb.enemyRot} HP nästa tur!)</span>` : ''}
-          </div>
-          <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, e.isBoss ? 162 : 144, e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
+          <button
+            class="intent-pill compact ${currentMove.type === 'charge' ? 'charge' : ''}"
+            data-info-title="${encodeURIComponent(`Fiendens nästa drag: ${currentMove.name}`)}"
+            data-info-body="${encodeURIComponent(currentMove.desc)}"
+            data-info-badge="${encodeURIComponent(e.name)}"
+            data-info-accent="${encodeURIComponent(currentMove.type === 'charge' ? '#ef4444' : currentMove.type === 'shield' ? '#38bdf8' : '#f59e0b')}"
+          >
+            ${enemyMoveIcon(currentMove, 19)}
+            <span>${currentMove.name}</span>
+            ${intentCompactVal}
+          </button>
+          ${enemyStatusIcons.length ? `<div class="status-icon-row">${enemyStatusIcons.join('')}</div>` : ''}
+          <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, isQuestionFocus ? (e.isBoss ? 126 : 114) : (e.isBoss ? 158 : 140), e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
               <span>${e.name}</span>
@@ -1194,7 +1387,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         </div>
       </div>
 
-      <div class="combat-log">${formatGameText(cb.log)}</div>
+      ${!isQuestionFocus ? `<div class="combat-log">${formatGameText(cb.log)}</div>` : ''}
       ${actionPanel}
     </section>
   `;
@@ -2187,6 +2380,72 @@ function renderParentModal(state: GameState, ctx: ProfileViewContext): string {
   `;
 }
 
+function renderDeckModal(state: GameState): string {
+  if (!state.showDeckModal) return '';
+  const h = state.hero;
+  const totalBonus = h.bonusDmg + countHeroRune(h, 'fire');
+  return `
+    <div class="modal-backdrop deck-modal-backdrop">
+      <div class="modal-card anim-pop" style="max-width:520px;max-height:86vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <h3 class="title-md">${uiIcon('ui_card_back', 22)} Din kortlek (${h.deck.length} kort)</h3>
+            ${totalBonus > 0 ? `<p class="xs hl-heal" style="margin:3px 0 0;font-weight:800;">+${totalBonus} bonus på alla attackkort!</p>` : ''}
+          </div>
+          <button data-action="toggle-deck" class="btn-secondary">Stäng</button>
+        </div>
+        <div class="deck-list" style="max-height:none;">
+          ${h.deck
+            .map(
+              c => `
+              <div class="deck-row">
+                <span class="deck-card-label">
+                  ${renderCardIcon(c.id, c.icon, 28, false)}
+                  <div>
+                    <div style="font-weight:800;">${escapeHtml(c.name)}</div>
+                    <div class="xs muted">${escapeHtml(c.desc)}</div>
+                  </div>
+                </span>
+                <span style="font-weight:800;white-space:nowrap;">
+                  ${c.dmg ? `<span class="hl-dmg">${c.hits && c.hits > 1 ? `${c.hits}x` : ''}${c.dmg + totalBonus}${uiIcon('ui_sword', 16)}</span> ` : ''}
+                  ${c.summonSkeletons ? `<span class="hl-heal">+${c.summonSkeletons}🦴</span> ` : ''}
+                  ${c.rot ? `<span class="hl-heal">+${c.rot}${uiIcon('ui_poison', 15)}</span> ` : ''}
+                  ${c.shield ? `<span class="hl-shield">+${c.shield}${uiIcon('ui_shield', 16)}</span> ` : ''}
+                  ${c.counter ? `<span class="hl-gold">↩${c.counter}</span> ` : ''}
+                  ${c.heal ? `<span class="hl-heal">+${c.heal}${uiIcon('ui_heart', 16)}</span>` : ''}
+                </span>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderInfoPopup(state: GameState): string {
+  const info = state.infoPopup;
+  if (!info) return '';
+  const accent = info.accent || '#fbbf24';
+  const bodyHtml = escapeHtml(info.body).replace(/\n/g, '<br/>');
+  return `
+    <div class="info-popup-backdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(info.title)}">
+      <div class="info-popup-card anim-pop" style="--info-accent:${accent};">
+        <div class="info-popup-head">
+          <div>
+            ${info.badge ? `<div class="info-popup-badge">${escapeHtml(info.badge)}</div>` : ''}
+            <strong class="info-popup-title">${escapeHtml(info.title)}</strong>
+          </div>
+          <button data-action="close-info" class="info-popup-close" aria-label="Stäng">✕</button>
+        </div>
+        <p class="info-popup-body">${bodyHtml}</p>
+        <button data-action="close-info" class="btn-primary" style="width:100%;padding:9px 14px;font-size:14.5px;min-height:40px;">Fattar! ✓</button>
+      </div>
+    </div>
+  `;
+}
+
 export function renderApp(
   root: HTMLElement,
   state: GameState,
@@ -2205,5 +2464,11 @@ export function renderApp(
 
   const toastHtml = state.toast ? `<div class="toast anim-pop">${state.toast}</div>` : '';
   root.innerHTML =
-    body + renderComicAlbumModal(state, ctx) + renderParentModal(state, ctx) + renderAchievementBanner(state) + toastHtml;
+    body +
+    renderDeckModal(state) +
+    renderComicAlbumModal(state, ctx) +
+    renderParentModal(state, ctx) +
+    renderInfoPopup(state) +
+    renderAchievementBanner(state) +
+    toastHtml;
 }
