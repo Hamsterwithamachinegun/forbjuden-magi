@@ -1,4 +1,4 @@
-import type { Card, ChoiceScenario, EncounterEnv, EnemyTemplate, HeroId, ShopItem, ZoneId } from '../types';
+import type { Card, ChoiceScenario, EncounterEnv, EnemyMove, EnemyTemplate, HeroId, ShopItem, ZoneId } from '../types';
 
 /**
  * Flip to true once Nano Banana generates the 8 dedicated Zone 3 images:
@@ -1459,18 +1459,33 @@ export const AURELION_BOSS: EnemyTemplate = {
 export const LIGHT_GOD_BOSS: EnemyTemplate = {
   kind: 'light_god',
   name: 'LJUSGUDEN',
-  hp: 64,
+  hp: 56,
   gold: 75,
   isBoss: true,
   weakness: 'bolt',
   trait: 'light_god_phases',
-  traitLabel: 'Två faser: Vid halva HP vaknar VREDGAD SOL (+3 skada & +8 sköld)!',
+  traitLabel: 'Två former: Vid 0 HP vaknar hans sanna Supernova-form med en ny HP-mätare!',
   moves: [
     { name: 'Solstråle', type: 'attack', val: 10, icon: '☀️', desc: '10 skada' },
     { name: 'LJUSDOMEN!', type: 'charge', val: 16, icon: '🚨', desc: 'Laddar 16 skada! Bryt med 2 snabba svar!' },
     { name: 'Solmantel', type: 'shield', val: 10, icon: '🛡️', desc: '+10 Sköld & +5 HP', healsSelf: 5 },
     { name: 'Himmelsk dom', type: 'attack', val: 12, icon: '⚡', desc: '12 skada' }
   ]
+};
+
+export const LIGHT_GOD_PHASE2 = {
+  name: 'LJUSGUDEN: SUPERNOVA',
+  hp: 72,
+  startShield: 10,
+  heroHealBonus: 10,
+  speech: "THIS ISN'T EVEN MY FINAL FORM!",
+  traitLabel: 'FORM 2: SUPERNOVA! Bländande dubbelstrålar, kortlås och 20-skada SUPERNOVA!',
+  moves: [
+    { name: 'Tvilling-solstrålar', type: 'attack', val: 7, hits: 2, icon: '☀️', desc: '2x7 brännande solstrålar!' },
+    { name: 'SUPERNOVA!', type: 'charge', val: 20, icon: '🚨', desc: 'Laddar 20 skada! Bryt med 2 snabba svar!' },
+    { name: 'Bländande Lås', type: 'attack', val: 11, locksCard: true, icon: '🔒', desc: '11 skada & låser 1 kort nästa tur!' },
+    { name: 'Evigt Ljus', type: 'shield', val: 12, healsSelf: 6, icon: '✨', desc: '+12 Sköld & +6 HP!' }
+  ] as EnemyMove[]
 };
 
 export function getEnemyTemplates(zone: ZoneId): readonly EnemyTemplate[] {

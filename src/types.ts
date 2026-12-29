@@ -140,6 +140,7 @@ export interface ActiveEnemy extends EnemyTemplate {
   enraged: boolean;
   sunBarrier: boolean;
   moveIdx: number;
+  form?: 1 | 2;
 }
 
 export interface MapTile {
@@ -172,6 +173,7 @@ export type CombatVfx =
   | 'ultimate'
   | 'ultimate_berserker'
   | 'ultimate_necro'
+  | 'boss_supernova'
   | 'shield'
   | 'perfect_block'
   | 'heal'
@@ -192,7 +194,8 @@ export interface CombatState {
   combo: number;
   turn: number;
   hand: Card[];
-  phase: 'choose_card' | 'question' | 'feedback' | 'charge_question' | 'win';
+  phase: 'choose_card' | 'question' | 'feedback' | 'charge_question' | 'boss_transform' | 'win';
+  bossSpeech?: string;
   selectedCard: Card | null;
   multiHitStep: number;
   multiHitTotal: number;

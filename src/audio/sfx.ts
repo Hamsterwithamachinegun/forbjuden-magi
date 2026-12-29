@@ -275,6 +275,20 @@ export class SoundEngine {
       this.noiseBurst(0.22, 'bandpass', 1800, 600, 0.14, 0.14);
     }
   }
+
+  /** Blinding solar ascension fanfare when Ljusguden enters Form 2: SUPERNOVA! */
+  bossTransform(): void {
+    // Deep heavenly rumble + rising solar sweep
+    this.tone(92.5, 0.55, 'sawtooth', 0.18, 0, 185);
+    this.tone(185, 0.5, 'triangle', 0.15, 0.08, 554.37);
+    this.noiseBurst(0.45, 'bandpass', 900, 3200, 0.22, 0.12);
+    // Radiant golden supernova chord explosion
+    const chord = [293.66, 440, 587.33, 880, 1174.66];
+    chord.forEach((f, i) => {
+      this.tone(f, 0.62, i < 2 ? 'sawtooth' : 'triangle', 0.12, 0.34 + i * 0.03);
+    });
+    this.noiseBurst(0.42, 'highpass', 2400, 900, 0.2, 0.34);
+  }
 }
 
 export const SFX = new SoundEngine();

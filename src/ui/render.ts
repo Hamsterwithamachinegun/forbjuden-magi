@@ -820,6 +820,15 @@ function renderCombatVfx(vfx: string, seq: number): string {
       </div>
     `;
   }
+  if (vfx === 'boss_supernova') {
+    return `
+      <div class="vfx-layer" data-vfx-seq="${seq}">
+        <div class="vfx-supernova-flash"></div>
+        <div class="vfx-supernova-ring"></div>
+        <span class="vfx-comic-pop supernova">SUPERNOVA!!</span>
+      </div>
+    `;
+  }
   if (vfx === 'shield') {
     return `
       <div class="vfx-layer" data-vfx-seq="${seq}">
@@ -999,7 +1008,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
       infoIconBtn(
         uiIcon('ui_lock', 18),
         'Magiförbud!',
-        'Ärkeinkvisitorn har låst 1 av dina 3 kort denna tur. Spela ett av de andra två korten!',
+        `${e.name} har låst 1 av dina 3 kort denna tur. Spela ett av de andra två korten!`,
         { badge: 'Låst kort', accent: '#f87171' }
       )
     );
@@ -1207,6 +1216,24 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
         ${continueBtnHtml}
       </div>
     `;
+  } else if (cb.phase === 'boss_transform') {
+    const chWord = isNecro ? 'Benkraft' : isBerserker ? 'Vrede' : 'Magiladdning';
+    actionPanel = `
+      <div class="boss-transform-panel anim-pop">
+        <div class="eyebrow" style="color:#fde047;">☀️ FORM 2 VAKNAR!</div>
+        <div class="title-md" style="font-size:21px;color:#fef3c7;">${escapeHtml(e.name)}</div>
+        <div class="small" style="color:#fde68a;max-width:520px;line-height:1.45;">
+          Ljusguden spränger himlen i bländande solsken och reser sig med <strong>${e.maxHp} HP</strong>, <strong>+${e.shield} Sköld</strong>, <strong>Solbarriär</strong> och helt nya attacker!
+        </div>
+        <div class="boss-transform-pills">
+          <span class="pill hl-heal">${uiIcon('ui_heart', 16)} Andningspaus: +10 HP</span>
+          <span class="pill hl-gold">⚡ +1 ${chWord}</span>
+        </div>
+        <button type="button" data-action="continue-boss-phase2" class="btn-primary" style="padding:12px 24px;font-size:16px;min-height:46px;">
+          ⚔️ Ta fajten mot Form 2!
+        </button>
+      </div>
+    `;
   }
 
   const heroStatusIcons: string[] = [];
@@ -1290,17 +1317,23 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
       )
     );
   }
+  const isPhase2Boss = (e.form ?? 1) >= 2;
   if (e.enraged) {
-    const rageTitle = e.trait === 'light_god_phases' ? 'Fas 2: Vredgad Sol (+3)' : 'Vildsvins-ilska (+2)';
-    const rageBody = e.trait === 'light_god_phases'
-      ? 'Ljusguden är under halva HP och slår +3 hårdare på alla attacker!'
+    const rageTitle = isPhase2Boss ? 'Form 2: SUPERNOVA!' : 'Vildsvins-ilska (+2)';
+    const rageBody = isPhase2Boss
+      ? 'Ljusguden är i sin sanna Supernova-form med nya dubbelstrålar, kortlås och 20-skada SUPERNOVA!'
       : `${e.name} är rasande under halva HP och gör +2 extra skada!`;
     enemyStatusIcons.push(
-      infoIconBtn('<span style="font-size:15px;">🔥</span>', rageTitle, rageBody, {
-        badge: 'Rasande!',
-        accent: '#ef4444',
-        countText: e.trait === 'light_god_phases' ? '+3' : '+2'
-      })
+      infoIconBtn(
+        isPhase2Boss ? '<span style="font-size:15px;">🌟</span>' : '<span style="font-size:15px;">🔥</span>',
+        rageTitle,
+        rageBody,
+        {
+          badge: isPhase2Boss ? 'FORM 2' : 'Rasande!',
+          accent: isPhase2Boss ? '#fde047' : '#ef4444',
+          countText: isPhase2Boss ? 'II' : '+2'
+        }
+      )
     );
   }
   if (e.trait === 'thorn_shield' && e.shield > 0) {
@@ -1344,11 +1377,15 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
     : '';
 
   const isQuestionFocus = cb.phase === 'question' || cb.phase === 'charge_question';
+  const bossSpeechHtml =
+    cb.bossSpeech && !isQuestionFocus
+      ? `<div class="boss-speech-bubble anim-pop" role="status">"${escapeHtml(cb.bossSpeech)}"</div>`
+      : '';
 
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack ${isQuestionFocus ? 'combat-question-focus' : ''}">
-      <div class="arena ${cb.arenaShake ? 'arena-shake' : ''}">
+      <div class="arena ${cb.arenaShake ? 'arena-shake' : ''} ${isPhase2Boss ? 'arena-supernova' : ''}">
         ${renderEnvLayer(cb.envId)}
         ${renderCombatVfx(cb.vfx, cb.vfxSeq)}
         <div class="fighter-col">
@@ -1367,6 +1404,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
 
         <div class="fighter-col">
           ${cb.enemyFloat ? `<div class="float-dmg enemy">${cb.enemyFloat}</div>` : ''}
+          ${bossSpeechHtml}
           <button
             class="intent-pill compact ${currentMove.type === 'charge' ? 'charge' : ''}"
             data-info-title="${encodeURIComponent(`Fiendens nästa drag: ${currentMove.name}`)}"
@@ -1379,13 +1417,13 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             ${intentCompactVal}
           </button>
           ${enemyStatusIcons.length ? `<div class="status-icon-row">${enemyStatusIcons.join('')}</div>` : ''}
-          <div class="${cb.enemyAnim || 'anim-float'}">${enemyImg(e.kind, isQuestionFocus ? (e.isBoss ? 126 : 114) : (e.isBoss ? 158 : 140), e.isBoss ? 'combat-boss-sprite' : 'combat-sprite')}</div>
+          <div class="${cb.enemyAnim || 'anim-float'} ${isPhase2Boss ? 'boss-supernova-wrap' : ''}">${enemyImg(e.kind, isQuestionFocus ? (e.isBoss ? 126 : 114) : (e.isBoss ? 158 : 140), `${e.isBoss ? 'combat-boss-sprite' : 'combat-sprite'} ${isPhase2Boss ? 'boss-supernova-sprite' : ''}`.trim())}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
-              <span>${e.name}</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">${e.name}${isPhase2Boss ? '<span class="phase2-badge">FORM 2</span>' : ''}</span>
               <span><span class="hl-dmg">${uiIcon('ui_heart', 17)} ${e.hp}/${e.maxHp}</span> ${e.shield > 0 ? `<span class="hl-shield">${uiIcon('ui_shield', 17)} ${e.shield}</span>` : ''}</span>
             </div>
-            <div class="hp-track"><div class="hp-fill enemy" style="width:${enemyPct}%"></div></div>
+            <div class="hp-track"><div class="hp-fill enemy ${isPhase2Boss ? 'phase2' : ''}" style="width:${enemyPct}%"></div></div>
           </div>
         </div>
       </div>

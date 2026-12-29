@@ -16,6 +16,8 @@ import {
   getShopItemPrice,
   HERO_DEFS,
   isShopItemMaxed,
+  LIGHT_GOD_BOSS,
+  LIGHT_GOD_PHASE2,
   NECRO_STARTER_DECK,
   NECRO_UPGRADE_STAGE1,
   NECRO_UPGRADE_STAGE2,
@@ -641,6 +643,14 @@ if (!altarHtml.includes('Bossport upplåst!') || !altarHtml.includes('<svg')) {
   throw new Error('Expected full 5/5 Run-cirkel altar SVG with Bossport upplåst!');
 }
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
+// 12. Verify Light God Form 2: SUPERNOVA & comic speech bubble quote
+if (LIGHT_GOD_BOSS.hp !== 56 || LIGHT_GOD_PHASE2.hp !== 72 || LIGHT_GOD_PHASE2.moves.length !== 4) {
+  throw new Error('Unexpected Light God Form 1 / Form 2 stats or moveset');
+}
+if (LIGHT_GOD_PHASE2.speech !== "THIS ISN'T EVEN MY FINAL FORM!") {
+  throw new Error(`Unexpected Light God Form 2 speech: ${LIGHT_GOD_PHASE2.speech}`);
+}
+
+console.log('Zone 1-4 Complete Campaign + Light God Form 2 + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

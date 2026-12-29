@@ -17,6 +17,7 @@ import {
   getZoneEnvironments,
   getZoneMeta,
   isShopItemMaxed,
+  LIGHT_GOD_PHASE2,
   normalizeHeroId,
   READY_OPTIONAL_ART,
   SHOP_CATALOG
@@ -729,7 +730,8 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
       dodge: startsWithDodge,
       enraged: false,
       sunBarrier: template.trait === 'sun_barrier',
-      moveIdx: 0
+      moveIdx: 0,
+      form: 1
     },
     heroShield: startShield,
     heroCounter: 0,
@@ -742,6 +744,7 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     turn: 1,
     hand: drawHand(state.hero.deck, 3),
     phase: 'choose_card',
+    bossSpeech: undefined,
     selectedCard: null,
     multiHitStep: 0,
     multiHitTotal: 1,
@@ -794,12 +797,6 @@ function checkEnemyMidFightTraits(): void {
     cb.enemy.enraged = true;
     cb.enemy.shield += 6;
     const msg = ' SLEM-KLYVNING! Giant Slime skapar +6 slemsköld (Eld smälter den)!';
-    cb.log += msg;
-    if (cb.feedback) cb.feedback.text += msg;
-  } else if (cb.enemy.trait === 'light_god_phases') {
-    cb.enemy.enraged = true;
-    cb.enemy.shield += 8;
-    const msg = ' FAS 2: VREDGAD SOL! Ljusguden flammar upp (+3 skada & +8 Sköld)!';
     cb.log += msg;
     if (cb.feedback) cb.feedback.text += msg;
   }
@@ -912,10 +909,11 @@ function selectCard(cardIdx: number): void {
   if (!cb || cb.phase !== 'choose_card') return;
   if (cb.lockedCardIdx === cardIdx) {
     SFX.wrong();
-    showToast('Det kortet är låst av Ärkeinkvisitorn denna tur! Välj ett av dina andra kort.');
+    showToast('Det kortet är låst denna tur! Välj ett av dina andra kort.');
     return;
   }
   SFX.click();
+  cb.bossSpeech = undefined;
   const card = cb.hand[cardIdx];
   cb.selectedCard = card;
   cb.multiHitTotal = card.hits && card.hits > 1 ? card.hits : 1;
@@ -967,9 +965,70 @@ function startChargeQuestion(): void {
   }
 }
 
+function triggerLightGodSecondForm(): void {
+  const cb = state.combat;
+  if (!cb) return;
+  clearBossTimer();
+
+  cb.enemy.form = 2;
+  cb.enemy.name = LIGHT_GOD_PHASE2.name;
+  cb.enemy.maxHp = LIGHT_GOD_PHASE2.hp;
+  cb.enemy.hp = LIGHT_GOD_PHASE2.hp;
+  cb.enemy.shield = LIGHT_GOD_PHASE2.startShield;
+  cb.enemy.sunBarrier = true;
+  cb.enemy.enraged = true;
+  cb.enemy.moves = LIGHT_GOD_PHASE2.moves.map(m => ({ ...m }));
+  cb.enemy.moveIdx = 0;
+  cb.enemy.traitLabel = LIGHT_GOD_PHASE2.traitLabel;
+  cb.enemyRot = 0;
+  cb.lockedCardIdx = null;
+  cb.selectedCard = null;
+  cb.multiHitStep = 0;
+  cb.multiHitTotal = 1;
+  cb.bossSpeech = LIGHT_GOD_PHASE2.speech;
+
+  const healAmt = Math.min(LIGHT_GOD_PHASE2.heroHealBonus, state.hero.maxHp - state.hero.hp);
+  state.hero.hp += healAmt;
+  state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
+  const chargeWord =
+    state.hero.heroId === 'plague_necro'
+      ? '+1 Benkraft'
+      : state.hero.heroId === 'berserker'
+        ? '+1 Vrede'
+        : '+1 Magiladdning';
+
+  cb.heroFloat = healAmt > 0 ? `+${healAmt} HP & ${chargeWord}!` : `${chargeWord}!`;
+  cb.enemyFloat = '☀️ FORM 2: SUPERNOVA!';
+  cb.enemyAnim = 'anim-boss-ascend';
+  cb.heroAnim = 'anim-heal';
+  triggerVfx('boss_supernova', true);
+  SFX.bossTransform();
+
+  cb.phase = 'boss_transform';
+  cb.feedback = null;
+  cb.log = `Ljusguden spränger templet i bländande guld! Form 2: ${LIGHT_GOD_PHASE2.name} (${LIGHT_GOD_PHASE2.hp} HP & +${LIGHT_GOD_PHASE2.startShield} Sköld) vaknar! Du hämtar andan (${healAmt > 0 ? `+${healAmt} HP & ` : ''}${chargeWord})!`;
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  render();
+  clearAnimsSoon(1250);
+}
+
+function continueLightGodPhase2(): void {
+  const cb = state.combat;
+  if (!cb || cb.phase !== 'boss_transform') return;
+  cb.hand = drawHand(state.hero.deck, 3);
+  cb.phase = 'choose_card';
+  cb.feedback = null;
+  SFX.click();
+  render();
+}
+
 function finishCombatWin(): void {
   clearBossTimer();
   const cb = state.combat!;
+  if (cb.enemy.trait === 'light_god_phases' && (cb.enemy.form ?? 1) < 2) {
+    triggerLightGodSecondForm();
+    return;
+  }
   appendProfileLog(activeProfileId(), {
     type: 'combat_end',
     ts: Date.now(),
@@ -1378,10 +1437,6 @@ function executeEnemyTurn(): void {
     totalAtk += 2;
     bonusNotes.push('Vildsvins-ilska +2');
   }
-  if (cb.enemy.trait === 'light_god_phases' && cb.enemy.enraged) {
-    totalAtk += 3;
-    bonusNotes.push('Vredgad Sol +3');
-  }
   if (cb.enemy.trait === 'shield_bash' && cb.enemy.shield > 0) {
     totalAtk += 2;
     bonusNotes.push('Sköldstöt +2');
@@ -1421,7 +1476,7 @@ function answerCombatQuestion(choice: string): void {
     });
     clearBossTimer();
     const move = currentEnemyMove();
-    const chargeDmg = (move?.val ?? 10) + (cb.enemy.trait === 'light_god_phases' && cb.enemy.enraged ? 3 : 0);
+    const chargeDmg = move?.val ?? 10;
     const chargeName = move?.name ?? 'SUPERATTACK!';
     if (correct) {
       SFX.shield();
@@ -2107,6 +2162,10 @@ document.addEventListener('click', e => {
     state.shopForgePicking = false;
     SFX.click();
     render();
+    return;
+  }
+  if (act === 'continue-boss-phase2') {
+    continueLightGodPhase2();
     return;
   }
   if (act === 'start-game') startNewGame();
