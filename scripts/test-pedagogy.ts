@@ -1,5 +1,6 @@
 import { createZone1Map, createZoneMap } from '../src/game/map';
 import {
+  applyCardForgeUpgrade,
   BERSERKER_STARTER_DECK,
   BERSERKER_UPGRADE_STAGE1,
   BERSERKER_UPGRADE_STAGE2,
@@ -11,7 +12,10 @@ import {
   getChoiceScenarios,
   getEnemyTemplates,
   getShopCatalogForZone,
+  getShopItemBoughtCount,
+  getShopItemPrice,
   HERO_DEFS,
+  isShopItemMaxed,
   NECRO_STARTER_DECK,
   NECRO_UPGRADE_STAGE1,
   NECRO_UPGRADE_STAGE2,
@@ -585,6 +589,25 @@ if (!backfilled.unlocked.includes('math_50') || !backfilled.unlocked.includes('w
   throw new Error(`Backfill should unlock math_50 and words_200, got: ${backfilled.unlocked.join(', ')}`);
 }
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Analytics Logs + 200 Run-ormen Grids + Pedagogy test PASSED!');
+// 10. Verify Gold Economy Rebalance, Tiered Shop Upgrades & Runsmide Card Forge
+const amuletItem = SHOP_CATALOG.find(i => i.id === 'shop_amulet')!;
+const forgeItem = SHOP_CATALOG.find(i => i.id === 'shop_forge')!;
+if (getShopItemPrice(amuletItem, 1, []) !== 26 || getShopItemPrice(amuletItem, 1, ['shop_amulet']) !== 42) {
+  throw new Error('Tiered amulet pricing or legacy boughtShopIds compatibility failed');
+}
+if (getShopItemBoughtCount('shop_amulet', ['shop_amulet', 'shop_amulet#2']) !== 2) {
+  throw new Error('Expected legacy + tiered amulet count to equal 2');
+}
+if (!isShopItemMaxed(forgeItem, ['shop_forge#1', 'shop_forge#2', 'shop_forge#3', 'shop_forge#4'])) {
+  throw new Error('Expected shop_forge to max out at 4 ranks');
+}
+const sampleCard = { ...STARTER_DECK[0] };
+const origDmg = sampleCard.dmg;
+applyCardForgeUpgrade(sampleCard);
+if (sampleCard.dmg !== origDmg + 2 || !sampleCard.name.endsWith(' +')) {
+  throw new Error(`Unexpected forged card result: ${sampleCard.name} dmg=${sampleCard.dmg}`);
+}
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Analytics + 200 Run-ormen Grids PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

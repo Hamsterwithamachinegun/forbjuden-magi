@@ -97,8 +97,10 @@ export interface Card {
 
 export interface ShopItem {
   id: string;
-  kind: 'card' | 'heal' | 'passive_hp' | 'passive_dmg';
+  kind: 'card' | 'heal' | 'passive_hp' | 'passive_dmg' | 'forge';
   price: number;
+  prices?: readonly number[];
+  maxRanks?: number;
   zones?: ZoneId[];
   name: string;
   desc: string;
@@ -353,6 +355,7 @@ export interface GameState {
   parentTab: 'overview' | 'analytics';
   showComicAlbum: boolean;
   albumTab: 'comics' | 'achievements';
+  shopForgePicking: boolean;
   settings: AdultSettings;
   stats: SessionStats;
   achievements: AchievementProgressState;

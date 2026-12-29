@@ -1,15 +1,22 @@
 import './styles/main.css';
 import { SFX, speakSv } from './audio/sfx';
 import {
+  applyCardForgeUpgrade,
   artUrl,
   cardElement,
   getBossTemplate,
+  getChestGoldReward,
   getChoiceScenarios,
   getEnemyTemplates,
   getHeroDef,
+  getShopItemBoughtCount,
+  getShopItemPrice,
+  getStartGoldForZone,
+  getTrapGoldReward,
   getZoneDeckForHero,
   getZoneEnvironments,
   getZoneMeta,
+  isShopItemMaxed,
   normalizeHeroId,
   READY_OPTIONAL_ART,
   SHOP_CATALOG
@@ -195,7 +202,8 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   const savedHero = active?.savedHero && active.savedHero.heroId === heroId ? active.savedHero : null;
   const minStage = zone === 4 ? 3 : zone === 3 ? 2 : zone === 2 ? 1 : 0;
   const baseMaxHp = heroDef.zoneStartMaxHp[zone];
-  const startGold = zone === 4 ? 34 : zone === 3 ? 28 : zone === 2 ? 22 : 16;
+  const startGold = getStartGoldForZone(zone);
+  state.shopForgePicking = false;
 
   if (zone > 1 && savedHero && (carrySavedHero || savedHero.stage >= minStage)) {
     const nextMaxHp = Math.max(baseMaxHp, savedHero.maxHp);
@@ -464,7 +472,7 @@ function clickRuneSnakeCell(r: number, c: number): void {
       ev.resolved = true;
       ev.won = true;
       ev.tile.cleared = true;
-      const chestGold = state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+      const chestGold = getChestGoldReward(state.zone);
       state.hero.gold += chestGold;
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
       state.stats.matteTotal++;
@@ -521,7 +529,7 @@ function clickRuneSnakeCell(r: number, c: number): void {
     ev.resolved = true;
     ev.won = false;
     ev.tile.cleared = true;
-    state.hero.gold += 6;
+    state.hero.gold += 5;
     state.stats.matteTotal++;
     const chain = snake.path.map(p => snake.grid[p.r][p.c]).join(' -> ');
     state.stats.missedExamples.unshift(`${snake.topic}: ${chain}`);
@@ -657,9 +665,9 @@ function answerEvent(choice: string): void {
   if (correct) {
     SFX.coin();
     if (ev.kind === 'trap') {
-      state.hero.gold += state.zone === 4 ? 22 : state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
+      state.hero.gold += getTrapGoldReward(state.zone);
     } else {
-      state.hero.gold += state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+      state.hero.gold += getChestGoldReward(state.zone);
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
     }
   } else {
@@ -667,7 +675,7 @@ function answerEvent(choice: string): void {
     if (ev.kind === 'trap') {
       state.hero.hp = Math.max(1, state.hero.hp - (state.zone === 4 ? 6 : state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3));
     } else {
-      state.hero.gold += 6;
+      state.hero.gold += 5;
     }
   }
   appendProfileLog(activeProfileId(), {
@@ -1700,31 +1708,41 @@ function answerCombatQuestion(choice: string): void {
 function buyShopItem(itemId: string): void {
   const item = SHOP_CATALOG.find(i => i.id === itemId);
   if (!item) return;
-  if (state.hero.gold < item.price) {
+  if (isShopItemMaxed(item, state.hero.boughtShopIds)) return;
+
+  const price = getShopItemPrice(item, state.zone, state.hero.boughtShopIds);
+  if (state.hero.gold < price) {
     SFX.wrong();
     showToast('Inte nog med guld! Vinn en strid eller öppna en kista först.');
     return;
   }
-  if (item.kind !== 'heal' && state.hero.boughtShopIds.includes(item.id)) return;
 
-  state.hero.gold -= item.price;
+  if (item.kind === 'forge') {
+    state.shopForgePicking = true;
+    SFX.click();
+    render();
+    return;
+  }
+
+  state.hero.gold -= price;
+  const nextRank = getShopItemBoughtCount(item.id, state.hero.boughtShopIds) + 1;
   if (item.kind === 'heal') {
     state.hero.hp = state.hero.maxHp;
     SFX.heal();
     showToast('Du drack Lila Hälsodryck och fick full HP!');
   } else {
-    state.hero.boughtShopIds.push(item.id);
+    state.hero.boughtShopIds.push(item.maxRanks && item.maxRanks > 1 ? `${item.id}#${nextRank}` : item.id);
     SFX.coin();
     if (item.kind === 'card' && item.card) {
       state.hero.deck.push({ ...item.card });
       showToast(`Nytt kort i leken: ${item.card.name}!`);
     } else if (item.kind === 'passive_hp') {
-      state.hero.maxHp += 4;
-      state.hero.hp += 4;
-      showToast('Röd Run-amulett utrustad! +4 Max-HP!');
+      state.hero.maxHp += 3;
+      state.hero.hp += 3;
+      showToast(`Röd Run-amulett nivå ${nextRank}/${item.maxRanks ?? 4}! +3 Max-HP!`);
     } else if (item.kind === 'passive_dmg') {
       state.hero.bonusDmg += 1;
-      showToast('Förbjuden Gnista aktiv! +1 skada på alla attackkort!');
+      showToast(`Förbjuden Gnista nivå ${nextRank}/${item.maxRanks ?? 4}! +1 skada på alla attackkort!`);
     }
   }
   appendProfileLog(activeProfileId(), {
@@ -1733,10 +1751,47 @@ function buyShopItem(itemId: string): void {
     heroId: state.hero.heroId,
     zone: state.zone,
     itemId: item.id,
-    itemName: item.name,
-    price: item.price
+    itemName: item.maxRanks && item.maxRanks > 1 ? `${item.name} (Nivå ${nextRank})` : item.name,
+    price
   });
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  render();
+}
+
+function forgeDeckCard(cardIdx: number): void {
+  const item = SHOP_CATALOG.find(i => i.id === 'shop_forge');
+  const card = state.hero.deck[cardIdx];
+  if (!item || !card) return;
+  if (isShopItemMaxed(item, state.hero.boughtShopIds)) {
+    state.shopForgePicking = false;
+    render();
+    return;
+  }
+  const price = getShopItemPrice(item, state.zone, state.hero.boughtShopIds);
+  if (state.hero.gold < price) {
+    state.shopForgePicking = false;
+    SFX.wrong();
+    showToast('Inte nog med guld för Runsmidet!');
+    return;
+  }
+
+  state.hero.gold -= price;
+  const nextRank = getShopItemBoughtCount(item.id, state.hero.boughtShopIds) + 1;
+  state.hero.boughtShopIds.push(`${item.id}#${nextRank}`);
+  const summary = applyCardForgeUpgrade(card);
+  state.shopForgePicking = false;
+  SFX.levelUp();
+  appendProfileLog(activeProfileId(), {
+    type: 'shop_buy',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    itemId: item.id,
+    itemName: `Runsmide: ${card.name}`,
+    price
+  });
+  persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  showToast(`Runsmide klart! ${card.name} (${summary})!`);
   render();
 }
 
@@ -1880,7 +1935,18 @@ document.addEventListener('click', e => {
     return;
   }
 
+  if (btn.dataset.forgeIdx !== undefined) {
+    forgeDeckCard(Number(btn.dataset.forgeIdx));
+    return;
+  }
+
   const act = btn.dataset.action;
+  if (act === 'cancel-forge') {
+    state.shopForgePicking = false;
+    SFX.click();
+    render();
+    return;
+  }
   if (act === 'start-game') startNewGame();
   else if (act === 'start-zone1') startNewGame(1, false);
   else if (act === 'start-zone2') startNewGame(2, true);
@@ -1912,12 +1978,14 @@ document.addEventListener('click', e => {
     clearBossTimer();
     state.showParentModal = false;
     state.showComicAlbum = false;
+    state.shopForgePicking = false;
     state.screen = 'setup';
     render();
   } else if (act === 'back-to-map') {
     clearBossTimer();
     state.combat = null;
     state.showComicAlbum = false;
+    state.shopForgePicking = false;
     state.screen = 'map';
     render();
   } else if (act === 'go-camp') handleTileClick(0, 0);

@@ -7,19 +7,26 @@ import {
   BERSERKER_ART_READY,
   cardArtKey,
   cardElement,
+  describeCardForgeBoost,
   ELVES_BOSSES_ART_READY,
   getBossTemplate,
+  getChestGoldReward,
   getEnemyTemplates,
   getEnvById,
   getHeroDef,
   getHeroPassiveLabel,
   getHeroStageTitle,
   getShopCatalogForZone,
+  getShopItemBoughtCount,
+  getShopItemPrice,
+  getTrapGoldReward,
   getZoneEnvironments,
   getZoneMeta,
   HERO_DEFS,
+  isShopItemMaxed,
   NECRO_ART_READY,
   READY_OPTIONAL_ART,
+  SHOP_CATALOG,
   ZONE3_ART_READY
 } from '../game/data';
 import {
@@ -1223,7 +1230,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
   }
 
   const isTrap = ev.kind === 'trap';
-  const chestGold = state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+  const chestGold = getChestGoldReward(state.zone);
 
   if (!isTrap && ev.runeSnake) {
     const snake = ev.runeSnake;
@@ -1358,7 +1365,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
               ${formatGameText(
                 ev.won
                   ? `Run-ormen väcktes! Kistan slår upp: +${chestGold} guld & +4 HP!`
-                  : `Runlåset fastnade (+6 guld hittades utanför). Rätt väg var: ${chainText}.`
+                  : `Runlåset fastnade (+5 guld hittades utanför). Rätt väg var: ${chainText}.`
               )}
             </div>
             <button data-action="back-to-map" class="btn-primary">Fortsätt utforska →</button>
@@ -1370,7 +1377,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
 
   const q = ev.question!;
   const promptClass = q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short';
-  const trapGold = state.zone === 4 ? 22 : state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
+  const trapGold = getTrapGoldReward(state.zone);
   const trapDmg = state.zone === 4 ? 6 : state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3;
   const eventTitle = isTrap
     ? state.zone === 4
@@ -1440,7 +1447,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
                   : `Kistan öppnades! +${chestGold} guld & +4 HP!`
                 : isTrap
                   ? `Fällan slog igen (-${trapDmg} HP)! Rätt svar var "${q.answer}".`
-                  : `Låset fastnade (+6 guld hittades utanför). Rätt svar var "${q.answer}".`
+                  : `Låset fastnade (+5 guld hittades utanför). Rätt svar var "${q.answer}".`
             )}
           </div>
           <button data-action="back-to-map" class="btn-primary">Fortsätt utforska →</button>
@@ -1455,6 +1462,42 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
   const catalog = getShopCatalogForZone(state.zone);
   const shopSuffix =
     state.zone === 4 ? ' (Tempelvalvet)' : state.zone === 3 ? ' (Utpostlagret)' : state.zone === 2 ? ' (Träsklagret)' : '';
+
+  const forgeItem = SHOP_CATALOG.find(i => i.id === 'shop_forge');
+  const forgePrice = forgeItem ? getShopItemPrice(forgeItem, state.zone, h.boughtShopIds) : 35;
+  const forgePickerHtml = state.shopForgePicking
+    ? `
+      <div class="forge-panel anim-pop">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div class="eyebrow" style="color:#fde047;">⚒️ RUNSMIDE (${forgePrice} guld)</div>
+            <strong style="font-size:16px;">Välj vilket kort i din lek du vill förstärka permanent!</strong>
+          </div>
+          <button data-action="cancel-forge" class="btn-secondary">Avbryt</button>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          ${h.deck
+            .map(
+              (c, idx) => `
+              <button data-forge-idx="${idx}" class="forge-card-btn">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  ${renderCardIcon(c.id, c.icon, 42, true)}
+                  <div style="min-width:0;text-align:left;">
+                    <div class="card-title" style="font-size:15px;">${escapeHtml(c.name)}</div>
+                    <div class="xs muted">${escapeHtml(c.desc)}</div>
+                    <div class="forge-boost-pill">✨ ${escapeHtml(describeCardForgeBoost(c))}</div>
+                  </div>
+                </div>
+                <span class="pill hl-gold" style="flex-shrink:0;">${uiIcon('ui_gold', 15)} ${forgePrice}</span>
+              </button>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+    : '';
+
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop">
@@ -1463,37 +1506,51 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
           ${spriteImg('shop', 78, 'Smugglarshopen')}
           <div>
             <h2 class="title-md">Smugglarshopen${shopSuffix}</h2>
-            <p class="small muted" style="margin:4px 0 0;"><em>"Psst! Förbjudna kort och <span class="hl-potion">lila brygder</span> som Ljusguden inte vill att du ska ha..."</em></p>
+            <p class="small muted" style="margin:4px 0 0;"><em>"Psst! Förbjudna kort, <span class="hl-gold">Runsmide</span> och <span class="hl-potion">lila brygder</span> som Ljusguden inte vill att du ska ha..."</em></p>
           </div>
         </div>
         <button data-action="back-to-map" class="btn-back">← Tillbaka till kartan</button>
       </div>
 
+      ${forgePickerHtml}
+
       <div class="grid-2">
         ${catalog.map(item => {
-          const owned = item.kind !== 'heal' && h.boughtShopIds.includes(item.id);
-          const cantAfford = h.gold < item.price;
+          const maxRanks = item.maxRanks ?? 1;
+          const boughtCount = getShopItemBoughtCount(item.id, h.boughtShopIds);
+          const owned = isShopItemMaxed(item, h.boughtShopIds);
+          const price = getShopItemPrice(item, state.zone, h.boughtShopIds);
+          const cantAfford = h.gold < price;
           const fullHp = item.kind === 'heal' && h.hp >= h.maxHp;
           const disabled = owned || cantAfford || fullHp;
+          const rankBadge =
+            maxRanks > 1
+              ? `<span class="shop-rank-pill">${owned ? `MAX (${maxRanks}/${maxRanks})` : `Nivå ${boughtCount}/${maxRanks}`}</span>`
+              : '';
           const zClass =
-            item.zones?.includes(4) && !item.zones?.includes(3)
-              ? 'shop-item-z4'
-              : item.zones?.includes(3) && !item.zones?.includes(2)
-                ? 'shop-item-z3'
-                : item.zones?.includes(2)
-                  ? 'shop-item-z2'
-                  : '';
+            item.kind === 'forge'
+              ? 'shop-item-forge'
+              : item.zones?.includes(4) && !item.zones?.includes(3)
+                ? 'shop-item-z4'
+                : item.zones?.includes(3) && !item.zones?.includes(2)
+                  ? 'shop-item-z3'
+                  : item.zones?.includes(2)
+                    ? 'shop-item-z2'
+                    : '';
           return `
             <div class="shop-item ${zClass}">
               <div style="display:flex;align-items:center;gap:12px;">
                 ${renderCardIcon(item.card?.id ?? item.id, item.icon, 46, true)}
                 <div>
-                  <div class="card-title" style="font-size:15.5px;">${item.name}</div>
+                  <div class="card-title" style="font-size:15.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span>${item.name}</span>
+                    ${rankBadge}
+                  </div>
                   <div class="xs muted" style="margin-top:3px;">${formatGameText(item.desc)}</div>
                 </div>
               </div>
               <button data-buy="${item.id}" ${disabled ? 'disabled' : ''} class="${owned ? 'btn-secondary' : 'btn-primary'}" style="padding:9px 15px;font-size:14.5px;min-height:42px;flex-shrink:0;">
-                ${owned ? `Köpt ${uiIcon('ui_cleared', 16)}` : fullHp ? 'Full HP' : `${uiIcon('ui_gold', 17)} ${item.price}`}
+                ${owned ? `Maxad ${uiIcon('ui_cleared', 16)}` : fullHp ? 'Full HP' : item.kind === 'forge' ? `Smid ${uiIcon('ui_gold', 17)} ${price}` : `${uiIcon('ui_gold', 17)} ${price}`}
               </button>
             </div>
           `;

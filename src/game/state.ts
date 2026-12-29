@@ -416,6 +416,7 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
   };
   state.achievements = backfillAchievementsFromHistory(profile.achievements, state.stats, loadProfileLogs(profile.id));
   state.achievementBanner = null;
+  state.shopForgePicking = false;
   state.reviewQueue = profile.reviewQueue.map(q => ({ ...q, choices: [...q.choices] }));
   state.recentMathKeys = [...profile.recentMathKeys];
   state.usedSvPrompts = [...profile.usedSvPrompts];
@@ -448,6 +449,7 @@ export function createInitialState(): GameState {
     parentTab: 'overview',
     showComicAlbum: false,
     albumTab: 'comics',
+    shopForgePicking: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
     stats: initialStats,
     achievements: active

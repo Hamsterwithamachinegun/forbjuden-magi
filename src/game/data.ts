@@ -139,6 +139,8 @@ export function cardArtKey(cardOrShopId: string): ArtKey | null {
       return 'card_potion';
     case 'shop_amulet':
       return 'runestone';
+    case 'shop_forge':
+      return 'ui_sword';
     default:
       return null;
   }
@@ -759,7 +761,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_slime_burn',
     kind: 'card',
-    price: 30,
+    price: 40,
     zones: [2, 3],
     name: 'Slem-brännare (Zon 2+)',
     desc: 'Nytt kort i leken: 10 eldskada (+2 mot eldsvaga)!',
@@ -781,7 +783,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_crimson_shield',
     kind: 'card',
-    price: 28,
+    price: 38,
     zones: [2, 3],
     name: 'Karmosin-sköld (Zon 2+)',
     desc: 'Nytt kort: +8 Sköld & 4 skada!',
@@ -802,7 +804,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_super_brew',
     kind: 'card',
-    price: 26,
+    price: 34,
     zones: [2, 3],
     name: 'Lila Superbrygd (Zon 2+)',
     desc: 'Nytt kort: +8 HP, +3 Sköld & botar gift!',
@@ -823,7 +825,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_rune_crusher',
     kind: 'card',
-    price: 36,
+    price: 56,
     zones: [3, 4],
     name: 'Run-krossare (Zon 3+)',
     desc: 'Nytt kort: 12 blixtskada rakt genom sköldar!',
@@ -845,7 +847,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_dark_fortress',
     kind: 'card',
-    price: 34,
+    price: 52,
     zones: [3, 4],
     name: 'Mörk Fästning (Zon 3+)',
     desc: 'Nytt kort: +10 Sköld & 5 motattack!',
@@ -866,7 +868,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_forbidden_elixir',
     kind: 'card',
-    price: 32,
+    price: 48,
     zones: [3, 4],
     name: 'Lila Mästarbrygd (Zon 3+)',
     desc: 'Nytt kort: +10 HP, +4 Sköld & botar gift!',
@@ -887,7 +889,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_demon_flame',
     kind: 'card',
-    price: 42,
+    price: 74,
     zones: [4],
     name: 'Demonflamma (Zon 4)',
     desc: 'Nytt kort: 14 eldskada (+2 mot Solänglar) & +2 Sköld!',
@@ -909,7 +911,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_shadow_wings',
     kind: 'card',
-    price: 40,
+    price: 68,
     zones: [4],
     name: 'Skuggvingar (Zon 4)',
     desc: 'Nytt kort: +12 Sköld & 6 skuggskada!',
@@ -931,7 +933,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
   {
     id: 'shop_void_elixir',
     kind: 'card',
-    price: 38,
+    price: 64,
     zones: [4],
     name: 'Evighetsbrygd (Zon 4)',
     desc: 'Nytt kort: +12 HP, +5 Sköld & botar gift!',
@@ -949,13 +951,148 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
       icon: '💜'
     }
   },
-  { id: 'shop_potion', kind: 'heal', price: 14, name: 'Lila Hälsodryck', desc: 'Återställ full HP direkt!', icon: '🧪' },
-  { id: 'shop_amulet', kind: 'passive_hp', price: 26, name: 'Röd Run-amulett', desc: '+4 Max-HP för hela äventyret', icon: '💎' },
-  { id: 'shop_blade', kind: 'passive_dmg', price: 30, name: 'Förbjuden Gnista', desc: '+1 extra skada på alla attackkort', icon: '🔥' }
+  {
+    id: 'shop_forge',
+    kind: 'forge',
+    price: 35,
+    prices: [35, 55, 75, 95],
+    maxRanks: 4,
+    name: 'Runsmide (Uppgradera kort)',
+    desc: 'Välj ett kort i din lek och smid in +2 kraft (+2 skada, sköld eller HP)!',
+    icon: '⚒️'
+  },
+  {
+    id: 'shop_amulet',
+    kind: 'passive_hp',
+    price: 26,
+    prices: [26, 42, 60, 80],
+    maxRanks: 4,
+    name: 'Röd Run-amulett',
+    desc: '+3 Max-HP permanent (upp till 4 nivåer!)',
+    icon: '💎'
+  },
+  {
+    id: 'shop_blade',
+    kind: 'passive_dmg',
+    price: 30,
+    prices: [30, 48, 68, 90],
+    maxRanks: 4,
+    name: 'Förbjuden Gnista',
+    desc: '+1 extra skada på alla attackkort (upp till 4 nivåer!)',
+    icon: '🔥'
+  },
+  {
+    id: 'shop_potion',
+    kind: 'heal',
+    price: 14,
+    prices: [14, 18, 22, 26],
+    name: 'Lila Hälsodryck',
+    desc: 'Återställ full HP direkt!',
+    icon: '🧪'
+  }
 ];
 
 export function getShopCatalogForZone(zone: ZoneId): ShopItem[] {
   return SHOP_CATALOG.filter(item => !item.zones || item.zones.includes(zone));
+}
+
+export function getShopItemBoughtCount(itemId: string, boughtShopIds: readonly string[]): number {
+  let count = 0;
+  for (const entry of boughtShopIds) {
+    if (entry === itemId || entry.startsWith(`${itemId}#`)) count++;
+  }
+  return count;
+}
+
+export function isShopItemMaxed(item: ShopItem, boughtShopIds: readonly string[]): boolean {
+  if (item.kind === 'heal') return false;
+  const maxRanks = item.maxRanks ?? 1;
+  return getShopItemBoughtCount(item.id, boughtShopIds) >= maxRanks;
+}
+
+export function getShopItemPrice(item: ShopItem, zone: ZoneId, boughtShopIds: readonly string[]): number {
+  if (item.kind === 'heal' && item.prices?.length) {
+    return item.prices[Math.min(zone - 1, item.prices.length - 1)];
+  }
+  if (item.prices?.length) {
+    const rank = getShopItemBoughtCount(item.id, boughtShopIds);
+    return item.prices[Math.min(rank, item.prices.length - 1)];
+  }
+  return item.price;
+}
+
+export function getStartGoldForZone(zone: ZoneId): number {
+  return zone === 4 ? 26 : zone === 3 ? 22 : zone === 2 ? 18 : 14;
+}
+
+export function getTrapGoldReward(zone: ZoneId): number {
+  return zone === 4 ? 15 : zone === 3 ? 13 : zone === 2 ? 11 : 9;
+}
+
+export function getChestGoldReward(zone: ZoneId): number {
+  return zone === 4 ? 28 : zone === 3 ? 24 : zone === 2 ? 20 : 16;
+}
+
+export function describeCardForgeBoost(card: Card): string {
+  const hits = card.hits ?? 1;
+  if (card.type === 'attack') {
+    const gain = hits > 1 ? 1 : 2;
+    return hits > 1
+      ? `${hits}×${card.dmg} -> ${hits}×${card.dmg + gain} skada`
+      : `${card.dmg} -> ${card.dmg + gain} skada`;
+  }
+  if (card.type === 'shield') {
+    const parts = [`Sköld ${card.shield} -> ${card.shield + 2}`];
+    if (card.dmg > 0) parts.push(`Skada ${card.dmg} -> ${card.dmg + 1}`);
+    return parts.join(' & ');
+  }
+  if (card.heal > 0) {
+    const parts = [`HP +${card.heal} -> +${card.heal + 2}`];
+    if (card.shield > 0) parts.push(`Sköld +${card.shield} -> +${card.shield + 1}`);
+    return parts.join(' & ');
+  }
+  if (card.dmg > 0) return `${card.dmg} -> ${card.dmg + 2} skada`;
+  if (card.rot && card.rot > 0) return `Röta +${card.rot} -> +${card.rot + 2}`;
+  return `Sköld +${card.shield} -> +${card.shield + 2}`;
+}
+
+export function applyCardForgeUpgrade(card: Card): string {
+  const summary = describeCardForgeBoost(card);
+  const hits = card.hits ?? 1;
+  if (card.type === 'attack') {
+    card.dmg += hits > 1 ? 1 : 2;
+  } else if (card.type === 'shield') {
+    card.shield += 2;
+    if (card.dmg > 0) card.dmg += 1;
+  } else if (card.heal > 0) {
+    card.heal += 2;
+    if (card.shield > 0) card.shield += 1;
+  } else if (card.dmg > 0) {
+    card.dmg += 2;
+  } else if (card.rot && card.rot > 0) {
+    card.rot += 2;
+  } else {
+    card.shield += 2;
+  }
+
+  const plusMatch = card.name.match(/\+(\d+)$/);
+  if (plusMatch) {
+    card.name = card.name.replace(/\+(\d+)$/, `+${Number(plusMatch[1]) + 1}`);
+  } else if (card.name.endsWith(' +')) {
+    card.name = `${card.name}2`;
+  } else {
+    card.name = `${card.name} +`;
+  }
+
+  // Keep description accurate after forging
+  const statsParts: string[] = [];
+  if (card.dmg > 0) statsParts.push(hits > 1 ? `${hits}×${card.dmg} skada` : `${card.dmg} skada`);
+  if (card.shield > 0) statsParts.push(`+${card.shield} Sköld`);
+  if (card.heal > 0) statsParts.push(`+${card.heal} HP`);
+  if (card.rot && card.rot > 0) statsParts.push(`+${card.rot} Röta`);
+  if (card.summonSkeletons && card.summonSkeletons > 0) statsParts.push(`+${card.summonSkeletons} Skelett`);
+  card.desc = `${statsParts.join(' • ')} (Smidd!)`;
+  return summary;
 }
 
 export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
@@ -963,7 +1100,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'boar',
     name: 'Vildsvin',
     hp: 13,
-    gold: 14,
+    gold: 10,
     isBoss: false,
     weakness: 'fire',
     trait: 'boar_enrage',
@@ -978,7 +1115,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'armored_boar',
     name: 'Pansargalt',
     hp: 16,
-    gold: 18,
+    gold: 13,
     isBoss: false,
     weakness: 'bolt',
     trait: 'boar_enrage',
@@ -993,7 +1130,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'guard',
     name: 'Ljus-spejare',
     hp: 15,
-    gold: 17,
+    gold: 12,
     isBoss: false,
     weakness: 'bolt',
     trait: 'shield_bash',
@@ -1008,7 +1145,7 @@ export const ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'elf_archer',
     name: 'Alv-bågskytt',
     hp: 14,
-    gold: 17,
+    gold: 12,
     isBoss: false,
     weakness: 'fire',
     trait: 'elf_dodge',
@@ -1026,7 +1163,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'slime',
     name: 'Slime Blob',
     hp: 18,
-    gold: 18,
+    gold: 13,
     isBoss: false,
     weakness: 'fire',
     trait: 'slime_sticky',
@@ -1041,7 +1178,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'toxic_slime',
     name: 'Giftig Slime',
     hp: 21,
-    gold: 22,
+    gold: 16,
     isBoss: false,
     weakness: 'fire',
     trait: 'slime_sticky',
@@ -1056,7 +1193,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'guard',
     name: 'Träskvakt',
     hp: 20,
-    gold: 21,
+    gold: 15,
     isBoss: false,
     weakness: 'bolt',
     trait: 'shield_bash',
@@ -1071,7 +1208,7 @@ export const ZONE2_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'elf_druid',
     name: 'Skogs-druid (Alv)',
     hp: 20,
-    gold: 23,
+    gold: 16,
     isBoss: false,
     weakness: 'fire',
     trait: 'thorn_shield',
@@ -1089,7 +1226,7 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'soldier',
     name: 'Ljussoldat',
     hp: 24,
-    gold: 24,
+    gold: 16,
     isBoss: false,
     weakness: 'bolt',
     trait: 'shield_bash',
@@ -1104,7 +1241,7 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'priest',
     name: 'Ljuspräst',
     hp: 23,
-    gold: 26,
+    gold: 18,
     isBoss: false,
     weakness: 'fire',
     trait: 'sun_barrier',
@@ -1119,7 +1256,7 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'royal_guard',
     name: 'Royal Guard',
     hp: 27,
-    gold: 28,
+    gold: 20,
     isBoss: false,
     weakness: 'bolt',
     trait: 'shield_bash',
@@ -1134,7 +1271,7 @@ export const ZONE3_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'elf_bladedancer',
     name: 'Alv-svärdsdansare',
     hp: 24,
-    gold: 27,
+    gold: 19,
     isBoss: false,
     weakness: 'fire',
     trait: 'elf_dodge',
@@ -1152,7 +1289,7 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'templar',
     name: 'Tempelriddare',
     hp: 30,
-    gold: 30,
+    gold: 20,
     isBoss: false,
     weakness: 'bolt',
     trait: 'shield_bash',
@@ -1167,7 +1304,7 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'sun_seraph',
     name: 'Solängel',
     hp: 28,
-    gold: 32,
+    gold: 22,
     isBoss: false,
     weakness: 'fire',
     trait: 'sun_barrier',
@@ -1182,7 +1319,7 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'inquisitor',
     name: 'Ärkeinkvisitor',
     hp: 32,
-    gold: 34,
+    gold: 24,
     isBoss: false,
     weakness: 'bolt',
     trait: 'inquisitor_ban',
@@ -1197,7 +1334,7 @@ export const ZONE4_ENEMY_TEMPLATES: readonly EnemyTemplate[] = [
     kind: 'elf_bladedancer',
     name: 'Solalv-klingmästare',
     hp: 29,
-    gold: 33,
+    gold: 23,
     isBoss: false,
     weakness: 'fire',
     trait: 'elf_dodge',
@@ -1214,7 +1351,7 @@ export const GIANT_BOAR_BOSS: EnemyTemplate = {
   kind: 'giant_boar',
   name: 'GIANT BOAR',
   hp: 28,
-  gold: 45,
+  gold: 28,
   isBoss: true,
   weakness: 'bolt',
   trait: 'boar_enrage',
@@ -1231,7 +1368,7 @@ export const SYLVANA_BOSS: EnemyTemplate = {
   kind: 'boss_sylvana',
   name: 'SYLVANA (ALVDROTTNING)',
   hp: 26,
-  gold: 48,
+  gold: 30,
   isBoss: true,
   weakness: 'fire',
   trait: 'elf_dodge',
@@ -1248,7 +1385,7 @@ export const GIANT_SLIME_BOSS: EnemyTemplate = {
   kind: 'giant_slime',
   name: 'GIANT SLIME BLOB',
   hp: 38,
-  gold: 65,
+  gold: 38,
   isBoss: true,
   weakness: 'fire',
   trait: 'slime_split',
@@ -1265,7 +1402,7 @@ export const ROOT_KING_BOSS: EnemyTemplate = {
   kind: 'boss_root_king',
   name: 'ROTKUNGEN (TRÄSK-ENT)',
   hp: 40,
-  gold: 68,
+  gold: 40,
   isBoss: true,
   weakness: 'fire',
   trait: 'thorn_shield',
@@ -1282,7 +1419,7 @@ export const SHADOW_TEAM_BOSS: EnemyTemplate = {
   kind: 'shadow_team',
   name: 'SHADOW CONTROL TEAM',
   hp: 48,
-  gold: 90,
+  gold: 50,
   isBoss: true,
   weakness: 'bolt',
   trait: 'shield_bash',
@@ -1299,7 +1436,7 @@ export const AURELION_BOSS: EnemyTemplate = {
   kind: 'boss_aurelion',
   name: 'AURELION (SOLALV-FURSTE)',
   hp: 45,
-  gold: 95,
+  gold: 52,
   isBoss: true,
   weakness: 'fire',
   trait: 'elf_dodge',
@@ -1316,7 +1453,7 @@ export const LIGHT_GOD_BOSS: EnemyTemplate = {
   kind: 'light_god',
   name: 'LJUSGUDEN',
   hp: 64,
-  gold: 150,
+  gold: 75,
   isBoss: true,
   weakness: 'bolt',
   trait: 'light_god_phases',
@@ -1402,12 +1539,12 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Hjälp honom räkna sina mynt',
-        desc: 'Lätt matte • Vinst: +16 guld i tackgåva.',
+        desc: 'Lätt matte • Vinst: +12 guld i tackgåva.',
         goldCost: 0,
         subject: 'matte',
         diff: 'easy',
-        reward: { gold: 16 },
-        failGold: 5
+        reward: { gold: 12 },
+        failGold: 4
       }
     ]
   },
@@ -1422,22 +1559,22 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Bryt upp skattlådan',
-        desc: 'Klurigare matte • Vinst: +26 guld!',
+        desc: 'Klurigare matte • Vinst: +18 guld!',
         goldCost: 0,
         subject: 'matte',
         diff: 'hard',
-        reward: { gold: 26 },
+        reward: { gold: 18 },
         failDamage: 3
       },
       {
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Ta lila brygden och smyg vidare',
-        desc: 'Lätt svenska • Vinst: full HP & +8 guld.',
+        desc: 'Lätt svenska • Vinst: full HP & +6 guld.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { fullHeal: true, gold: 8 },
+        reward: { fullHeal: true, gold: 6 },
         failHeal: 4
       }
     ]
@@ -1464,12 +1601,12 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Fiska upp mynten ur gyttjan',
-        desc: 'Mellanuppgift i svenska • Vinst: +22 guld.',
+        desc: 'Mellanuppgift i svenska • Vinst: +16 guld.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'normal',
-        reward: { gold: 22 },
-        failGold: 6
+        reward: { gold: 16 },
+        failGold: 5
       }
     ]
   },
@@ -1484,23 +1621,23 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Satsa 12 guld i run-sprickan',
-        desc: 'Klurigare matte • Vinst: +1 extra skada & +10 guld!',
+        desc: 'Klurigare matte • Vinst: +1 extra skada & +8 guld!',
         goldCost: 12,
         subject: 'matte',
         diff: 'hard',
-        reward: { bonusDmg: 1, gold: 10 },
+        reward: { bonusDmg: 1, gold: 8 },
         failDamage: 4
       },
       {
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Läs runorna på grottväggen',
-        desc: 'Lätt svenska • Vinst: +16 guld & +5 HP.',
+        desc: 'Lätt svenska • Vinst: +12 guld & +5 HP.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 16, heal: 5 },
-        failGold: 5
+        reward: { gold: 12, heal: 5 },
+        failGold: 4
       }
     ]
   },
@@ -1515,23 +1652,23 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Satsa 10 guld på smugglarens skatt',
-        desc: 'Blandad mellanuppgift • Vinst: +34 guld & +5 HP!',
+        desc: 'Blandad mellanuppgift • Vinst: +24 guld & +5 HP!',
         goldCost: 10,
         subject: 'mix',
         diff: 'normal',
-        reward: { gold: 34, heal: 5 },
+        reward: { gold: 24, heal: 5 },
         failDamage: 3
       },
       {
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Visa honom vägen ut ur träsket',
-        desc: 'Lätt svenska • Vinst: +18 guld i belöning.',
+        desc: 'Lätt svenska • Vinst: +14 guld i belöning.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 18 },
-        failGold: 6
+        reward: { gold: 14 },
+        failGold: 5
       }
     ]
   },
@@ -1547,23 +1684,23 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Smyg in och ta den röda runkärnan',
-        desc: 'Klurigare matte • Vinst: +1 extra skada & +14 guld!',
+        desc: 'Klurigare matte • Vinst: +1 extra skada & +10 guld!',
         goldCost: 0,
         subject: 'matte',
         diff: 'hard',
-        reward: { bonusDmg: 1, gold: 14 },
+        reward: { bonusDmg: 1, gold: 10 },
         failDamage: 5
       },
       {
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Töm myntpåsen vid dörren',
-        desc: 'Lätt svenska • Vinst: +24 guld.',
+        desc: 'Lätt svenska • Vinst: +16 guld.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 24 },
-        failGold: 7
+        reward: { gold: 16 },
+        failGold: 5
       }
     ]
   },
@@ -1589,12 +1726,12 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Ge honom nyckeln du hittade',
-        desc: 'Lätt matte • Vinst: +20 guld & +6 HP.',
+        desc: 'Lätt matte • Vinst: +14 guld & +6 HP.',
         goldCost: 0,
         subject: 'matte',
         diff: 'easy',
-        reward: { gold: 20, heal: 6 },
-        failGold: 6
+        reward: { gold: 14, heal: 6 },
+        failGold: 5
       }
     ]
   },
@@ -1609,23 +1746,23 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Satsa 14 guld på guldlåset',
-        desc: 'Blandad mellanuppgift • Vinst: +40 guld & full HP!',
+        desc: 'Blandad mellanuppgift • Vinst: +30 guld & full HP!',
         goldCost: 14,
         subject: 'mix',
         diff: 'normal',
-        reward: { gold: 40, fullHeal: true },
+        reward: { gold: 30, fullHeal: true },
         failDamage: 4
       },
       {
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Läs anteckningarna på pärmen',
-        desc: 'Lätt svenska • Vinst: +22 guld.',
+        desc: 'Lätt svenska • Vinst: +15 guld.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 22 },
-        failGold: 7
+        reward: { gold: 15 },
+        failGold: 5
       }
     ]
   },
@@ -1652,12 +1789,12 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Samla guldmynt runt altarets fot',
-        desc: 'Lätt svenska • Vinst: +28 guld & +6 HP.',
+        desc: 'Lätt svenska • Vinst: +18 guld & +6 HP.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 28, heal: 6 },
-        failGold: 8
+        reward: { gold: 18, heal: 6 },
+        failGold: 6
       }
     ]
   },
@@ -1672,11 +1809,11 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'brave',
         badge: '🔥 Modigt val',
         title: 'Satsa 16 guld på templets stora valv',
-        desc: 'Blandad mellanuppgift • Vinst: +50 guld & full HP!',
+        desc: 'Blandad mellanuppgift • Vinst: +36 guld & full HP!',
         goldCost: 16,
         subject: 'mix',
         diff: 'normal',
-        reward: { gold: 50, fullHeal: true },
+        reward: { gold: 36, fullHeal: true },
         failDamage: 5
       },
       {
@@ -1714,12 +1851,12 @@ export const CHOICE_SCENARIOS: readonly ChoiceScenario[] = [
         id: 'safe',
         badge: '🛡️ Tryggt val',
         title: 'Ta en lila brygd och guldkedjan',
-        desc: 'Lätt svenska • Vinst: +30 guld.',
+        desc: 'Lätt svenska • Vinst: +20 guld.',
         goldCost: 0,
         subject: 'svenska',
         diff: 'easy',
-        reward: { gold: 30 },
-        failGold: 8
+        reward: { gold: 20 },
+        failGold: 6
       }
     ]
   }
