@@ -38,6 +38,7 @@ import {
 } from './game/state';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
+import { generateRuneSnakePuzzle } from './pedagogy/runeSnake';
 import type { AdultSettings, CombatVfx, EnemyMove, EnemyTemplate, MapTile, Question, ZoneId } from './types';
 import { renderApp } from './ui/render';
 
@@ -366,6 +367,24 @@ function pickChoiceOption(optId: 'brave' | 'safe'): void {
 }
 
 function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
+  if (kind === 'chest') {
+    const runeSnake = generateRuneSnakePuzzle(state.settings, state.zone);
+    state.eventData = {
+      kind: 'chest',
+      tile,
+      envId: pickRandomEnvId(false),
+      runeSnake,
+      showHint: false,
+      resolved: false,
+      won: false,
+      picked: null
+    };
+    state.screen = 'event';
+    render();
+    if (state.settings.autoRead) speakSv(`${runeSnake.ruleTitle}. ${runeSnake.ruleDesc}`);
+    return;
+  }
+
   const q = nextQuestion(state, 'svenska', 'normal', true);
   state.eventData = {
     kind,
@@ -381,6 +400,121 @@ function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
   state.screen = 'event';
   render();
   if (state.settings.autoRead) speakSv(q.prompt);
+}
+
+function clickRuneSnakeCell(r: number, c: number): void {
+  const ev = state.eventData;
+  if (!ev || ev.resolved || !ev.runeSnake || !ev.tile) return;
+  const snake = ev.runeSnake;
+  const head = snake.path[snake.progress];
+  const next = snake.path[snake.progress + 1];
+  if (!head || !next) return;
+
+  // Ignore clicks on already-lit snake body cells
+  for (let i = 0; i <= snake.progress; i++) {
+    if (snake.path[i].r === r && snake.path[i].c === c) return;
+  }
+
+  // Must step orthogonally from the current snake head
+  if (Math.abs(head.r - r) + Math.abs(head.c - c) !== 1) {
+    SFX.click();
+    showToast('Klicka på en runa precis bredvid ormens huvud (upp, ner, höger eller vänster)!');
+    return;
+  }
+
+  if (r === next.r && c === next.c) {
+    snake.progress++;
+    snake.wrongCell = null;
+    if (snake.progress >= snake.path.length - 1) {
+      ev.resolved = true;
+      ev.won = true;
+      ev.tile.cleared = true;
+      const chestGold = state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+      state.hero.gold += chestGold;
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 4);
+      state.stats.matteTotal++;
+      state.stats.matteRight++;
+      const chain = snake.path.map(p => snake.grid[p.r][p.c]).join(' -> ');
+      appendProfileLog(activeProfileId(), {
+        type: 'question',
+        ts: Date.now(),
+        heroId: state.hero.heroId,
+        zone: state.zone,
+        context: 'chest',
+        subject: 'matte',
+        topic: snake.topic,
+        diff: state.zone >= 3 ? 'hard' : 'normal',
+        prompt: `${snake.ruleTitle} (${chain})`,
+        rightAnswer: chain,
+        pickedAnswer: chain,
+        correct: true,
+        ms: Math.max(0, Date.now() - snake.startedAt),
+        usedHint: snake.showHint,
+        isReview: false
+      });
+      appendProfileLog(activeProfileId(), {
+        type: 'event_end',
+        ts: Date.now(),
+        heroId: state.hero.heroId,
+        zone: state.zone,
+        kind: 'chest',
+        won: true,
+        detail: `${snake.ruleTitle} (öppnade kista, ${snake.mistakes} fel)`
+      });
+      SFX.levelUp();
+      persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+      render();
+      return;
+    }
+    SFX.runeStep(snake.progress);
+    render();
+    return;
+  }
+
+  // Wrong orthogonal neighbor
+  snake.mistakes++;
+  snake.attemptsLeft = Math.max(0, snake.attemptsLeft - 1);
+  snake.wrongCell = { r, c };
+  SFX.wrong();
+
+  if (snake.attemptsLeft <= 0) {
+    ev.resolved = true;
+    ev.won = false;
+    ev.tile.cleared = true;
+    state.hero.gold += 6;
+    state.stats.matteTotal++;
+    const chain = snake.path.map(p => snake.grid[p.r][p.c]).join(' -> ');
+    state.stats.missedExamples.unshift(`${snake.topic}: ${chain}`);
+    if (state.stats.missedExamples.length > 18) state.stats.missedExamples.pop();
+    appendProfileLog(activeProfileId(), {
+      type: 'question',
+      ts: Date.now(),
+      heroId: state.hero.heroId,
+      zone: state.zone,
+      context: 'chest',
+      subject: 'matte',
+      topic: snake.topic,
+      diff: state.zone >= 3 ? 'hard' : 'normal',
+      prompt: `${snake.ruleTitle} (fastnade vid ${snake.grid[head.r][head.c]})`,
+      rightAnswer: String(snake.grid[next.r][next.c]),
+      pickedAnswer: String(snake.grid[r][c]),
+      correct: false,
+      ms: Math.max(0, Date.now() - snake.startedAt),
+      usedHint: snake.showHint,
+      isReview: false
+    });
+    appendProfileLog(activeProfileId(), {
+      type: 'event_end',
+      ts: Date.now(),
+      heroId: state.hero.heroId,
+      zone: state.zone,
+      kind: 'chest',
+      won: false,
+      detail: `${snake.ruleTitle} (låset fastnade)`
+    });
+    persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+  }
+  render();
 }
 
 function answerEvent(choice: string): void {
@@ -1689,6 +1823,12 @@ document.addEventListener('click', e => {
     return;
   }
 
+  if (btn.dataset.snakeCell) {
+    const [r, c] = btn.dataset.snakeCell.split(',').map(Number);
+    clickRuneSnakeCell(r, c);
+    return;
+  }
+
   if (btn.dataset.choiceOpt === 'brave' || btn.dataset.choiceOpt === 'safe') {
     pickChoiceOption(btn.dataset.choiceOpt);
     return;
@@ -1842,15 +1982,26 @@ document.addEventListener('click', e => {
       showToast(`Kontot "${cur.name}" togs bort.`);
     }
   } else if (act === 'speak-q' && state.combat?.question) speakSv(state.combat.question.prompt);
-  else if (act === 'speak-ev' && state.eventData?.question) speakSv(state.eventData.question.prompt);
-  else if (act === 'toggle-hint-q' && state.combat?.question?.hintHtml) {
+  else if (act === 'speak-ev') {
+    if (state.eventData?.runeSnake) {
+      speakSv(`${state.eventData.runeSnake.ruleTitle}. ${state.eventData.runeSnake.ruleDesc}`);
+    } else if (state.eventData?.question) {
+      speakSv(state.eventData.question.prompt);
+    }
+  } else if (act === 'toggle-hint-q' && state.combat?.question?.hintHtml) {
     state.combat.showHint = !state.combat.showHint;
     SFX.click();
     render();
-  } else if (act === 'toggle-hint-ev' && state.eventData?.question?.hintHtml) {
-    state.eventData.showHint = !state.eventData.showHint;
-    SFX.click();
-    render();
+  } else if (act === 'toggle-hint-ev') {
+    if (state.eventData?.runeSnake) {
+      state.eventData.runeSnake.showHint = !state.eventData.runeSnake.showHint;
+      SFX.click();
+      render();
+    } else if (state.eventData?.question?.hintHtml) {
+      state.eventData.showHint = !state.eventData.showHint;
+      SFX.click();
+      render();
+    }
   }
 });
 

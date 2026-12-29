@@ -143,6 +143,14 @@ export class SoundEngine {
     [440, 554, 659, 880].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.11, i * 0.08));
   }
 
+  /** Rising musical chime for each lit stone in Run-ormen! */
+  runeStep(stepIdx: number): void {
+    const scale = [392, 440, 493.88, 587.33, 659.25, 783.99, 880, 987.77];
+    const base = scale[Math.min(scale.length - 1, Math.max(0, stepIdx))];
+    this.tone(base, 0.16, 'triangle', 0.14, 0, base * 1.03);
+    this.tone(base * 1.5, 0.14, 'sine', 0.07, 0.03);
+  }
+
   /** Dramatic monster collapse + triumphant fantasy fanfare! */
   monsterDefeated(): void {
     // 1. Monster collapse boom + poof

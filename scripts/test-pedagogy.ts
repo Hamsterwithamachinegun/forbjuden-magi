@@ -48,6 +48,7 @@ import {
   persistProfileState
 } from '../src/game/state';
 import { nextQuestion } from '../src/pedagogy/engine';
+import { buildRuneSnakeHint, generateRuneSnakePuzzle } from '../src/pedagogy/runeSnake';
 import { SV_OPPOSITES, SV_READING, SV_SPELLING } from '../src/pedagogy/swedish';
 import { renderBerserkerSvg } from '../src/ui/berserkerArt';
 import { renderElfOrBossSvg } from '../src/ui/elfArt';
@@ -480,6 +481,47 @@ if (!textRep.includes('Tiokamrater') || !jsonRep.includes('"profileName": "Alvin
 clearProfileLogs('test_alvin');
 if (loadProfileLogs('test_alvin').length !== 0) throw new Error('clearProfileLogs did not clear profile logs');
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Analytics Logs + Profiles + Pedagogy test PASSED!');
+// 5. Stress-test 200 generated 4x4 Run-ormen chest puzzles (100 step_add + 100 greater)
+for (let i = 0; i < 200; i++) {
+  const z = ((i % 4) + 1) as 1 | 2 | 3 | 4;
+  const mode = i % 2 === 0 ? 'step_add' : 'greater';
+  const p = generateRuneSnakePuzzle(st.settings, z, mode);
+  if (p.grid.length !== 4 || p.grid.some(row => row.length !== 4 || row.some(v => v < 1))) {
+    throw new Error(`Invalid 4x4 grid in Run-ormen puzzle ${i}`);
+  }
+  if (p.path.length < 6 || p.path.length > 7) {
+    throw new Error(`Unexpected Run-ormen path length ${p.path.length}`);
+  }
+  const visited = new Set<string>();
+  for (let s = 0; s < p.path.length - 1; s++) {
+    const cur = p.path[s];
+    const nxt = p.path[s + 1];
+    visited.add(`${cur.r},${cur.c}`);
+    if (Math.abs(cur.r - nxt.r) + Math.abs(cur.c - nxt.c) !== 1) {
+      throw new Error(`Non-adjacent step in Run-ormen path at step ${s}`);
+    }
+    const curVal = p.grid[cur.r][cur.c];
+    const validNeighbors: { r: number; c: number }[] = [];
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const nr = cur.r + dr;
+      const nc = cur.c + dc;
+      if (nr < 0 || nr >= 4 || nc < 0 || nc >= 4) continue;
+      if (visited.has(`${nr},${nc}`)) continue;
+      const nv = p.grid[nr][nc];
+      const ok = mode === 'step_add' ? nv === curVal + (p.step ?? 0) : nv > curVal;
+      if (ok) validNeighbors.push({ r: nr, c: nc });
+    }
+    if (validNeighbors.length !== 1 || validNeighbors[0].r !== nxt.r || validNeighbors[0].c !== nxt.c) {
+      throw new Error(
+        `Ambiguous or broken Run-ormen (${mode}) at step ${s}: found ${validNeighbors.length} valid neighbors`
+      );
+    }
+  }
+  if (!buildRuneSnakeHint(p).includes('Du står på')) {
+    throw new Error('Missing hint text in buildRuneSnakeHint');
+  }
+}
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Analytics Logs + 200 Run-ormen Grids + Pedagogy test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

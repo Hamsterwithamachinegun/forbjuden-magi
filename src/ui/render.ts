@@ -31,6 +31,7 @@ import {
 import { canStepTo, isTileRevealed } from '../game/map';
 import { ALL_BOSS_KINDS, normalizeClearedBosses, type PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
+import { buildRuneSnakeHint } from '../pedagogy/runeSnake';
 import { renderBerserkerSvg } from './berserkerArt';
 import { renderElfOrBossSvg } from './elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from './necroArt';
@@ -1220,10 +1221,154 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
   }
 
   const isTrap = ev.kind === 'trap';
+  const chestGold = state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
+
+  if (!isTrap && ev.runeSnake) {
+    const snake = ev.runeSnake;
+    const head = snake.path[snake.progress];
+    const goal = snake.path[snake.path.length - 1];
+    const totalSteps = snake.path.length - 1;
+    const chestTitle =
+      state.zone === 4
+        ? 'Gyllene skattkistans runlås!'
+        : state.zone === 3
+          ? 'Fästningens runlås!'
+          : state.zone === 2
+            ? 'Sjunkna kistans runlås!'
+            : 'Runkistans magiska runlås!';
+
+    // Build SVG polyline connecting lit snake stones (and dashed solution if lock jammed)
+    const litPoints = snake.path
+      .slice(0, snake.progress + 1)
+      .map(p => `${p.c * 100 + 50},${p.r * 100 + 50}`)
+      .join(' ');
+    const fullPoints = snake.path.map(p => `${p.c * 100 + 50},${p.r * 100 + 50}`).join(' ');
+
+    const litSet = new Set(snake.path.slice(0, snake.progress + 1).map(p => `${p.r},${p.c}`));
+    const fullSet = new Set(snake.path.map(p => `${p.r},${p.c}`));
+
+    const cellsHtml: string[] = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const key = `${r},${c}`;
+        const val = snake.grid[r][c];
+        const isLit = litSet.has(key);
+        const isHead = head.r === r && head.c === c;
+        const isGoal = goal.r === r && goal.c === c;
+        const isAdj = !ev.resolved && !isLit && Math.abs(head.r - r) + Math.abs(head.c - c) === 1;
+        const isWrong = snake.wrongCell && snake.wrongCell.r === r && snake.wrongCell.c === c;
+        const isRevealSol = ev.resolved && !ev.won && !isLit && fullSet.has(key);
+
+        const cls = ['rune-stone-btn'];
+        if (isLit) cls.push('snake-lit');
+        if (isHead && !ev.resolved) cls.push('snake-head');
+        if (isGoal) cls.push('snake-goal');
+        if (isAdj) cls.push('snake-next-cand');
+        if (isWrong) cls.push('snake-wrong');
+        if (isRevealSol) cls.push('snake-reveal');
+
+        const badge = isGoal
+          ? `<span class="rune-cell-tag goal">${ev.won ? 'ÖPPEN!' : 'MÅL'}</span>`
+          : isHead && !ev.resolved
+            ? `<span class="rune-cell-tag head">${snake.progress === 0 ? 'START' : 'HÄR'}</span>`
+            : '';
+
+        cellsHtml.push(`
+          <button
+            data-snake-cell="${r},${c}"
+            ${ev.resolved || isLit ? 'disabled' : ''}
+            class="${cls.join(' ')}"
+            aria-label="Runa ${val}${isGoal ? ' mål' : isHead ? ' start' : ''}"
+          >
+            ${badge}
+            <span class="rune-cell-num">${val}</span>
+          </button>
+        `);
+      }
+    }
+
+    const attemptsIcons = Array.from({ length: snake.maxAttempts }, (_, i) =>
+      i < snake.attemptsLeft ? uiIcon('runestone', 18) : `<span style="opacity:0.24;">${uiIcon('runestone', 18)}</span>`
+    ).join('');
+
+    const chainText = snake.path.map(p => snake.grid[p.r][p.c]).join(' → ');
+
+    return `
+      ${renderTopBar(state, ctx)}
+      <section class="panel section-stack anim-pop event-card" style="max-width:700px;margin:0 auto;width:100%;">
+        <div class="event-banner">
+          ${renderEnvLayer(ev.envId)}
+          <div class="event-banner-inner">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${spriteImg('chest', 76, 'Runkista')}
+              <div>
+                <div class="eyebrow" style="color:#fca5a5;">${uiIcon('runestone', 15)} ${escapeHtml(snake.topic)}</div>
+                <h2 class="title-md">${chestTitle}</h2>
+                <p class="small muted" style="margin:4px 0 0;">
+                  Väck run-ormen till guldsigillet för <strong class="hl-gold">+${chestGold} guld</strong> och <strong class="hl-heal">+4 HP</strong>!
+                </p>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${!ev.resolved ? `<button data-action="toggle-hint-ev" class="btn-hint ${snake.showHint ? 'active' : ''}">${snake.showHint ? `${svgMiniIcon('hint', 17)} Dölj tips` : `${svgMiniIcon('hint', 17)} Visa stegtips`}</button>` : ''}
+              <button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rune-lock-panel">
+          <div class="rune-lock-header">
+            <span class="pill pill-attack" style="font-size:14px;padding:6px 12px;">
+              ${snake.mode === 'step_add' ? `${uiIcon('card_fire', 17)} ÖKA MED +${snake.step} VARJE STEG` : `${uiIcon('card_fire', 17)} VÄLJ ALLTID STÖRRE TAL (>)`}
+            </span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="pill">Steg ${snake.progress}/${totalSteps}</span>
+              <span class="rune-lock-tries" title="Försök kvar innan låset fastnar">Lås: ${attemptsIcons}</span>
+            </div>
+          </div>
+
+          <p class="xs muted" style="margin:0;text-align:center;">
+            ${formatGameText(snake.ruleDesc)}
+          </p>
+
+          ${snake.showHint && !ev.resolved ? `
+            <div class="ten-frame-hint" style="margin:0;">
+              <div class="xs" style="font-weight:800;color:#fde68a;">${buildRuneSnakeHint(snake)}</div>
+            </div>
+          ` : ''}
+
+          <div class="rune-lock-board-wrap">
+            <svg class="rune-snake-svg" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+              ${ev.resolved && !ev.won ? `<polyline points="${fullPoints}" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 10" opacity="0.65"/>` : ''}
+              ${snake.progress > 0 ? `<polyline points="${litPoints}" fill="none" stroke="#dc2626" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>` : ''}
+              ${snake.progress > 0 ? `<polyline points="${litPoints}" fill="none" stroke="#fde047" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+            </svg>
+            <div class="rune-lock-grid">
+              ${cellsHtml.join('')}
+            </div>
+          </div>
+        </div>
+
+        ${ev.resolved ? `
+          <div class="banner ${ev.won ? 'ok' : 'warn'} anim-pop" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="font-weight:800;font-size:17px;">
+              ${ev.won ? uiIcon('ui_cleared', 20) : uiIcon('ui_lock', 20)}
+              ${formatGameText(
+                ev.won
+                  ? `Run-ormen väcktes! Kistan slår upp: +${chestGold} guld & +4 HP!`
+                  : `Runlåset fastnade (+6 guld hittades utanför). Rätt väg var: ${chainText}.`
+              )}
+            </div>
+            <button data-action="back-to-map" class="btn-primary">Fortsätt utforska →</button>
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
+
   const q = ev.question!;
   const promptClass = q.prompt.length > 36 ? 'q-prompt-story' : 'q-prompt-short';
   const trapGold = state.zone === 4 ? 22 : state.zone === 3 ? 18 : state.zone === 2 ? 15 : 12;
-  const chestGold = state.zone === 4 ? 36 : state.zone === 3 ? 30 : state.zone === 2 ? 26 : 22;
   const trapDmg = state.zone === 4 ? 6 : state.zone === 3 ? 5 : state.zone === 2 ? 4 : 3;
   const eventTitle = isTrap
     ? state.zone === 4

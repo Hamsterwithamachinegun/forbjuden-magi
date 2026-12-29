@@ -247,6 +247,25 @@ export interface ChoiceScenario {
   options: [ChoiceOption, ChoiceOption];
 }
 
+export type RuneSnakeMode = 'step_add' | 'greater';
+
+export interface RuneSnakePuzzle {
+  mode: RuneSnakeMode;
+  step?: number;
+  grid: number[][];
+  path: { r: number; c: number }[];
+  progress: number;
+  attemptsLeft: number;
+  maxAttempts: number;
+  mistakes: number;
+  wrongCell: { r: number; c: number } | null;
+  ruleTitle: string;
+  ruleDesc: string;
+  topic: string;
+  startedAt: number;
+  showHint: boolean;
+}
+
 export interface EventData {
   kind?: 'trap' | 'chest' | 'choice';
   tile?: MapTile;
@@ -255,6 +274,7 @@ export interface EventData {
   chosenOption?: ChoiceOption | null;
   question?: Question;
   questionShownAt?: number;
+  runeSnake?: RuneSnakePuzzle;
   showHint?: boolean;
   resolved?: boolean;
   won?: boolean;
