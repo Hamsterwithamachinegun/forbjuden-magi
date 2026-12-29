@@ -156,66 +156,204 @@ function svgZone2Swamp(): string {
 }
 
 function svgZone3Outpost(): string {
-  // Top-down Utposten: stone fortress courtyard, battlement walls, guard towers, glowing braziers, gold banners -> Shadow Control Team iron gate (bottom-right)
+  // Top-down Utposten: crenellated battlements, inner partition walls & gatehouses, barracks roofs, archery targets, supply crates, braziers & heavy iron boss gate
+  const merlonsTopBottom = Array.from({ length: 13 }, (_, i) => {
+    const x = 52 + i * 56;
+    return `
+      <rect x="${x}" y="4" width="32" height="18" rx="3" fill="#6b655e" stroke="#181512" stroke-width="3.5"/>
+      <rect x="${x}" y="778" width="32" height="18" rx="3" fill="#6b655e" stroke="#181512" stroke-width="3.5"/>
+    `;
+  }).join('');
+
+  const merlonsLeftRight = Array.from({ length: 13 }, (_, i) => {
+    const y = 52 + i * 56;
+    return `
+      <rect x="4" y="${y}" width="18" height="32" rx="3" fill="#6b655e" stroke="#181512" stroke-width="3.5"/>
+      <rect x="778" y="${y}" width="18" height="32" rx="3" fill="#6b655e" stroke="#181512" stroke-width="3.5"/>
+    `;
+  }).join('');
+
+  const braziers = [
+    [325, 325], [475, 325], [325, 475], [475, 475],
+    [600, 622], [622, 600], [218, 155], [155, 218]
+  ]
+    .map(
+      ([cx, cy]) => `
+        <circle cx="${cx}" cy="${cy}" r="22" fill="#f59e0b" opacity="0.22"/>
+        <circle cx="${cx}" cy="${cy}" r="11" fill="#292524" stroke="#14110f" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cy}" r="6.5" fill="#f97316"/>
+        <circle cx="${cx - 1.5}" cy="${cy - 1.5}" r="3" fill="#fef08a"/>
+      `
+    )
+    .join('');
+
+  const cratesAndBarrels = `
+    <!-- Supply crates & barrels by West Courtyard -->
+    <g transform="translate(88 475)">
+      <rect x="0" y="0" width="32" height="32" rx="4" fill="#7c4f2b" stroke="#18120c" stroke-width="3.5"/>
+      <line x1="2" y1="2" x2="30" y2="30" stroke="#452813" stroke-width="3"/>
+      <line x1="30" y1="2" x2="2" y2="30" stroke="#452813" stroke-width="3"/>
+      <rect x="38" y="8" width="28" height="28" rx="4" fill="#8b5a2b" stroke="#18120c" stroke-width="3.5"/>
+      <circle cx="18" cy="52" r="14" fill="#6d4323" stroke="#18120c" stroke-width="3.5"/>
+      <circle cx="18" cy="52" r="8" fill="none" stroke="#3f2511" stroke-width="2.5"/>
+      <circle cx="48" cy="56" r="13" fill="#6d4323" stroke="#18120c" stroke-width="3.5"/>
+    </g>
+    <!-- Training yard archery targets & weapon rack (bottom-left ward) -->
+    <g transform="translate(215 670)">
+      <circle cx="0" cy="0" r="18" fill="#fef3c7" stroke="#1c1917" stroke-width="3.5"/>
+      <circle cx="0" cy="0" r="11" fill="#dc2626"/>
+      <circle cx="0" cy="0" r="5" fill="#fde047"/>
+      <circle cx="52" cy="8" r="18" fill="#fef3c7" stroke="#1c1917" stroke-width="3.5"/>
+      <circle cx="52" cy="8" r="11" fill="#dc2626"/>
+      <circle cx="52" cy="8" r="5" fill="#fde047"/>
+      <!-- Wooden weapon rack -->
+      <rect x="-12" y="-48" width="76" height="16" rx="4" fill="#5c3a21" stroke="#18120c" stroke-width="3.5"/>
+      <line x1="2" y1="-54" x2="2" y2="-26" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+      <line x1="22" y1="-54" x2="22" y2="-26" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+      <line x1="42" y1="-54" x2="42" y2="-26" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  `;
+
   return `
     <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="z3stone" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3b3632"/>
-          <stop offset="50%" stop-color="#2d2926"/>
-          <stop offset="100%" stop-color="#221e1c"/>
+          <stop offset="0%" stop-color="#403a35"/>
+          <stop offset="50%" stop-color="#302b27"/>
+          <stop offset="100%" stop-color="#221e1b"/>
+        </linearGradient>
+        <linearGradient id="z3roof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#334155"/>
+          <stop offset="50%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#0f172a"/>
         </linearGradient>
       </defs>
       <rect width="800" height="800" fill="url(#z3stone)"/>
-      <!-- Cobblestone courtyard grid lines -->
-      <g stroke="#1b1815" stroke-width="3" opacity="0.55">
-        <line x1="0" y1="200" x2="800" y2="200"/>
-        <line x1="0" y1="400" x2="800" y2="400"/>
-        <line x1="0" y1="600" x2="800" y2="600"/>
-        <line x1="200" y1="0" x2="200" y2="800"/>
-        <line x1="400" y1="0" x2="400" y2="800"/>
-        <line x1="600" y1="0" x2="600" y2="800"/>
+      <!-- Cobblestone courtyard flagstone grid & worn patches -->
+      <g stroke="#1b1815" stroke-width="2.5" opacity="0.52">
+        <line x1="0" y1="100" x2="800" y2="100"/><line x1="0" y1="200" x2="800" y2="200"/>
+        <line x1="0" y1="300" x2="800" y2="300"/><line x1="0" y1="400" x2="800" y2="400"/>
+        <line x1="0" y1="500" x2="800" y2="500"/><line x1="0" y1="600" x2="800" y2="600"/><line x1="0" y1="700" x2="800" y2="700"/>
+        <line x1="100" y1="0" x2="100" y2="800"/><line x1="200" y1="0" x2="200" y2="800"/>
+        <line x1="300" y1="0" x2="300" y2="800"/><line x1="400" y1="0" x2="400" y2="800"/>
+        <line x1="500" y1="0" x2="500" y2="800"/><line x1="600" y1="0" x2="600" y2="800"/><line x1="700" y1="0" x2="700" y2="800"/>
       </g>
-      <!-- Outer stone battlements -->
-      <rect x="18" y="18" width="764" height="764" rx="18" fill="none" stroke="#57534e" stroke-width="26"/>
-      <rect x="18" y="18" width="764" height="764" rx="18" fill="none" stroke="#1c1917" stroke-width="5"/>
-      <!-- Main golden-bordered courtyard road -->
-      <path d="M 105 105 L 400 105 L 400 400 L 695 400 L 695 695" fill="none" stroke="#1c1917" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M 105 105 L 400 105 L 400 400 L 695 400 L 695 695" fill="none" stroke="#57534e" stroke-width="64" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M 105 105 L 105 400 L 400 400 L 400 695 L 695 695" fill="none" stroke="#44403c" stroke-width="48" stroke-linejoin="round" stroke-linecap="round"/>
-      <!-- Center sun emblem mosaic -->
+      <!-- Main paved fortress roads -->
+      <path d="M 105 105 L 400 105 L 400 400 L 695 400 L 695 695" fill="none" stroke="#181512" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 105 105 L 400 105 L 400 400 L 695 400 L 695 695" fill="none" stroke="#5b544c" stroke-width="62" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 105 105 L 105 400 L 400 400 L 400 695 L 695 695" fill="none" stroke="#47413b" stroke-width="48" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Inner stone fortress walls & arched gatehouses dividing the wards -->
+      <g>
+        <!-- Upper horizontal inner rampart wall -->
+        <rect x="192" y="196" width="145" height="32" rx="4" fill="#6b655e" stroke="#161310" stroke-width="5"/>
+        <line x1="228" y1="196" x2="228" y2="228" stroke="#292524" stroke-width="3"/>
+        <line x1="264" y1="196" x2="264" y2="228" stroke="#292524" stroke-width="3"/>
+        <line x1="300" y1="196" x2="300" y2="228" stroke="#292524" stroke-width="3"/>
+        <!-- East inner wall flanking boss ward -->
+        <rect x="572" y="210" width="32" height="126" rx="4" fill="#6b655e" stroke="#161310" stroke-width="5"/>
+        <line x1="572" y1="252" x2="604" y2="252" stroke="#292524" stroke-width="3"/>
+        <line x1="572" y1="294" x2="604" y2="294" stroke="#292524" stroke-width="3"/>
+        <!-- Lower-left inner bastion wall -->
+        <rect x="192" y="568" width="150" height="32" rx="4" fill="#6b655e" stroke="#161310" stroke-width="5"/>
+        <line x1="230" y1="568" x2="230" y2="600" stroke="#292524" stroke-width="3"/>
+        <line x1="268" y1="568" x2="268" y2="600" stroke="#292524" stroke-width="3"/>
+        <line x1="306" y1="568" x2="306" y2="600" stroke="#292524" stroke-width="3"/>
+        <!-- South inner barbican wall before boss arena -->
+        <rect x="466" y="568" width="118" height="32" rx="4" fill="#6b655e" stroke="#161310" stroke-width="5"/>
+        <rect x="568" y="466" width="32" height="118" rx="4" fill="#6b655e" stroke="#161310" stroke-width="5"/>
+        <!-- Gatehouse stone pillars with crimson banners -->
+        <rect x="366" y="192" width="18" height="40" rx="3" fill="#78716c" stroke="#161310" stroke-width="4"/>
+        <rect x="416" y="192" width="18" height="40" rx="3" fill="#78716c" stroke="#161310" stroke-width="4"/>
+        <polygon points="366,232 384,232 375,260" fill="#b91c1c" stroke="#161310" stroke-width="2.5"/>
+        <polygon points="416,232 434,232 425,260" fill="#b91c1c" stroke="#161310" stroke-width="2.5"/>
+      </g>
+      <!-- Top-right Barracks / Armory Building (top-down pitched slate roof) -->
+      <g transform="translate(476 62)">
+        <rect x="8" y="10" width="168" height="112" rx="8" fill="rgba(0,0,0,0.42)"/>
+        <rect x="0" y="0" width="168" height="112" rx="8" fill="url(#z3roof)" stroke="#14110f" stroke-width="5"/>
+        <line x1="0" y1="56" x2="168" y2="56" stroke="#94a3b8" stroke-width="5"/>
+        <line x1="28" y1="6" x2="28" y2="106" stroke="#0f172a" stroke-width="3" opacity="0.6"/>
+        <line x1="56" y1="6" x2="56" y2="106" stroke="#0f172a" stroke-width="3" opacity="0.6"/>
+        <line x1="84" y1="6" x2="84" y2="106" stroke="#0f172a" stroke-width="3" opacity="0.6"/>
+        <line x1="112" y1="6" x2="112" y2="106" stroke="#0f172a" stroke-width="3" opacity="0.6"/>
+        <line x1="140" y1="6" x2="140" y2="106" stroke="#0f172a" stroke-width="3" opacity="0.6"/>
+        <!-- Gold shield crest on roof -->
+        <circle cx="84" cy="56" r="14" fill="#d97706" stroke="#14110f" stroke-width="3"/>
+      </g>
+      <!-- Small Guardhouse roof on East wall -->
+      <g transform="translate(652 214)">
+        <rect x="6" y="8" width="96" height="118" rx="8" fill="rgba(0,0,0,0.4)"/>
+        <rect x="0" y="0" width="96" height="118" rx="8" fill="#7c2d12" stroke="#14110f" stroke-width="5"/>
+        <line x1="48" y1="0" x2="48" y2="118" stroke="#f59e0b" stroke-width="4"/>
+      </g>
+      ${cratesAndBarrels}
+      <!-- Center sun emblem courtyard mosaic -->
       <g transform="translate(400 400)">
-        <circle r="76" fill="#3a332a" stroke="#b45309" stroke-width="6"/>
+        <circle r="86" fill="#3a332a" stroke="#1c1917" stroke-width="6"/>
+        <circle r="76" fill="none" stroke="#b45309" stroke-width="5"/>
         <circle r="48" fill="#78350f" opacity="0.45" stroke="#f59e0b" stroke-width="3"/>
         <polygon points="0,-42 10,-10 42,0 10,10 0,42 -10,10 -42,0 -10,-10" fill="#fbbf24" stroke="#1c1917" stroke-width="3"/>
       </g>
-      <!-- Corner guard towers + glowing braziers -->
-      <circle cx="715" cy="95" r="56" fill="#57534e" stroke="#1c1917" stroke-width="6"/>
-      <circle cx="715" cy="95" r="24" fill="#d97706" opacity="0.5"/>
-      <circle cx="95" cy="705" r="56" fill="#57534e" stroke="#1c1917" stroke-width="6"/>
-      <circle cx="95" cy="705" r="24" fill="#d97706" opacity="0.5"/>
-      <!-- Camp staging area top-left -->
-      <rect x="46" y="46" width="118" height="118" rx="14" fill="#4b3f35" stroke="#b45309" stroke-width="4"/>
+      <!-- Outer stone battlements + crenellation merlons -->
+      <rect x="18" y="18" width="764" height="764" rx="18" fill="none" stroke="#57534e" stroke-width="26"/>
+      <rect x="18" y="18" width="764" height="764" rx="18" fill="none" stroke="#181512" stroke-width="5"/>
+      ${merlonsTopBottom}
+      ${merlonsLeftRight}
+      <!-- Corner fortified watchtowers -->
+      <g transform="translate(722 78)">
+        <circle r="54" fill="#57534e" stroke="#181512" stroke-width="6"/>
+        <circle r="38" fill="#44403c" stroke="#181512" stroke-width="4"/>
+        <circle r="16" fill="#f97316" opacity="0.72" stroke="#7c2d12" stroke-width="3"/>
+      </g>
+      <g transform="translate(78 722)">
+        <circle r="54" fill="#57534e" stroke="#181512" stroke-width="6"/>
+        <circle r="38" fill="#44403c" stroke="#181512" stroke-width="4"/>
+        <circle r="16" fill="#f97316" opacity="0.72" stroke="#7c2d12" stroke-width="3"/>
+      </g>
+      <!-- Camp staging bastion top-left -->
+      <rect x="46" y="46" width="118" height="118" rx="14" fill="#4b3f35" stroke="#b45309" stroke-width="4.5"/>
+      <circle cx="105" cy="105" r="24" fill="#f59e0b" opacity="0.22"/>
       <circle cx="105" cy="105" r="14" fill="#f59e0b" stroke="#7c2d12" stroke-width="3"/>
-      <!-- Shadow Control Team Heavy Iron Gate bottom-right -->
+      <!-- Heavy Iron Boss Gate Arena bottom-right -->
       <g transform="translate(692 692)">
         <rect x="-86" y="-86" width="172" height="172" rx="22" fill="#292524" stroke="#b91c1c" stroke-width="6"/>
-        <circle r="54" fill="#7f1d1d" opacity="0.45" stroke="#f59e0b" stroke-width="4"/>
+        <line x1="-68" y1="-86" x2="68" y2="-86" stroke="#94a3b8" stroke-width="8" stroke-dasharray="12 10"/>
+        <circle r="54" fill="#7f1d1d" opacity="0.48" stroke="#f59e0b" stroke-width="4"/>
+        <polygon points="0,-30 8,-8 30,0 8,8 0,30 -8,8 -30,0 -8,-8" fill="#ef4444" stroke="#1c1917" stroke-width="3"/>
       </g>
+      ${braziers}
     </svg>
   `;
 }
 
 function svgZone4Temple(): string {
-  // Top-down Ljusets Tempel: grand ivory-and-gold cathedral hall, royal crimson-gold carpet, sunlit marble pillars -> Ljusguden's radiant throne (bottom-right)
+  // Top-down Ljusets Tempel: sculpted ivory-gold outer & inner colonnade walls, stained-glass sunbeams, central ornate Sun-Water Fountain, side chapel alcoves, marble pillars, braziers & Ljusguden's Throne
   const pillars = [
-    [255, 195], [545, 195], [255, 400], [545, 400], [255, 605], [545, 605]
+    [225, 195], [575, 195],
+    [225, 400], [575, 400],
+    [225, 605], [575, 605],
+    [400, 175], [400, 625]
   ]
     .map(
       ([cx, cy]) => `
-        <circle cx="${cx + 5}" cy="${cy + 6}" r="28" fill="rgba(0,0,0,0.38)"/>
-        <circle cx="${cx}" cy="${cy}" r="28" fill="#e7dec8" stroke="#785a28" stroke-width="5"/>
-        <circle cx="${cx}" cy="${cy}" r="14" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+        <circle cx="${cx + 6}" cy="${cy + 7}" r="26" fill="rgba(0,0,0,0.42)"/>
+        <circle cx="${cx}" cy="${cy}" r="26" fill="#e7dec8" stroke="#785a28" stroke-width="4.5"/>
+        <circle cx="${cx}" cy="${cy}" r="16" fill="#f5efe0" stroke="#b45309" stroke-width="2.5"/>
+        <circle cx="${cx}" cy="${cy}" r="9" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"/>
+      `
+    )
+    .join('');
+
+  const templeBraziers = [
+    [168, 255], [255, 168],
+    [545, 632], [632, 545],
+    [620, 180], [180, 620]
+  ]
+    .map(
+      ([cx, cy]) => `
+        <circle cx="${cx}" cy="${cy}" r="24" fill="#fde047" opacity="0.24"/>
+        <circle cx="${cx}" cy="${cy}" r="12" fill="#d97706" stroke="#42321b" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cy}" r="7" fill="#fef08a"/>
       `
     )
     .join('');
@@ -223,48 +361,131 @@ function svgZone4Temple(): string {
   return `
     <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <radialGradient id="z4marble" cx="65%" cy="65%" r="78%">
-          <stop offset="0%" stop-color="#5a492c"/>
-          <stop offset="48%" stop-color="#362c22"/>
+        <radialGradient id="z4marble" cx="55%" cy="55%" r="76%">
+          <stop offset="0%" stop-color="#5e4c2e"/>
+          <stop offset="52%" stop-color="#382e23"/>
           <stop offset="100%" stop-color="#1e1915"/>
         </radialGradient>
         <radialGradient id="z4sun" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85"/>
-          <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.35"/>
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.88"/>
+          <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.34"/>
           <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
         </radialGradient>
+        <radialGradient id="z4water" cx="42%" cy="38%" r="60%">
+          <stop offset="0%" stop-color="#bae6fd"/>
+          <stop offset="48%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#0369a1"/>
+        </radialGradient>
+        <linearGradient id="z4beam" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.36"/>
+          <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+        </linearGradient>
       </defs>
       <rect width="800" height="800" fill="url(#z4marble)"/>
-      <!-- Gold inlaid marble tiles -->
+      <!-- Gold inlaid marble floor tiles -->
       <g stroke="#d6a656" stroke-width="2" opacity="0.28">
-        <rect x="40" y="40" width="720" height="720" fill="none" stroke-width="6"/>
-        <line x1="40" y1="220" x2="760" y2="220"/>
-        <line x1="40" y1="400" x2="760" y2="400"/>
-        <line x1="40" y1="580" x2="760" y2="580"/>
-        <line x1="220" y1="40" x2="220" y2="760"/>
-        <line x1="400" y1="40" x2="400" y2="760"/>
-        <line x1="580" y1="40" x2="580" y2="760"/>
+        <line x1="40" y1="130" x2="760" y2="130"/><line x1="40" y1="220" x2="760" y2="220"/>
+        <line x1="40" y1="310" x2="760" y2="310"/><line x1="40" y1="400" x2="760" y2="400"/>
+        <line x1="40" y1="490" x2="760" y2="490"/><line x1="40" y1="580" x2="760" y2="580"/><line x1="40" y1="670" x2="760" y2="670"/>
+        <line x1="130" y1="40" x2="130" y2="760"/><line x1="220" y1="40" x2="220" y2="760"/>
+        <line x1="310" y1="40" x2="310" y2="760"/><line x1="400" y1="40" x2="400" y2="760"/>
+        <line x1="490" y1="40" x2="490" y2="760"/><line x1="580" y1="40" x2="580" y2="760"/><line x1="670" y1="40" x2="670" y2="760"/>
       </g>
-      <!-- Royal crimson-and-gold temple carpet from entrance (top-left) to throne (bottom-right) -->
-      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#fde047" stroke-width="96" stroke-linecap="round" opacity="0.85"/>
-      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#991b1b" stroke-width="80" stroke-linecap="round"/>
-      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="16 14" stroke-linecap="round"/>
-      <!-- Center radiant sun mosaic -->
+      <!-- Stained-glass sunbeams slanting across the cathedral floor -->
+      <polygon points="34,260 220,340 220,440 34,360" fill="url(#z4beam)"/>
+      <polygon points="260,34 360,34 440,210 340,210" fill="url(#z4beam)"/>
+      <!-- Royal crimson-and-gold temple carpet (entrance -> fountain -> throne) -->
+      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#fde047" stroke-width="92" stroke-linecap="round" opacity="0.88"/>
+      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#991b1b" stroke-width="76" stroke-linecap="round"/>
+      <path d="M 105 105 L 400 400 L 695 695" fill="none" stroke="#fbbf24" stroke-width="5" stroke-dasharray="16 14" stroke-linecap="round"/>
+      <!-- Cross-aisle carpets to the side sanctuaries -->
+      <path d="M 120 680 L 400 400 L 680 120" fill="none" stroke="#d6a656" stroke-width="52" stroke-linecap="round" opacity="0.45"/>
+      <path d="M 120 680 L 400 400 L 680 120" fill="none" stroke="#7f1d1d" stroke-width="38" stroke-linecap="round" opacity="0.85"/>
+
+      <!-- Outer thick cathedral marble walls & buttresses + stained-glass bays -->
+      <rect x="20" y="20" width="760" height="760" rx="18" fill="none" stroke="#d6c8ad" stroke-width="28"/>
+      <rect x="20" y="20" width="760" height="760" rx="18" fill="none" stroke="#5c4520" stroke-width="6"/>
+      <!-- Stained-glass jewel insets in the outer walls -->
+      <rect x="270" y="8" width="90" height="22" rx="6" fill="#38bdf8" stroke="#fde047" stroke-width="4"/>
+      <rect x="440" y="8" width="90" height="22" rx="6" fill="#f59e0b" stroke="#fde047" stroke-width="4"/>
+      <rect x="8" y="270" width="22" height="90" rx="6" fill="#f59e0b" stroke="#fde047" stroke-width="4"/>
+      <rect x="8" y="440" width="22" height="90" rx="6" fill="#38bdf8" stroke="#fde047" stroke-width="4"/>
+      <rect x="770" y="270" width="22" height="90" rx="6" fill="#38bdf8" stroke="#fde047" stroke-width="4"/>
+      <rect x="770" y="440" width="22" height="90" rx="6" fill="#f59e0b" stroke="#fde047" stroke-width="4"/>
+      <rect x="270" y="770" width="90" height="22" rx="6" fill="#f59e0b" stroke="#fde047" stroke-width="4"/>
+      <rect x="440" y="770" width="90" height="22" rx="6" fill="#38bdf8" stroke="#fde047" stroke-width="4"/>
+
+      <!-- Inner carved marble sanctuary walls framing side chapels & throne room -->
+      <g fill="#d6c8ad" stroke="#4a371a" stroke-width="5">
+        <!-- North-east chapel partition wall -->
+        <rect x="485" y="42" width="26" height="128" rx="4"/>
+        <rect x="630" y="286" width="128" height="26" rx="4"/>
+        <!-- South-west sanctuary partition wall -->
+        <rect x="42" y="485" width="128" height="26" rx="4"/>
+        <rect x="286" y="630" width="26" height="128" rx="4"/>
+        <!-- Throne hall flanking alabaster wing-walls -->
+        <rect x="520" y="576" width="76" height="24" rx="4"/>
+        <rect x="576" y="520" width="24" height="76" rx="4"/>
+      </g>
+
+      <!-- Top-right Side Chapel: Golden Sun Altar & Reliquary -->
+      <g transform="translate(668 128)">
+        <rect x="-56" y="-42" width="112" height="84" rx="12" fill="#4b3a22" stroke="#fde047" stroke-width="4"/>
+        <rect x="-32" y="-18" width="64" height="36" rx="6" fill="#fef3c7" stroke="#92400e" stroke-width="3.5"/>
+        <circle cx="0" cy="0" r="11" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
+      </g>
+
+      <!-- Bottom-left Side Sanctuary: Sacred Reflection Pool & Winged Statue Pedestal -->
+      <g transform="translate(132 672)">
+        <rect x="-58" y="-52" width="116" height="104" rx="16" fill="#e7dec8" stroke="#785a28" stroke-width="4.5"/>
+        <rect x="-42" y="-36" width="84" height="72" rx="10" fill="url(#z4water)" stroke="#0284c7" stroke-width="3"/>
+        <ellipse cx="-10" cy="-8" rx="22" ry="12" fill="#e0f2fe" opacity="0.45"/>
+        <circle cx="0" cy="0" r="14" fill="#fef9c3" stroke="#92400e" stroke-width="3.5"/>
+      </g>
+
+      <!-- GRAND CENTRAL SUN-WATER FOUNTAIN (400, 400)! -->
       <g transform="translate(400 400)">
-        <circle r="105" fill="url(#z4sun)"/>
-        <circle r="68" fill="#42321b" stroke="#fde047" stroke-width="5"/>
-        <polygon points="0,-54 13,-13 54,0 13,13 0,54 -13,13 -54,0 -13,-13" fill="#fde047" stroke="#78350f" stroke-width="3"/>
+        <circle r="118" fill="url(#z4sun)"/>
+        <!-- Outer carved octagonal/round marble rim with drop shadow -->
+        <circle cx="6" cy="8" r="88" fill="rgba(0,0,0,0.42)"/>
+        <circle r="88" fill="#e7dec8" stroke="#785a28" stroke-width="6"/>
+        <circle r="76" fill="#f5efe0" stroke="#d97706" stroke-width="3"/>
+        <!-- Sparkling turquoise-blue fountain water basin -->
+        <circle r="68" fill="url(#z4water)" stroke="#0369a1" stroke-width="3.5"/>
+        <!-- Concentric water ripples -->
+        <circle r="52" fill="none" stroke="#e0f2fe" stroke-width="2.5" stroke-dasharray="16 12" opacity="0.72"/>
+        <circle r="36" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="10 10" opacity="0.7"/>
+        <!-- 4 arcing white-blue water jets spraying from center spire -->
+        <path d="M 0 -22 Q 0 -46 0 -58 M 0 22 Q 0 46 0 58 M -22 0 Q -46 0 -58 0 M 22 0 Q 46 0 58 0" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+        <circle cx="0" cy="-58" r="6" fill="#ffffff" opacity="0.85"/>
+        <circle cx="0" cy="58" r="6" fill="#ffffff" opacity="0.85"/>
+        <circle cx="-58" cy="0" r="6" fill="#ffffff" opacity="0.85"/>
+        <circle cx="58" cy="0" r="6" fill="#ffffff" opacity="0.85"/>
+        <!-- Center golden sun-spire pedestal -->
+        <circle r="24" fill="#d97706" stroke="#42321b" stroke-width="4"/>
+        <polygon points="0,-20 6,-6 20,0 6,6 0,20 -6,6 -20,0 -6,-6" fill="#fef08a" stroke="#78350f" stroke-width="2.5"/>
       </g>
+
       ${pillars}
-      <!-- Entrance stairs top-left -->
-      <rect x="48" y="48" width="116" height="116" rx="16" fill="#4a3b25" stroke="#fde047" stroke-width="4"/>
-      <circle cx="106" cy="106" r="14" fill="#ef4444" stroke="#fde047" stroke-width="3"/>
-      <!-- Ljusguden's Radiant Throne Dais bottom-right -->
+      ${templeBraziers}
+
+      <!-- Entrance marble staircase top-left -->
+      <g transform="translate(48 48)">
+        <rect x="0" y="0" width="118" height="118" rx="16" fill="#4a3b25" stroke="#fde047" stroke-width="4.5"/>
+        <line x1="14" y1="26" x2="104" y2="26" stroke="#d6c8ad" stroke-width="3" opacity="0.5"/>
+        <line x1="14" y1="92" x2="104" y2="92" stroke="#d6c8ad" stroke-width="3" opacity="0.5"/>
+        <circle cx="59" cy="59" r="15" fill="#ef4444" stroke="#fde047" stroke-width="3.5"/>
+      </g>
+
+      <!-- Ljusguden's Radiant Stepped Throne Dais bottom-right -->
       <g transform="translate(692 692)">
-        <circle r="110" fill="url(#z4sun)"/>
-        <circle r="76" fill="#5b4319" stroke="#fef08a" stroke-width="6"/>
-        <circle r="48" fill="#f59e0b" opacity="0.45" stroke="#fef9c3" stroke-width="3"/>
+        <circle r="112" fill="url(#z4sun)"/>
+        <circle r="84" fill="#e7dec8" stroke="#92400e" stroke-width="5"/>
+        <circle r="68" fill="#5b4319" stroke="#fef08a" stroke-width="5"/>
+        <circle r="44" fill="#f59e0b" opacity="0.45" stroke="#fef9c3" stroke-width="3"/>
+        <polygon points="0,-32 9,-9 32,0 9,9 0,32 -9,9 -32,0 -9,-9" fill="#fef08a" stroke="#78350f" stroke-width="3"/>
       </g>
     </svg>
   `;
 }
+
