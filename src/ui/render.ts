@@ -1714,41 +1714,6 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
   const shopSuffix =
     state.zone === 4 ? ' (Tempelvalvet)' : state.zone === 3 ? ' (Utpostlagret)' : state.zone === 2 ? ' (Träsklagret)' : '';
 
-  const forgeItem = SHOP_CATALOG.find(i => i.id === 'shop_forge');
-  const forgePrice = forgeItem ? getShopItemPrice(forgeItem, state.zone, h.boughtShopIds) : 35;
-  const forgePickerHtml = state.shopForgePicking
-    ? `
-      <div class="forge-panel anim-pop">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div>
-            <div class="eyebrow" style="color:#fde047;">⚒️ RUNSMIDE (${forgePrice} guld)</div>
-            <strong style="font-size:16px;">Välj vilket kort i din lek du vill förstärka permanent!</strong>
-          </div>
-          <button data-action="cancel-forge" class="btn-secondary">Avbryt</button>
-        </div>
-        <div class="grid-2" style="margin-top:10px;">
-          ${h.deck
-            .map(
-              (c, idx) => `
-              <button data-forge-idx="${idx}" class="forge-card-btn">
-                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                  ${renderCardIcon(c.id, c.icon, 42, true)}
-                  <div style="min-width:0;text-align:left;">
-                    <div class="card-title" style="font-size:15px;">${escapeHtml(c.name)}</div>
-                    <div class="xs muted">${escapeHtml(c.desc)}</div>
-                    <div class="forge-boost-pill">✨ ${escapeHtml(describeCardForgeBoost(c))}</div>
-                  </div>
-                </div>
-                <span class="pill hl-gold" style="flex-shrink:0;">${uiIcon('ui_gold', 15)} ${forgePrice}</span>
-              </button>
-            `
-            )
-            .join('')}
-        </div>
-      </div>
-    `
-    : '';
-
   return `
     ${renderTopBar(state, ctx)}
     <section class="panel section-stack anim-pop">
@@ -1763,8 +1728,6 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
         <button data-action="back-to-map" class="btn-back">← Tillbaka till kartan</button>
       </div>
 
-      ${forgePickerHtml}
-
       <div class="grid-2">
         ${catalog.map(item => {
           const maxRanks = item.maxRanks ?? 1;
@@ -1773,7 +1736,7 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
           const price = getShopItemPrice(item, state.zone, h.boughtShopIds);
           const cantAfford = h.gold < price;
           const fullHp = item.kind === 'heal' && h.hp >= h.maxHp;
-          const disabled = owned || cantAfford || fullHp;
+          const locked = owned || cantAfford || fullHp;
           const rankBadge =
             maxRanks > 1
               ? `<span class="shop-rank-pill">${owned ? `MAX (${maxRanks}/${maxRanks})` : `Nivå ${boughtCount}/${maxRanks}`}</span>`
@@ -1800,7 +1763,13 @@ function renderShopScreen(state: GameState, ctx: ProfileViewContext): string {
                   <div class="xs muted" style="margin-top:3px;">${formatGameText(item.desc)}</div>
                 </div>
               </div>
-              <button data-buy="${item.id}" ${disabled ? 'disabled' : ''} class="${owned ? 'btn-secondary' : 'btn-primary'}" style="padding:9px 15px;font-size:14.5px;min-height:42px;flex-shrink:0;">
+              <button
+                type="button"
+                data-buy="${item.id}"
+                aria-disabled="${locked ? 'true' : 'false'}"
+                class="${owned ? 'btn-secondary' : 'btn-primary'} ${locked ? 'btn-locked' : ''}"
+                style="padding:9px 15px;font-size:14.5px;min-height:42px;flex-shrink:0;"
+              >
                 ${owned ? `Maxad ${uiIcon('ui_cleared', 16)}` : fullHp ? 'Full HP' : item.kind === 'forge' ? `Smid ${uiIcon('ui_gold', 17)} ${price}` : `${uiIcon('ui_gold', 17)} ${price}`}
               </button>
             </div>
@@ -2424,6 +2393,55 @@ function renderDeckModal(state: GameState): string {
   `;
 }
 
+function renderForgeModal(state: GameState): string {
+  if (!state.shopForgePicking || state.screen !== 'shop') return '';
+  const h = state.hero;
+  const forgeItem = SHOP_CATALOG.find(i => i.id === 'shop_forge');
+  const maxRanks = forgeItem?.maxRanks ?? 4;
+  const boughtCount = getShopItemBoughtCount('shop_forge', h.boughtShopIds);
+  const forgePrice = forgeItem ? getShopItemPrice(forgeItem, state.zone, h.boughtShopIds) : 35;
+
+  const cardsHtml = h.deck.length
+    ? h.deck
+        .map(
+          (c, idx) => `
+          <button type="button" data-forge-idx="${idx}" class="forge-card-btn">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              ${renderCardIcon(c.id, c.icon, 42, true)}
+              <div style="min-width:0;text-align:left;">
+                <div class="card-title" style="font-size:15px;">${escapeHtml(c.name)}</div>
+                <div class="xs muted">${escapeHtml(c.desc)}</div>
+                <div class="forge-boost-pill">✨ ${escapeHtml(describeCardForgeBoost(c))}</div>
+              </div>
+            </div>
+            <span class="pill hl-gold" style="flex-shrink:0;">${uiIcon('ui_gold', 15)} ${forgePrice}</span>
+          </button>
+        `
+        )
+        .join('')
+    : '<p class="small muted">Du har inga kort i din kortlek att smida just nu.</p>';
+
+  return `
+    <div class="modal-backdrop forge-modal-backdrop" role="dialog" aria-modal="true" aria-label="Runsmide">
+      <div class="modal-card forge-modal-card anim-pop">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <div class="eyebrow" style="color:#fde047;">⚒️ RUNSMIDE · Nivå ${boughtCount}/${maxRanks}</div>
+            <strong style="font-size:18px;display:block;margin-top:2px;">Välj ett kort att förstärka permanent!</strong>
+            <div class="xs muted" style="margin-top:3px;">
+              Kostar <strong class="hl-gold">${forgePrice} guld</strong> · Du har <strong class="hl-gold">${h.gold} guld</strong>
+            </div>
+          </div>
+          <button type="button" data-action="cancel-forge" class="btn-secondary" style="padding:7px 12px;min-height:36px;flex-shrink:0;">Avbryt ✕</button>
+        </div>
+        <div class="forge-card-list">
+          ${cardsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderInfoPopup(state: GameState): string {
   const info = state.infoPopup;
   if (!info) return '';
@@ -2465,6 +2483,7 @@ export function renderApp(
   const toastHtml = state.toast ? `<div class="toast anim-pop">${state.toast}</div>` : '';
   root.innerHTML =
     body +
+    renderForgeModal(state) +
     renderDeckModal(state) +
     renderComicAlbumModal(state, ctx) +
     renderParentModal(state, ctx) +

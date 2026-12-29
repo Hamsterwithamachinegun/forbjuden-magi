@@ -348,6 +348,7 @@ function handleTileClick(r: number, c: number): void {
   }
 
   if (tile.type === 'shop') {
+    state.shopForgePicking = false;
     state.screen = 'shop';
     render();
     return;
@@ -1782,16 +1783,40 @@ function answerCombatQuestion(choice: string): void {
 function buyShopItem(itemId: string): void {
   const item = SHOP_CATALOG.find(i => i.id === itemId);
   if (!item) return;
-  if (isShopItemMaxed(item, state.hero.boughtShopIds)) return;
+
+  if (isShopItemMaxed(item, state.hero.boughtShopIds)) {
+    SFX.wrong();
+    const maxR = item.maxRanks ?? 1;
+    showToast(
+      maxR > 1
+        ? `${item.name} är redan maxad (${maxR}/${maxR}) för det här äventyret!`
+        : `Du har redan ${item.name} i din kortlek!`
+    );
+    return;
+  }
+
+  if (item.kind === 'heal' && state.hero.hp >= state.hero.maxHp) {
+    SFX.wrong();
+    showToast(`Du har redan full HP (${state.hero.hp}/${state.hero.maxHp})!`);
+    return;
+  }
 
   const price = getShopItemPrice(item, state.zone, state.hero.boughtShopIds);
   if (state.hero.gold < price) {
+    const missing = price - state.hero.gold;
     SFX.wrong();
-    showToast('Inte nog med guld! Vinn en strid eller öppna en kista först.');
+    showToast(`Behöver ${missing} guld till för ${item.name} (kostar ${price}, du har ${state.hero.gold}).`);
     return;
   }
 
   if (item.kind === 'forge') {
+    if (state.hero.deck.length === 0) {
+      SFX.wrong();
+      showToast('Du har inga kort i kortleken att smida just nu!');
+      return;
+    }
+    state.infoPopup = null;
+    state.showDeckModal = false;
     state.shopForgePicking = true;
     SFX.click();
     render();
@@ -1834,18 +1859,30 @@ function buyShopItem(itemId: string): void {
 
 function forgeDeckCard(cardIdx: number): void {
   const item = SHOP_CATALOG.find(i => i.id === 'shop_forge');
-  const card = state.hero.deck[cardIdx];
-  if (!item || !card) return;
+  if (!item) {
+    state.shopForgePicking = false;
+    showToast('Runsmidet kunde inte laddas. Försök igen!');
+    return;
+  }
+  const card = Number.isInteger(cardIdx) ? state.hero.deck[cardIdx] : undefined;
+  if (!card) {
+    state.shopForgePicking = false;
+    SFX.wrong();
+    showToast('Kunde inte hitta kortet i kortleken. Försök igen!');
+    return;
+  }
   if (isShopItemMaxed(item, state.hero.boughtShopIds)) {
     state.shopForgePicking = false;
-    render();
+    SFX.wrong();
+    showToast(`Runsmidet är redan maxat (${item.maxRanks ?? 4}/${item.maxRanks ?? 4})!`);
     return;
   }
   const price = getShopItemPrice(item, state.zone, state.hero.boughtShopIds);
   if (state.hero.gold < price) {
+    const missing = price - state.hero.gold;
     state.shopForgePicking = false;
     SFX.wrong();
-    showToast('Inte nog med guld för Runsmidet!');
+    showToast(`Behöver ${missing} guld till för Runsmide (kostar ${price}, du har ${state.hero.gold}).`);
     return;
   }
 
@@ -1865,8 +1902,7 @@ function forgeDeckCard(cardIdx: number): void {
     price
   });
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
-  showToast(`Runsmide klart! ${card.name} (${summary})!`);
-  render();
+  showToast(`⚒️ Runsmide klart! ${card.name} (${summary})!`);
 }
 
 document.addEventListener('submit', e => {
@@ -1926,6 +1962,11 @@ document.addEventListener('click', e => {
   }
   if (target?.classList.contains('deck-modal-backdrop')) {
     state.showDeckModal = false;
+    render();
+    return;
+  }
+  if (target?.classList.contains('forge-modal-backdrop')) {
+    state.shopForgePicking = false;
     render();
     return;
   }

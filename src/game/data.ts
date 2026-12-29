@@ -1035,30 +1035,37 @@ export function getChestGoldReward(zone: ZoneId): number {
 
 export function describeCardForgeBoost(card: Card): string {
   const hits = card.hits ?? 1;
+  const dmg = Number(card.dmg ?? 0);
+  const shield = Number(card.shield ?? 0);
+  const heal = Number(card.heal ?? 0);
+  const rot = Number(card.rot ?? 0);
   if (card.type === 'attack') {
     const gain = hits > 1 ? 1 : 2;
     return hits > 1
-      ? `${hits}×${card.dmg} -> ${hits}×${card.dmg + gain} skada`
-      : `${card.dmg} -> ${card.dmg + gain} skada`;
+      ? `${hits}×${dmg} -> ${hits}×${dmg + gain} skada`
+      : `${dmg} -> ${dmg + gain} skada`;
   }
   if (card.type === 'shield') {
-    const parts = [`Sköld ${card.shield} -> ${card.shield + 2}`];
-    if (card.dmg > 0) parts.push(`Skada ${card.dmg} -> ${card.dmg + 1}`);
+    const parts = [`Sköld ${shield} -> ${shield + 2}`];
+    if (dmg > 0) parts.push(`Skada ${dmg} -> ${dmg + 1}`);
     return parts.join(' & ');
   }
-  if (card.heal > 0) {
-    const parts = [`HP +${card.heal} -> +${card.heal + 2}`];
-    if (card.shield > 0) parts.push(`Sköld +${card.shield} -> +${card.shield + 1}`);
+  if (heal > 0) {
+    const parts = [`HP +${heal} -> +${heal + 2}`];
+    if (shield > 0) parts.push(`Sköld +${shield} -> +${shield + 1}`);
     return parts.join(' & ');
   }
-  if (card.dmg > 0) return `${card.dmg} -> ${card.dmg + 2} skada`;
-  if (card.rot && card.rot > 0) return `Röta +${card.rot} -> +${card.rot + 2}`;
-  return `Sköld +${card.shield} -> +${card.shield + 2}`;
+  if (dmg > 0) return `${dmg} -> ${dmg + 2} skada`;
+  if (rot > 0) return `Röta +${rot} -> +${rot + 2}`;
+  return `Sköld +${shield} -> +${shield + 2}`;
 }
 
 export function applyCardForgeUpgrade(card: Card): string {
   const summary = describeCardForgeBoost(card);
   const hits = card.hits ?? 1;
+  card.dmg = Number(card.dmg ?? 0);
+  card.shield = Number(card.shield ?? 0);
+  card.heal = Number(card.heal ?? 0);
   if (card.type === 'attack') {
     card.dmg += hits > 1 ? 1 : 2;
   } else if (card.type === 'shield') {
