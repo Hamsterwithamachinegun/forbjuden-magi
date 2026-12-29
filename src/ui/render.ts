@@ -164,6 +164,8 @@ const ZONE3_SPRITE_AURA: Record<string, string> = {
   shadow_team: 'sprite-z3-boss'
 };
 
+const ENEMY_FLIP_X_KINDS = new Set<string>(['templar', 'sun_seraph']);
+
 function enemyImg(kind: string, size = 112, extraClass = ''): string {
   if (!ELVES_BOSSES_ART_READY) {
     const svg = renderElfOrBossSvg(kind as EnemyKind, size, extraClass);
@@ -171,7 +173,8 @@ function enemyImg(kind: string, size = 112, extraClass = ''): string {
   }
   const key = (kind in ART_FILES ? kind : 'boar') as ArtKey;
   const aura = !ZONE3_ART_READY && ZONE3_SPRITE_AURA[kind] ? ZONE3_SPRITE_AURA[kind] : '';
-  return spriteImg(key, size, kind, `${extraClass} ${aura}`.trim());
+  const flip = ENEMY_FLIP_X_KINDS.has(kind) ? 'sprite-flip-x' : '';
+  return spriteImg(key, size, kind, `${extraClass} ${aura} ${flip}`.trim());
 }
 
 function renderEnvLayer(envId?: string): string {

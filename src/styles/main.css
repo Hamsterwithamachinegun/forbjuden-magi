@@ -1342,6 +1342,10 @@ button {
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.48));
 }
 
+.sprite-flip-x {
+  transform: scaleX(-1);
+}
+
 .sprite-locked {
   opacity: 0.42;
   filter: grayscale(1);
