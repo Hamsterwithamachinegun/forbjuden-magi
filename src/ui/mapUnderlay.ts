@@ -29,28 +29,53 @@ function buildZoneSvg(zone: ZoneId): string {
 }
 
 function svgZone1Forest(): string {
-  // Top-down Utmarken: camp clearing (top-left) -> winding dirt road -> wooden bridge over forest creek -> ancient red rune glade -> rocky boar ravine (bottom-right)
+  // Top-down Utmarken: camp with tent & fire (top-left) -> winding dirt road -> wooden bridge over rocky forest creek -> ruined stone watchtower & ancient red rune circle -> mushrooms, stumps, boulders -> cliffside Boss Ravine (bottom-right)
   const trees = [
-    [255, 65, 34, '#24472a'], [330, 82, 28, '#1e3a23'], [440, 68, 36, '#274d2c'], [560, 74, 34, '#1f3d24'], [680, 92, 38, '#264b2b'],
-    [735, 195, 36, '#1e3c23'], [720, 320, 32, '#284f2d'], [742, 435, 34, '#203d25'],
-    [68, 285, 36, '#234628'], [82, 420, 38, '#1d3a22'], [70, 560, 34, '#264b2b'], [120, 710, 40, '#1f3e24'], [250, 725, 36, '#284f2d'], [380, 715, 32, '#214226'],
-    [350, 225, 30, '#254a2b'], [520, 255, 32, '#1f3e24'], [255, 470, 32, '#264c2b'], [465, 535, 30, '#214126']
+    [255, 62, 36, '#24472a'], [332, 78, 30, '#1e3a23'], [438, 66, 38, '#274d2c'], [692, 86, 38, '#264b2b'],
+    [740, 198, 36, '#1e3c23'], [726, 326, 34, '#284f2d'], [744, 442, 34, '#203d25'],
+    [66, 282, 38, '#234628'], [78, 418, 38, '#1d3a22'], [68, 560, 34, '#264b2b'], [118, 714, 42, '#1f3e24'], [252, 728, 36, '#284f2d'], [382, 718, 34, '#214226'],
+    [352, 224, 30, '#254a2b'], [522, 268, 32, '#1f3e24'], [210, 472, 32, '#264c2b'], [468, 540, 30, '#214126']
   ]
     .map(
       ([cx, cy, r, col]) => `
-        <circle cx="${Number(cx) + 4}" cy="${Number(cy) + 6}" r="${r}" fill="rgba(0,0,0,0.34)"/>
+        <circle cx="${Number(cx) + 5}" cy="${Number(cy) + 7}" r="${r}" fill="rgba(0,0,0,0.36)"/>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#121c14" stroke-width="4"/>
-        <circle cx="${Number(cx) - Number(r) * 0.22}" cy="${Number(cy) - Number(r) * 0.22}" r="${Math.round(Number(r) * 0.55)}" fill="#35683b" opacity="0.72"/>
+        <circle cx="${Number(cx) - Number(r) * 0.22}" cy="${Number(cy) - Number(r) * 0.22}" r="${Math.round(Number(r) * 0.56)}" fill="#35683b" opacity="0.75"/>
+        <circle cx="${Number(cx) - Number(r) * 0.34}" cy="${Number(cy) - Number(r) * 0.34}" r="${Math.round(Number(r) * 0.24)}" fill="#4d8b52" opacity="0.55"/>
       `
     )
     .join('');
+
+  const mushroomsAndRocks = `
+    <!-- Mossy boulders & tree stumps -->
+    <g>
+      <ellipse cx="182" cy="238" rx="18" ry="13" fill="#64748b" stroke="#182026" stroke-width="3.5"/>
+      <ellipse cx="177" cy="234" rx="8" ry="5" fill="#4ade80" opacity="0.45"/>
+      <ellipse cx="486" cy="340" rx="15" ry="11" fill="#64748b" stroke="#182026" stroke-width="3.5"/>
+      <ellipse cx="362" cy="488" rx="16" ry="12" fill="#64748b" stroke="#182026" stroke-width="3.5"/>
+      <!-- Tree stumps with rings -->
+      <circle cx="295" cy="170" r="13" fill="#7c4f2b" stroke="#1c120a" stroke-width="3.5"/>
+      <circle cx="295" cy="170" r="8" fill="#d6b485"/>
+      <circle cx="295" cy="170" r="3.5" fill="none" stroke="#92633b" stroke-width="1.8"/>
+      <circle cx="485" cy="642" r="14" fill="#7c4f2b" stroke="#1c120a" stroke-width="3.5"/>
+      <circle cx="485" cy="642" r="9" fill="#d6b485"/>
+      <!-- Red-capped forest toadstools -->
+      <circle cx="152" cy="356" r="8" fill="#dc2626" stroke="#1c120a" stroke-width="2.5"/><circle cx="150" cy="354" r="2" fill="#fef3c7"/>
+      <circle cx="166" cy="364" r="6" fill="#ef4444" stroke="#1c120a" stroke-width="2.2"/><circle cx="165" cy="363" r="1.6" fill="#fef3c7"/>
+      <circle cx="634" cy="495" r="8" fill="#dc2626" stroke="#1c120a" stroke-width="2.5"/><circle cx="632" cy="493" r="2" fill="#fef3c7"/>
+      <circle cx="648" cy="506" r="6" fill="#ef4444" stroke="#1c120a" stroke-width="2.2"/>
+      <!-- Wildflower specks -->
+      <circle cx="242" cy="365" r="4" fill="#fde047"/><circle cx="256" cy="378" r="3.5" fill="#f8fafc"/>
+      <circle cx="574" cy="375" r="4" fill="#fde047"/><circle cx="590" cy="364" r="3.5" fill="#fb7185"/>
+    </g>
+  `;
 
   return `
     <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id="z1g" cx="45%" cy="45%" r="72%">
-          <stop offset="0%" stop-color="#355832"/>
-          <stop offset="65%" stop-color="#253f26"/>
+          <stop offset="0%" stop-color="#385e34"/>
+          <stop offset="65%" stop-color="#264227"/>
           <stop offset="100%" stop-color="#192a1c"/>
         </radialGradient>
         <linearGradient id="z1river" x1="0" y1="1" x2="1" y2="0">
@@ -60,97 +85,187 @@ function svgZone1Forest(): string {
         </linearGradient>
       </defs>
       <rect width="800" height="800" fill="url(#z1g)"/>
-      <!-- Subtle grass patches -->
-      <ellipse cx="220" cy="300" rx="130" ry="85" fill="#3e6739" opacity="0.35"/>
-      <ellipse cx="570" cy="450" rx="150" ry="105" fill="#3e6739" opacity="0.28"/>
-      <!-- Forest river curving NE to SW -->
-      <path d="M 820 220 C 640 270, 560 355, 425 405 C 285 455, 195 545, -20 620" fill="none" stroke="#132938" stroke-width="76" stroke-linecap="round"/>
-      <path d="M 820 220 C 640 270, 560 355, 425 405 C 285 455, 195 545, -20 620" fill="none" stroke="url(#z1river)" stroke-width="62" stroke-linecap="round"/>
-      <path d="M 790 228 C 630 276, 555 358, 425 405 C 295 452, 200 542, 10 612" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-dasharray="18 24" opacity="0.35" stroke-linecap="round"/>
+      <!-- Sunlit moss & meadow patches -->
+      <ellipse cx="220" cy="300" rx="135" ry="88" fill="#43703d" opacity="0.38"/>
+      <ellipse cx="570" cy="445" rx="150" ry="105" fill="#43703d" opacity="0.3"/>
+      <ellipse cx="570" cy="145" rx="108" ry="72" fill="#4a7740" opacity="0.3"/>
+      <!-- Forest river curving NE to SW with rocky banks -->
+      <path d="M 820 220 C 640 270, 560 355, 425 405 C 285 455, 195 545, -20 620" fill="none" stroke="#132938" stroke-width="80" stroke-linecap="round"/>
+      <path d="M 820 220 C 640 270, 560 355, 425 405 C 285 455, 195 545, -20 620" fill="none" stroke="url(#z1river)" stroke-width="64" stroke-linecap="round"/>
+      <path d="M 790 228 C 630 276, 555 358, 425 405 C 295 452, 200 542, 10 612" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-dasharray="18 24" opacity="0.42" stroke-linecap="round"/>
+      <!-- River stepping stones & lily pads -->
+      <circle cx="585" cy="312" r="11" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+      <circle cx="606" cy="300" r="8" fill="#4ade80" stroke="#14532d" stroke-width="2"/>
+      <ellipse cx="265" cy="490" rx="14" ry="10" fill="#64748b" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="152" cy="566" r="10" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
       <!-- Winding dirt trail from Camp (100,100) to Boss Ravine (700,700) -->
-      <path d="M 105 110 C 215 125, 255 215, 290 295 C 330 375, 435 385, 495 445 C 555 505, 575 635, 695 695" fill="none" stroke="#3d2b1b" stroke-width="66" stroke-linecap="round"/>
+      <path d="M 105 110 C 215 125, 255 215, 290 295 C 330 375, 435 385, 495 445 C 555 505, 575 635, 695 695" fill="none" stroke="#3d2b1b" stroke-width="68" stroke-linecap="round"/>
       <path d="M 105 110 C 215 125, 255 215, 290 295 C 330 375, 435 385, 495 445 C 555 505, 575 635, 695 695" fill="none" stroke="#856542" stroke-width="52" stroke-linecap="round"/>
       <path d="M 105 110 C 215 125, 255 215, 290 295 C 330 375, 435 385, 495 445 C 555 505, 575 635, 695 695" fill="none" stroke="#a78358" stroke-width="24" stroke-dasharray="22 18" opacity="0.55" stroke-linecap="round"/>
-      <!-- Secondary branch trail through Rune Glade -->
+      <!-- Secondary branch trails to Smuggler Hut & Rune Glade -->
       <path d="M 290 295 C 200 355, 195 520, 320 570 C 425 612, 540 605, 650 670" fill="none" stroke="#6d5235" stroke-width="30" stroke-linecap="round" opacity="0.82"/>
-      <!-- Wooden bridge across river -->
+      <path d="M 320 265 C 425 220, 505 185, 570 150" fill="none" stroke="#6d5235" stroke-width="26" stroke-linecap="round" opacity="0.78"/>
+      <!-- Wooden bridge across river with timber guardrails -->
       <g transform="translate(428 400) rotate(34)">
-        <rect x="-42" y="-36" width="84" height="72" rx="8" fill="#5c3a21" stroke="#1c120a" stroke-width="5"/>
-        <line x1="-38" y1="-20" x2="38" y2="-20" stroke="#2c1b0e" stroke-width="3.5"/>
-        <line x1="-38" y1="-4" x2="38" y2="-4" stroke="#2c1b0e" stroke-width="3.5"/>
-        <line x1="-38" y1="12" x2="38" y2="12" stroke="#2c1b0e" stroke-width="3.5"/>
-        <line x1="-38" y1="26" x2="38" y2="26" stroke="#2c1b0e" stroke-width="3.5"/>
-        <rect x="-46" y="-38" width="9" height="76" rx="3" fill="#8b5a2b" stroke="#1c120a" stroke-width="3"/>
-        <rect x="37" y="-38" width="9" height="76" rx="3" fill="#8b5a2b" stroke="#1c120a" stroke-width="3"/>
+        <rect x="-44" y="-38" width="88" height="76" rx="8" fill="#5c3a21" stroke="#1c120a" stroke-width="5"/>
+        <line x1="-40" y1="-22" x2="40" y2="-22" stroke="#2c1b0e" stroke-width="3.5"/>
+        <line x1="-40" y1="-6" x2="40" y2="-6" stroke="#2c1b0e" stroke-width="3.5"/>
+        <line x1="-40" y1="10" x2="40" y2="10" stroke="#2c1b0e" stroke-width="3.5"/>
+        <line x1="-40" y1="26" x2="40" y2="26" stroke="#2c1b0e" stroke-width="3.5"/>
+        <rect x="-48" y="-40" width="10" height="80" rx="3" fill="#8b5a2b" stroke="#1c120a" stroke-width="3"/>
+        <rect x="38" y="-40" width="10" height="80" rx="3" fill="#8b5a2b" stroke="#1c120a" stroke-width="3"/>
+        <circle cx="-43" cy="-35" r="5" fill="#d97706" stroke="#1c120a" stroke-width="2"/>
+        <circle cx="43" cy="-35" r="5" fill="#d97706" stroke="#1c120a" stroke-width="2"/>
+        <circle cx="-43" cy="35" r="5" fill="#d97706" stroke="#1c120a" stroke-width="2"/>
+        <circle cx="43" cy="35" r="5" fill="#d97706" stroke="#1c120a" stroke-width="2"/>
       </g>
-      <!-- Camp clearing top-left (100,100) -->
-      <circle cx="105" cy="105" r="74" fill="#6f573b" stroke="#2e2114" stroke-width="5" opacity="0.9"/>
-      <circle cx="105" cy="105" r="24" fill="#f97316" opacity="0.28"/>
-      <circle cx="105" cy="105" r="12" fill="#fbbf24" stroke="#7c2d12" stroke-width="3"/>
-      <!-- Ancient red rune circle mid-left -->
+      <!-- Smuggler's Forest Hut / Cabin roof (northeast clearing) -->
+      <g transform="translate(574 136) rotate(-12)">
+        <rect x="-42" y="-30" width="90" height="68" rx="8" fill="rgba(0,0,0,0.4)"/>
+        <rect x="-46" y="-34" width="92" height="68" rx="8" fill="#7c2d12" stroke="#1c120a" stroke-width="5"/>
+        <line x1="-46" y1="0" x2="46" y2="0" stroke="#f59e0b" stroke-width="5"/>
+        <line x1="-22" y1="-32" x2="-22" y2="32" stroke="#451a03" stroke-width="3" opacity="0.65"/>
+        <line x1="0" y1="-32" x2="0" y2="32" stroke="#451a03" stroke-width="3" opacity="0.65"/>
+        <line x1="22" y1="-32" x2="22" y2="32" stroke="#451a03" stroke-width="3" opacity="0.65"/>
+        <!-- Chimney & glowing purple potion lantern beside door -->
+        <rect x="20" y="-24" width="16" height="16" rx="3" fill="#57534e" stroke="#1c120a" stroke-width="3"/>
+        <circle cx="-36" cy="40" r="8" fill="#c084fc" stroke="#3b0764" stroke-width="2.5"/>
+      </g>
+      <!-- Camp clearing top-left (105,105) with tent, campfire & log bench -->
+      <g transform="translate(105 105)">
+        <circle r="78" fill="#6f573b" stroke="#2e2114" stroke-width="5" opacity="0.92"/>
+        <!-- Adventurer canvas tent -->
+        <polygon points="-58,-48 -4,-54 -14,-8 -60,-10" fill="#b45309" stroke="#1c120a" stroke-width="4" stroke-linejoin="round"/>
+        <line x1="-58" y1="-29" x2="-10" y2="-31" stroke="#fef3c7" stroke-width="3"/>
+        <!-- Log bench -->
+        <rect x="18" y="-32" width="38" height="13" rx="6" transform="rotate(36 37 -25)" fill="#7c4f2b" stroke="#1c120a" stroke-width="3"/>
+        <!-- Warm glowing campfire -->
+        <circle cx="8" cy="14" r="28" fill="#f97316" opacity="0.3"/>
+        <circle cx="8" cy="14" r="14" fill="#ea580c" stroke="#7c2d12" stroke-width="3.5"/>
+        <circle cx="8" cy="14" r="7" fill="#fef08a"/>
+      </g>
+      <!-- Ancient Overgrown Red Rune Glade + standing monolith stones -->
       <g transform="translate(295 570)">
-        <circle r="44" fill="#374151" stroke="#111827" stroke-width="5"/>
-        <circle r="30" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="10 7" opacity="0.8"/>
-        <path d="M0 -16 L0 16 M0 -6 L11 4 M0 4 L-11 -6" stroke="#fca5a5" stroke-width="4" stroke-linecap="round"/>
+        <circle r="52" fill="#374151" stroke="#111827" stroke-width="5"/>
+        <circle r="36" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="10 7" opacity="0.85"/>
+        <path d="M0 -18 L0 18 M0 -7 L12 5 M0 5 L-12 -7" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Standing stone monoliths around glade -->
+        <rect x="-60" y="-12" width="16" height="24" rx="4" fill="#64748b" stroke="#111827" stroke-width="3.5"/>
+        <rect x="44" y="-12" width="16" height="24" rx="4" fill="#64748b" stroke="#111827" stroke-width="3.5"/>
+        <rect x="-12" y="-60" width="24" height="16" rx="4" fill="#64748b" stroke="#111827" stroke-width="3.5"/>
       </g>
-      <!-- Rocky Giant Boar Ravine bottom-right (695,695) -->
+      <!-- Rocky Cliffside Boss Ravine bottom-right (692,692) -->
       <g transform="translate(692 692)">
-        <circle r="92" fill="#4b3426" stroke="#1d120c" stroke-width="6"/>
-        <circle r="68" fill="#694832" stroke="#2a1a11" stroke-width="4"/>
-        <circle r="46" fill="none" stroke="#dc2626" stroke-width="4" stroke-dasharray="12 8" opacity="0.75"/>
+        <circle r="96" fill="#3b271c" stroke="#180f0a" stroke-width="6"/>
+        <circle r="76" fill="#5e3f2b" stroke="#24150d" stroke-width="4"/>
+        <circle r="48" fill="none" stroke="#dc2626" stroke-width="4.5" stroke-dasharray="12 8" opacity="0.8"/>
+        <!-- Jagged ravine boulders around perimeter -->
+        <ellipse cx="-78" cy="-42" rx="22" ry="15" fill="#57534e" stroke="#181512" stroke-width="4"/>
+        <ellipse cx="-44" cy="-78" rx="18" ry="14" fill="#6b655e" stroke="#181512" stroke-width="4"/>
+        <ellipse cx="76" cy="-56" rx="20" ry="14" fill="#57534e" stroke="#181512" stroke-width="4"/>
+        <ellipse cx="-68" cy="64" rx="20" ry="14" fill="#57534e" stroke="#181512" stroke-width="4"/>
       </g>
+      ${mushroomsAndRocks}
       ${trees}
     </svg>
   `;
 }
 
 function svgZone2Swamp(): string {
-  // Top-down Träsket: wooden dock camp (top-left) -> rickety boardwalks & stepping stones over bubbling neon-green toxic swamp -> Slime Cavern mouth (bottom-right)
+  // Top-down Träsket: wooden dock camp + tied rowboat (top-left) -> plank boardwalks & stepping stones -> sunken moss ruins, giant gnarled Ent roots, glowing swamp mushrooms & lily pads -> Boss Cavern & Root Arena (bottom-right)
   const pools = [
-    [540, 145, 118, 72], [175, 455, 130, 82], [585, 465, 115, 76], [355, 650, 120, 68], [320, 220, 86, 54]
+    [545, 145, 122, 74], [172, 458, 134, 84], [590, 468, 118, 78], [355, 654, 124, 70], [318, 224, 90, 56]
   ]
     .map(
       ([cx, cy, rx, ry]) => `
-        <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#143322" stroke="#0b1d13" stroke-width="6"/>
-        <ellipse cx="${cx}" cy="${cy}" rx="${Number(rx) - 10}" ry="${Number(ry) - 8}" fill="#22753b"/>
-        <ellipse cx="${Number(cx) - 12}" cy="${Number(cy) - 8}" rx="${Math.round(Number(rx) * 0.55)}" ry="${Math.round(Number(ry) * 0.45)}" fill="#4ade80" opacity="0.45"/>
-        <circle cx="${Number(cx) + 22}" cy="${Number(cy) + 6}" r="9" fill="#86efac" stroke="#14532d" stroke-width="2.5"/>
-        <circle cx="${Number(cx) - 24}" cy="${Number(cy) + 12}" r="6" fill="#bbf7d0" stroke="#14532d" stroke-width="2"/>
+        <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#123020" stroke="#091a11" stroke-width="6"/>
+        <ellipse cx="${cx}" cy="${cy}" rx="${Number(rx) - 10}" ry="${Number(ry) - 8}" fill="#1e7038"/>
+        <ellipse cx="${Number(cx) - 14}" cy="${Number(cy) - 8}" rx="${Math.round(Number(rx) * 0.56)}" ry="${Math.round(Number(ry) * 0.45)}" fill="#4ade80" opacity="0.45"/>
+        <circle cx="${Number(cx) + 24}" cy="${Number(cy) + 6}" r="10" fill="#86efac" stroke="#14532d" stroke-width="2.5"/>
+        <circle cx="${Number(cx) - 24}" cy="${Number(cy) + 14}" r="6.5" fill="#bbf7d0" stroke="#14532d" stroke-width="2"/>
+        <!-- Swamp lily pad with pink blossom -->
+        <circle cx="${Number(cx) + 46}" cy="${Number(cy) - 18}" r="12" fill="#15803d" stroke="#052e16" stroke-width="2.5"/>
+        <circle cx="${Number(cx) + 46}" cy="${Number(cy) - 18}" r="4" fill="#f472b6"/>
       `
     )
     .join('');
+
+  const swampTreesAndRoots = `
+    <!-- Giant gnarled swamp trees & twisting roots (nod to Root King!) -->
+    <g>
+      <path d="M 680 185 Q 640 245 588 262 M 705 215 Q 668 282 642 320" fill="none" stroke="#4a2e19" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="716" cy="182" r="46" fill="rgba(0,0,0,0.4)"/>
+      <circle cx="710" cy="176" r="46" fill="#1a3b26" stroke="#0b1a10" stroke-width="5"/>
+      <circle cx="696" cy="164" r="24" fill="#2d633d" opacity="0.72"/>
+      <!-- West bog deadwood & giant mossy roots -->
+      <path d="M 88 282 Q 145 312 186 296 M 92 314 Q 140 352 170 385" fill="none" stroke="#4a2e19" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="76" cy="296" r="42" fill="#1c3a24" stroke="#0b1a10" stroke-width="5"/>
+      <circle cx="66" cy="286" r="20" fill="#35683b" opacity="0.65"/>
+      <!-- South-west mossy Ent-stump & glowing mushroom ring -->
+      <circle cx="116" cy="672" r="44" fill="#183622" stroke="#0b1a10" stroke-width="5"/>
+      <circle cx="116" cy="672" r="22" fill="#5c3a21" stroke="#18120c" stroke-width="4"/>
+      <circle cx="158" cy="624" r="10" fill="#a855f7" stroke="#1e1b4b" stroke-width="2.5"/><circle cx="156" cy="622" r="3" fill="#e9d5ff"/>
+      <circle cx="176" cy="638" r="7.5" fill="#c084fc" stroke="#1e1b4b" stroke-width="2.2"/>
+      <circle cx="485" cy="306" r="9" fill="#84cc16" stroke="#14532d" stroke-width="2.5"/><circle cx="502" cy="316" r="6.5" fill="#bef264" stroke="#14532d" stroke-width="2"/>
+      <circle cx="688" cy="356" r="9" fill="#a855f7" stroke="#1e1b4b" stroke-width="2.5"/>
+    </g>
+  `;
 
   return `
     <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id="z2g" cx="50%" cy="50%" r="72%">
-          <stop offset="0%" stop-color="#283d30"/>
+          <stop offset="0%" stop-color="#2a4032"/>
           <stop offset="65%" stop-color="#1b2c23"/>
           <stop offset="100%" stop-color="#111d17"/>
         </radialGradient>
       </defs>
       <rect width="800" height="800" fill="url(#z2g)"/>
       ${pools}
+      <!-- Half-sunken mossy stone ruins in upper-middle bog -->
+      <g transform="translate(420 96) rotate(8)">
+        <rect x="-48" y="-22" width="96" height="44" rx="6" fill="#475569" stroke="#14191f" stroke-width="4.5"/>
+        <rect x="-32" y="-12" width="64" height="24" rx="4" fill="#1e293b"/>
+        <ellipse cx="-26" cy="-16" rx="18" ry="8" fill="#22c55e" opacity="0.72"/>
+        <ellipse cx="30" cy="18" rx="14" ry="7" fill="#4ade80" opacity="0.65"/>
+      </g>
       <!-- Muddy swamp causeway + wooden boardwalks -->
-      <path d="M 105 110 C 235 135, 290 250, 390 330 C 480 400, 445 550, 560 615 C 625 650, 665 675, 695 695" fill="none" stroke="#171410" stroke-width="62" stroke-linecap="round"/>
+      <path d="M 105 110 C 235 135, 290 250, 390 330 C 480 400, 445 550, 560 615 C 625 650, 665 675, 695 695" fill="none" stroke="#171410" stroke-width="64" stroke-linecap="round"/>
       <path d="M 105 110 C 235 135, 290 250, 390 330 C 480 400, 445 550, 560 615 C 625 650, 665 675, 695 695" fill="none" stroke="#5b4936" stroke-width="48" stroke-linecap="round"/>
       <path d="M 105 110 C 235 135, 290 250, 390 330 C 480 400, 445 550, 560 615 C 625 650, 665 675, 695 695" fill="none" stroke="#3b2f22" stroke-width="40" stroke-dasharray="10 14" stroke-linecap="butt"/>
-      <!-- Side stepping stones -->
+      <!-- Side mossy stepping stones -->
       <circle cx="220" cy="340" r="24" fill="#52525b" stroke="#18181b" stroke-width="4"/>
+      <circle cx="215" cy="336" r="10" fill="#4ade80" opacity="0.35"/>
       <circle cx="255" cy="420" r="22" fill="#52525b" stroke="#18181b" stroke-width="4"/>
       <circle cx="310" cy="495" r="26" fill="#52525b" stroke="#18181b" stroke-width="4"/>
       <circle cx="395" cy="545" r="22" fill="#52525b" stroke="#18181b" stroke-width="4"/>
-      <!-- Wooden camp dock top-left -->
-      <rect x="46" y="46" width="122" height="118" rx="14" fill="#63462d" stroke="#1c120a" stroke-width="5"/>
-      <line x1="50" y1="80" x2="164" y2="80" stroke="#2c1c0f" stroke-width="3"/>
-      <line x1="50" y1="114" x2="164" y2="114" stroke="#2c1c0f" stroke-width="3"/>
-      <circle cx="108" cy="105" r="14" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
-      <!-- Glowing Slime Cavern arena bottom-right -->
-      <g transform="translate(692 692)">
-        <circle r="94" fill="#1b3a27" stroke="#0a160f" stroke-width="6"/>
-        <circle r="66" fill="#22c55e" opacity="0.32"/>
-        <circle r="48" fill="none" stroke="#86efac" stroke-width="4" stroke-dasharray="14 8"/>
+      <!-- Wooden camp dock top-left + tied rowboat & glowing lantern -->
+      <g>
+        <rect x="44" y="44" width="124" height="120" rx="14" fill="#63462d" stroke="#1c120a" stroke-width="5"/>
+        <line x1="48" y1="78" x2="164" y2="78" stroke="#2c1c0f" stroke-width="3.5"/>
+        <line x1="48" y1="112" x2="164" y2="112" stroke="#2c1c0f" stroke-width="3.5"/>
+        <line x1="48" y1="142" x2="164" y2="142" stroke="#2c1c0f" stroke-width="3.5"/>
+        <circle cx="106" cy="104" r="22" fill="#f59e0b" opacity="0.28"/>
+        <circle cx="106" cy="104" r="13" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+        <!-- Tied wooden rowboat floating beside dock -->
+        <g transform="translate(198 118) rotate(24)">
+          <path d="M-16,-28 Q0,-40 16,-28 L14,24 Q0,34 -14,24 Z" fill="#7c4f2b" stroke="#1c120a" stroke-width="4"/>
+          <line x1="-12" y1="-6" x2="12" y2="-6" stroke="#3f2511" stroke-width="4"/>
+          <line x1="-12" y1="10" x2="12" y2="10" stroke="#3f2511" stroke-width="4"/>
+        </g>
+        <circle cx="160" cy="60" r="8" fill="#4ade80" stroke="#052e16" stroke-width="2.5"/>
       </g>
+      <!-- Glowing Slime & Root Cavern Arena bottom-right -->
+      <g transform="translate(692 692)">
+        <circle r="98" fill="#1b3a27" stroke="#0a160f" stroke-width="6"/>
+        <circle r="72" fill="#22c55e" opacity="0.34"/>
+        <circle r="50" fill="none" stroke="#86efac" stroke-width="4.5" stroke-dasharray="14 8"/>
+        <!-- Gnarled roots & emerald crystals framing cavern mouth -->
+        <path d="M-92 -18 Q-58 -52 -24 -76 M-68 70 Q-28 54 14 78" fill="none" stroke="#5c3a21" stroke-width="11" stroke-linecap="round"/>
+        <polygon points="-74,-52 -62,-76 -50,-50" fill="#4ade80" stroke="#052e16" stroke-width="3"/>
+        <polygon points="56,-72 72,-54 48,-46" fill="#86efac" stroke="#052e16" stroke-width="3"/>
+      </g>
+      ${swampTreesAndRoots}
     </svg>
   `;
 }
