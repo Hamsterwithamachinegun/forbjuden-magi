@@ -305,6 +305,8 @@ st.settings = {
   mathMul5: true,
   mathMul10: true,
   mathClockDouble: true,
+  mathClockTenTwenty: true,
+  mathClockFive: true,
   mathStories: true,
   svReading: true,
   svSpelling: true,
@@ -322,7 +324,7 @@ let clockCount = 0;
 let hintCount = 0;
 let mirrorCount = 0;
 
-for (let i = 0; i < 260; i++) {
+for (let i = 0; i < 320; i++) {
   st.zone = ((i % 4) + 1) as 1 | 2 | 3 | 4;
   const q = nextQuestion(st, i % 2 === 0 ? 'matte' : 'svenska', (['easy', 'normal', 'hard'] as const)[i % 3], true);
   if (q.choices.length !== 4) throw new Error(`Expected 4 choices, got ${q.choices.length}: ${q.prompt}`);
@@ -336,6 +338,14 @@ for (let i = 0; i < 260; i++) {
   if (q.subject === 'matte' && q.prompt.length > 35) storyCount++;
   if (q.visualHtml?.includes('<svg')) clockCount++;
   if (q.hintHtml?.includes('ten-frame')) hintCount++;
+  if (q.topic.startsWith('Klockan')) {
+    if (q.answer.includes('fem i halv') || q.answer.includes('fem över halv')) {
+      throw new Error(`Unexpected half-hour 5-min clock answer: ${q.answer}`);
+    }
+    if (!q.visualHtml?.includes('<svg') || !q.hintHtml?.includes('Klocktips')) {
+      throw new Error(`Clock question missing SVG or Klocktips hint: ${q.prompt}`);
+    }
+  }
   if (q.topic === 'Spegelbokstäver') {
     mirrorCount++;
     const hasSvg = Boolean(q.visualHtml?.includes('<svg')) || Boolean(q.choiceHtml && Object.values(q.choiceHtml).every(v => v.includes('<svg')));
@@ -343,6 +353,10 @@ for (let i = 0; i < 260; i++) {
       throw new Error(`Mirror-letter question missing SVG or hint: ${q.prompt}`);
     }
   }
+}
+
+if (!topics['Klockan (10/20)'] || !topics['Klockan (5 i/över)']) {
+  throw new Error(`Expected both new clock difficulty topics in test run, got: ${JSON.stringify(topics)}`);
 }
 
 if (hintCount < 10) throw new Error(`Expected ten-frame Runtavla hints on 0-20 / Ten-Friends math, got ${hintCount}`);

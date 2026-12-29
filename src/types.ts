@@ -48,6 +48,8 @@ export interface AdultSettings {
   mathMul5: boolean;
   mathMul10: boolean;
   mathClockDouble: boolean;
+  mathClockTenTwenty: boolean;
+  mathClockFive: boolean;
   mathStories: boolean;
   svReading: boolean;
   svSpelling: boolean;

@@ -4,7 +4,16 @@ import { randFloat, shuffle } from './rng';
 import { generateSwedishQuestion } from './swedish';
 
 export function hasMath(s: AdultSettings): boolean {
-  return s.mathTenFriends || s.mathAdd20 || s.mathAdd100 || s.mathMul5 || s.mathMul10 || s.mathClockDouble;
+  return (
+    s.mathTenFriends ||
+    s.mathAdd20 ||
+    s.mathAdd100 ||
+    s.mathMul5 ||
+    s.mathMul10 ||
+    s.mathClockDouble ||
+    s.mathClockTenTwenty ||
+    s.mathClockFive
+  );
 }
 
 export function hasSwedish(s: AdultSettings): boolean {

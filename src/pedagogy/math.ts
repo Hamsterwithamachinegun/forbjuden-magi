@@ -25,38 +25,81 @@ function makeMathChoices(ans: number, spread = 4): string[] {
 function svgClock(hour12: number, minute: number): string {
   const hAngle = ((hour12 % 12) + minute / 60) * 30;
   const mAngle = minute * 6;
+  const minuteDots = Array.from({ length: 60 }, (_, m) => {
+    if (m % 5 === 0) return '';
+    const ang = ((m * 6 - 90) * Math.PI) / 180;
+    const x = 50 + Math.cos(ang) * 43;
+    const y = 50 + Math.sin(ang) * 43;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0.8" fill="currentColor" opacity="0.45"/>`;
+  }).join('');
+
   const ticks = Array.from({ length: 12 }, (_, i) => {
     const ang = ((i * 30 - 90) * Math.PI) / 180;
-    const x1 = 50 + Math.cos(ang) * 39;
-    const y1 = 50 + Math.sin(ang) * 39;
-    const x2 = 50 + Math.cos(ang) * 44;
-    const y2 = 50 + Math.sin(ang) * 44;
-    const lx = 50 + Math.cos(ang) * 31;
-    const ly = 50 + Math.sin(ang) * 31 + 3.5;
+    const isCardinal = i % 3 === 0;
+    const x1 = 50 + Math.cos(ang) * (isCardinal ? 39 : 40.5);
+    const y1 = 50 + Math.sin(ang) * (isCardinal ? 39 : 40.5);
+    const x2 = 50 + Math.cos(ang) * 45;
+    const y2 = 50 + Math.sin(ang) * 45;
+    const lx = 50 + Math.cos(ang) * 32.5;
+    const ly = 50 + Math.sin(ang) * 32.5 + 3.2;
     const num = i === 0 ? 12 : i;
     return `
-      <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="${i % 3 === 0 ? 2.4 : 1.3}" stroke-linecap="round"/>
-      ${i % 3 === 0 ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">${num}</text>` : ''}
+      <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="${isCardinal ? 2.4 : 1.5}" stroke-linecap="round"/>
+      <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="${isCardinal ? 9.5 : 7.8}" font-weight="${isCardinal ? 900 : 700}" fill="currentColor" opacity="${isCardinal ? 1 : 0.85}">${num}</text>
     `;
   }).join('');
 
   return `
-    <svg viewBox="0 0 100 100" width="96" height="96" class="clock-svg">
-      <circle cx="50" cy="50" r="46" fill="var(--surface)" stroke="currentColor" stroke-width="3"/>
+    <svg viewBox="0 0 100 100" width="122" height="122" class="clock-svg">
+      <circle cx="50" cy="50" r="47" fill="var(--surface)" stroke="currentColor" stroke-width="2.8"/>
+      ${minuteDots}
       ${ticks}
-      <line x1="50" y1="50" x2="50" y2="25" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" transform="rotate(${hAngle} 50 50)"/>
-      <line x1="50" y1="50" x2="50" y2="15" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" transform="rotate(${mAngle} 50 50)"/>
-      <circle cx="50" cy="50" r="3.5" fill="#ef4444"/>
+      <line x1="50" y1="50" x2="50" y2="26" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" transform="rotate(${hAngle} 50 50)"/>
+      <line x1="50" y1="50" x2="50" y2="14" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" transform="rotate(${mAngle} 50 50)"/>
+      <circle cx="50" cy="50" r="3.4" fill="#ef4444"/>
     </svg>
   `;
 }
 
 function formatSwedishClock(hour12: number, minute: number): string {
   const nextH = hour12 === 12 ? 1 : hour12 + 1;
-  if (minute === 0) return `klockan ${hour12}`;
-  if (minute === 30) return `halv ${nextH}`;
-  if (minute === 15) return `kvart över ${hour12}`;
-  return `kvart i ${nextH}`;
+  switch (minute) {
+    case 0:
+      return `klockan ${hour12}`;
+    case 5:
+      return `fem över ${hour12}`;
+    case 10:
+      return `tio över ${hour12}`;
+    case 15:
+      return `kvart över ${hour12}`;
+    case 20:
+      return `tjugo över ${hour12}`;
+    case 30:
+      return `halv ${nextH}`;
+    case 40:
+      return `tjugo i ${nextH}`;
+    case 45:
+      return `kvart i ${nextH}`;
+    case 50:
+      return `tio i ${nextH}`;
+    case 55:
+      return `fem i ${nextH}`;
+    default:
+      return `klockan ${hour12}`;
+  }
+}
+
+function buildClockHintHtml(minute: number): string {
+  let text =
+    'Röda visaren på <strong>12</strong> = hel timme. Röda visaren på <strong>6</strong> = <strong>halv</strong> nästa timme!';
+  if (minute > 0 && minute < 30) {
+    text =
+      'Röda minutvisaren är på <strong>höger sida = ÖVER</strong>! (1 = fem över, 2 = tio över, 3 = kvart över, 4 = tjugo över)';
+  } else if (minute > 30) {
+    text =
+      'Röda minutvisaren är på <strong>vänster sida = I nästa timme</strong>! (8 = tjugo i, 9 = kvart i, 10 = tio i, 11 = fem i)';
+  }
+  return `<div class="ten-frame-hint" style="margin-top:8px;"><div class="xs" style="font-weight:800;color:#fde68a;">Klocktips: ${text}</div></div>`;
 }
 
 function storyAdd(a: number, b: number, zone: ZoneId): string {
@@ -202,59 +245,114 @@ function storyDiv(total: number, groups: number, zone: ZoneId): string {
   return pickOne(z1);
 }
 
-function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Question {
-  if (randFloat() < 0.55) {
-    const hour = randInt(1, 12);
-    const minute = pickOne([0, 30, 15, 45] as const);
-    const ans = formatSwedishClock(hour, minute);
-    const set = new Set<string>([ans]);
-    let guard = 0;
-    while (set.size < 4 && guard < 30) {
-      guard++;
-      const fh = randFloat() < 0.5 ? hour : randInt(1, 12);
-      const fm = pickOne([0, 30, 15, 45] as const);
-      set.add(formatSwedishClock(fh, fm));
-    }
-    const prompt = allowStory
-      ? pickOne(
-          zone === 4
+type ClockTier = 'basic' | 'ten_twenty' | 'five';
+
+function prevHour12(h: number): number {
+  return h === 1 ? 12 : h - 1;
+}
+
+function nextHour12(h: number): number {
+  return h === 12 ? 1 : h + 1;
+}
+
+function generateClockQuestion(tier: ClockTier, allowStory: boolean, zone: ZoneId): Question {
+  const hour = randInt(1, 12);
+  const minutePool: readonly number[] =
+    tier === 'ten_twenty' ? [10, 20, 40, 50] : tier === 'five' ? [5, 55] : [0, 30, 15, 45];
+  const minute = pickOne(minutePool);
+  const ans = formatSwedishClock(hour, minute);
+  const set = new Set<string>([ans]);
+
+  // Smart pedagogical distractors so the player must read both hands and "i" vs "över"
+  const smartCandidates: string[] = [];
+  if (tier === 'ten_twenty') {
+    const mirrorMin = 60 - minute; // 10 <-> 50, 20 <-> 40
+    const altMin = minute === 10 ? 20 : minute === 20 ? 10 : minute === 40 ? 50 : 40;
+    const displayedH = minute > 30 ? nextHour12(hour) : hour;
+    // Mirror side around the same named hour (e.g. "tio i 3" vs "tio över 3")
+    smartCandidates.push(formatSwedishClock(minute > 30 ? displayedH : prevHour12(hour), mirrorMin));
+    // Classic wrong-hour trap on "i" / "över" (e.g. "tio i 2" instead of "tio i 3")
+    smartCandidates.push(formatSwedishClock(minute > 30 ? prevHour12(hour) : nextHour12(hour), minute));
+    // Adjacent 10/20 minute step
+    smartCandidates.push(formatSwedishClock(hour, altMin));
+    smartCandidates.push(formatSwedishClock(hour, mirrorMin));
+  } else if (tier === 'five') {
+    const mirrorMin = minute === 5 ? 55 : 5;
+    const nearTen = minute === 5 ? 10 : 50;
+    const displayedH = minute === 55 ? nextHour12(hour) : hour;
+    // Mirror "fem i X" vs "fem över X" around the same hour
+    smartCandidates.push(formatSwedishClock(minute === 55 ? displayedH : prevHour12(hour), mirrorMin));
+    // Classic wrong-hour trap ("fem i 2" instead of "fem i 3", or "fem över 4" instead of "fem över 3")
+    smartCandidates.push(formatSwedishClock(minute === 55 ? prevHour12(hour) : nextHour12(hour), minute));
+    // Confusing 5-minute mark with 10-minute mark
+    smartCandidates.push(formatSwedishClock(hour, nearTen));
+    smartCandidates.push(formatSwedishClock(hour, mirrorMin));
+  }
+
+  for (const cand of shuffle(smartCandidates)) {
+    if (set.size >= 4) break;
+    set.add(cand);
+  }
+
+  const fallbackMins = tier === 'five' ? [5, 55, 10, 50] : minutePool;
+  let guard = 0;
+  while (set.size < 4 && guard < 40) {
+    guard++;
+    const fh = randFloat() < 0.55 ? hour : randInt(1, 12);
+    const fm = pickOne(fallbackMins);
+    set.add(formatSwedishClock(fh, fm));
+  }
+
+  const prompt = allowStory
+    ? pickOne(
+        zone === 4
+          ? [
+              'Solänglarna byter vakt i Ljusets Tempel när klockan visar så här. Vad är klockan?',
+              'Ljusgudens solklocka ringer vid den här tiden. Vad är klockan?',
+              'Templets stora guldport låses upp när klockan visar detta. Vad är klockan?',
+              'Titta på urtavlan! Hur mycket är klockan nu?'
+            ]
+          : zone === 3
             ? [
-                'Solänglarna byter vakt i Ljusets Tempel när klockan visar så här. Vad är klockan?',
-                'Ljusgudens solklocka ringer vid den här tiden. Vad är klockan?',
-                'Templets stora guldport låses upp när klockan visar detta. Vad är klockan?',
+                'Royal Guard byter vakt vid Utpostens port när klockan visar så här. Vad är klockan?',
+                'Shadow Control Team startar sin patrull vid den här tiden. Vad är klockan?',
+                'Fästningens stora järnport låses när klockan visar detta. Vad är klockan?',
                 'Titta på urtavlan! Hur mycket är klockan nu?'
               ]
-            : zone === 3
+            : zone === 2
               ? [
-                  'Royal Guard byter vakt vid Utpostens port när klockan visar så här. Vad är klockan?',
-                  'Shadow Control Team startar sin patrull vid den här tiden. Vad är klockan?',
-                  'Fästningens stora järnport låses när klockan visar detta. Vad är klockan?',
+                  'Dimman lättar i Giftträsket när klockan visar så här. Vad är klockan?',
+                  'Träskvakten byter vakt vid den här tiden. Vad är klockan?',
+                  'Slemgrottans port öppnas exakt när klockan visar detta. Vad är klockan?',
                   'Titta på urtavlan! Hur mycket är klockan nu?'
                 ]
-              : zone === 2
-                ? [
-                    'Dimman lättar i Giftträsket när klockan visar så här. Vad är klockan?',
-                    'Träskvakten byter vakt vid den här tiden. Vad är klockan?',
-                    'Slemgrottans port öppnas exakt när klockan visar detta. Vad är klockan?',
-                    'Titta på urtavlan! Hur mycket är klockan nu?'
-                  ]
-                : [
-                    'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
-                    'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
-                    'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
-                    'Titta på urtavlan! Hur mycket är klockan nu?'
-                  ]
-        )
-      : 'Vad är klockan?';
-    return {
-      subject: 'matte',
-      topic: 'Klockan',
-      prompt,
-      visualHtml: svgClock(hour, minute),
-      answer: ans,
-      choices: shuffle(Array.from(set)),
-      key: `clk:${hour}:${minute}`
-    };
+              : [
+                  'Ljusvakterna byter vakt när klockan ser ut så här. Vad är klockan?',
+                  'Smugglaren öppnar sitt tält vid den här tiden. Vad är klockan?',
+                  'Runporten slutar glöda när klockan visar detta. Vad är klockan?',
+                  'Titta på urtavlan! Hur mycket är klockan nu?'
+                ]
+      )
+    : 'Vad är klockan?';
+
+  const topic =
+    tier === 'ten_twenty' ? 'Klockan (10/20)' : tier === 'five' ? 'Klockan (5 i/över)' : 'Klockan';
+
+  return {
+    subject: 'matte',
+    topic,
+    prompt,
+    visualHtml: svgClock(hour, minute),
+    hintHtml: buildClockHintHtml(minute),
+    answer: ans,
+    choices: shuffle(Array.from(set)),
+    key: `clk:${tier}:${hour}:${minute}`
+  };
+}
+
+function generateClockOrDoubleQuestion(allowStory: boolean, zone: ZoneId): Question {
+  if (randFloat() < 0.55) {
+    return generateClockQuestion('basic', allowStory, zone);
   }
 
   const isDouble = randFloat() < 0.5;
@@ -494,20 +592,22 @@ export function generateMathQuestion(
   const pools: string[] = [];
   if (settings.mathTenFriends) pools.push('tenFriends');
   if (settings.mathAdd20) pools.push('add20');
+  if (settings.mathClockDouble) pools.push('clockDouble');
+  if (settings.mathClockTenTwenty) pools.push('clockTenTwenty');
+  if (settings.mathClockFive) pools.push('clockFive');
   if (settings.mathAdd100) pools.push('add100');
   if (settings.mathMul5) pools.push('mul5');
   if (settings.mathMul10) pools.push('mul10');
-  if (settings.mathClockDouble) pools.push('clockDouble');
   if (pools.length === 0) pools.push('add20');
 
   const useStory = allowStory && settings.mathStories && randFloat() < 0.52;
 
   for (let attempt = 0; attempt < 12; attempt++) {
     let pick = pickOne(pools);
-    if (difficulty === 'hard' && pools.length > 1 && randFloat() < 0.65) {
-      pick = pools[pools.length - 1];
-    } else if (difficulty === 'easy' && pools.length > 1 && randFloat() < 0.65) {
-      pick = pools[0];
+    if (difficulty === 'hard' && pools.length > 1 && randFloat() < 0.55) {
+      pick = pickOne(pools.slice(-Math.min(2, pools.length)));
+    } else if (difficulty === 'easy' && pools.length > 1 && randFloat() < 0.55) {
+      pick = pickOne(pools.slice(0, Math.min(2, pools.length)));
     }
 
     let q: Question | null = null;
@@ -516,6 +616,10 @@ export function generateMathQuestion(
       q = generateTenFriendsQuestion(difficulty, useStory, zone);
     } else if (pick === 'clockDouble') {
       q = generateClockOrDoubleQuestion(useStory, zone);
+    } else if (pick === 'clockTenTwenty') {
+      q = generateClockQuestion('ten_twenty', useStory, zone);
+    } else if (pick === 'clockFive') {
+      q = generateClockQuestion('five', useStory, zone);
     } else if (pick === 'add20') {
       const roll = randFloat();
       if (roll < 0.42) {

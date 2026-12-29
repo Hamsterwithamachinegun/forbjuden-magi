@@ -48,6 +48,8 @@ export const DEFAULT_SETTINGS: AdultSettings = {
   mathMul5: false,
   mathMul10: false,
   mathClockDouble: true,
+  mathClockTenTwenty: true,
+  mathClockFive: true,
   mathStories: true,
   svReading: true,
   svSpelling: true,

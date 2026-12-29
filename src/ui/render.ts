@@ -503,7 +503,9 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             ${toggleBtn('mathAdd100', 'Plus & Minus (0-100)', 'Åk 2-3 • Större tal & tiotalsövergång')}
             ${toggleBtn('mathMul5', 'Gånger & Division (2-5)', 'Åk 2-3 • Grundtabeller + enkel delning')}
             ${toggleBtn('mathMul10', 'Gånger & Division (6-10)', 'Åk 3 • Svårare tabeller + delning')}
-            ${toggleBtn('mathClockDouble', 'Klockan & Dubbelt/Hälften', 'Åk 1-3 • Analog urtavla & x2')}
+            ${toggleBtn('mathClockDouble', 'Klockan (Grund) & Dubbelt/Hälften', 'Åk 1-2 • Hel, halv, kvart i/över + dubbelt/hälften')}
+            ${toggleBtn('mathClockTenTwenty', 'Klockan Nivå 2: Tio & Tjugo (i/över)', 'Åk 2 • Tio i/över & tjugo i/över på analog urtavla')}
+            ${toggleBtn('mathClockFive', 'Klockan Nivå 3: Fem i & Fem över hel', 'Åk 2-3 • Fem i hel & fem över hel (utan halv-steg)')}
             ${toggleBtn('mathStories', 'Lagom texttal i matten', 'Blandar in korta fantasy-textuppgifter')}
           </div>
         </div>
@@ -1004,7 +1006,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
                 <span id="charge-timer-text" class="small" style="font-family:monospace;font-weight:900;color:#fca5a5;">${cb.chargeTimeLeft}s</span>
               </div>
             ` : ''}
-            ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? (q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
+            ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Dölj klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Visa klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
             <button data-action="speak-q" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
           </div>
         </div>
@@ -1156,7 +1158,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             </div>
             ${q ? `
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
+                ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Dölj klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Visa klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
                 <button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
               </div>
             ` : ''}
