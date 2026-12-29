@@ -1860,19 +1860,16 @@ function buyShopItem(itemId: string): void {
 function forgeDeckCard(cardIdx: number): void {
   const item = SHOP_CATALOG.find(i => i.id === 'shop_forge');
   if (!item) {
-    state.shopForgePicking = false;
     showToast('Runsmidet kunde inte laddas. Försök igen!');
     return;
   }
   const card = Number.isInteger(cardIdx) ? state.hero.deck[cardIdx] : undefined;
   if (!card) {
-    state.shopForgePicking = false;
     SFX.wrong();
     showToast('Kunde inte hitta kortet i kortleken. Försök igen!');
     return;
   }
   if (isShopItemMaxed(item, state.hero.boughtShopIds)) {
-    state.shopForgePicking = false;
     SFX.wrong();
     showToast(`Runsmidet är redan maxat (${item.maxRanks ?? 4}/${item.maxRanks ?? 4})!`);
     return;
@@ -1880,7 +1877,6 @@ function forgeDeckCard(cardIdx: number): void {
   const price = getShopItemPrice(item, state.zone, state.hero.boughtShopIds);
   if (state.hero.gold < price) {
     const missing = price - state.hero.gold;
-    state.shopForgePicking = false;
     SFX.wrong();
     showToast(`Behöver ${missing} guld till för Runsmide (kostar ${price}, du har ${state.hero.gold}).`);
     return;
@@ -1890,7 +1886,6 @@ function forgeDeckCard(cardIdx: number): void {
   const nextRank = getShopItemBoughtCount(item.id, state.hero.boughtShopIds) + 1;
   state.hero.boughtShopIds.push(`${item.id}#${nextRank}`);
   const summary = applyCardForgeUpgrade(card);
-  state.shopForgePicking = false;
   SFX.levelUp();
   appendProfileLog(activeProfileId(), {
     type: 'shop_buy',
@@ -2100,6 +2095,12 @@ document.addEventListener('click', e => {
   }
   if (act === 'trigger-rune-upgrade') {
     triggerRuneStageUpgrade();
+    return;
+  }
+  if (act === 'open-forge-tab') {
+    state.shopForgePicking = true;
+    SFX.click();
+    render();
     return;
   }
   if (act === 'cancel-forge') {
