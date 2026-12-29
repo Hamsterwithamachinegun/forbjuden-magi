@@ -34,6 +34,15 @@ import {
   summarizeProfileLogs
 } from '../src/game/analytics';
 import {
+  ACHIEVEMENTS,
+  backfillAchievementsFromHistory,
+  countReadableWords,
+  emptyAchievementProgress,
+  recordQuestionForAchievements,
+  recordRuneSnakeSolvedForAchievements
+} from '../src/game/achievements';
+import { buildAchievementSvg, renderAchievementComicPanel } from '../src/ui/achievementArt';
+import {
   ALL_BOSS_KINDS,
   createInitialState,
   createOrLoadPlayerProfile,
@@ -522,6 +531,60 @@ for (let i = 0; i < 200; i++) {
   }
 }
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Analytics Logs + 200 Run-ormen Grids + Pedagogy test PASSED!');
+// 9. Verify 12 Pedagogical Achievements, Word Counting, Unlocking, Backfill & Goofy SVG Panels
+if (ACHIEVEMENTS.length !== 12) {
+  throw new Error(`Expected 12 pedagogical achievements, got ${ACHIEVEMENTS.length}`);
+}
+for (const def of ACHIEVEMENTS) {
+  const svg = buildAchievementSvg(def.id);
+  const panel = renderAchievementComicPanel(def.id);
+  if (!svg.includes('<svg') || !svg.includes('</svg>')) {
+    throw new Error(`Missing SVG markup for achievement ${def.id}`);
+  }
+  if (!panel.includes(def.title) || !panel.includes(def.sfxWord)) {
+    throw new Error(`Missing title/SFX in rendered panel for achievement ${def.id}`);
+  }
+}
+if (countReadableWords('En galt har 14 äpplen och 3 svampar!') !== 6) {
+  throw new Error('Unexpected Swedish word count in countReadableWords');
+}
+if (countReadableWords('<svg><text>ignored</text></svg> Läs detta nu') !== 3) {
+  throw new Error('countReadableWords should ignore embedded SVG tags');
+}
+const achTest = emptyAchievementProgress();
+for (let i = 0; i < 25; i++) {
+  recordQuestionForAchievements(
+    achTest,
+    {
+      subject: 'svenska',
+      topic: 'Läsa & förstå',
+      prompt: 'Det var en gång en mycket modig magiker som läste långa trollformler i skogen varje dag.',
+      choices: ['Ja', 'Nej'],
+      answer: 'Ja',
+      isReview: i < 10
+    },
+    true,
+    { speedCrit: i < 10 }
+  );
+}
+if (!achTest.unlocked.includes('words_200') || !achTest.unlocked.includes('speed_crit_10') || !achTest.unlocked.includes('review_10')) {
+  throw new Error(`Expected words_200, speed_crit_10, review_10 to unlock, got: ${achTest.unlocked.join(', ')}`);
+}
+for (let i = 0; i < 5; i++) {
+  recordRuneSnakeSolvedForAchievements(achTest, 'Öka med +2');
+}
+if (!achTest.unlocked.includes('rune_snake_5')) {
+  throw new Error('Expected rune_snake_5 to unlock after 5 Run-ormen chests');
+}
+const backfilled = backfillAchievementsFromHistory(
+  undefined,
+  { matteRight: 55, matteTotal: 60, svRight: 30, svTotal: 35, missedExamples: [] },
+  []
+);
+if (!backfilled.unlocked.includes('math_50') || !backfilled.unlocked.includes('words_200')) {
+  throw new Error(`Backfill should unlock math_50 and words_200, got: ${backfilled.unlocked.join(', ')}`);
+}
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + 12 Achievements + Analytics Logs + 200 Run-ormen Grids + Pedagogy test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

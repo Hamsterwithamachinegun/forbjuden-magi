@@ -1,5 +1,22 @@
-import type { AdultSettings, EnemyKind, GameState, HeroId, HeroState, MapTile, Question, SessionStats, ZoneId } from '../types';
+import type {
+  AchievementProgressState,
+  AdultSettings,
+  EnemyKind,
+  GameState,
+  HeroId,
+  HeroState,
+  MapTile,
+  Question,
+  SessionStats,
+  ZoneId
+} from '../types';
 import { normalizeHeroId } from './data';
+import { loadProfileLogs } from './analytics';
+import {
+  backfillAchievementsFromHistory,
+  emptyAchievementProgress,
+  normalizeAchievementProgress
+} from './achievements';
 
 const PROFILES_STORAGE_KEY = 'forbjuden_magi_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'forbjuden_magi_active_profile_v1';
@@ -35,6 +52,7 @@ export interface PlayerProfile {
   savedHero: HeroState | null;
   settings: AdultSettings;
   stats: SessionStats;
+  achievements?: AchievementProgressState;
   reviewQueue: Question[];
   recentMathKeys: string[];
   usedSvPrompts: string[];
@@ -183,6 +201,12 @@ export function loadProfiles(): PlayerProfile[] {
             : null;
         const savedHero = normalizeHero(p.savedHero) ?? (validRun ? cloneHero(validRun.hero) : null);
         const preferredHeroId = normalizeHeroId(p.preferredHeroId ?? validRun?.hero.heroId ?? savedHero?.heroId);
+        const normalizedStats: SessionStats = {
+          ...emptyStats(),
+          ...(p.stats || {}),
+          missedExamples: Array.isArray(p.stats?.missedExamples) ? p.stats.missedExamples : []
+        };
+        const achievements = backfillAchievementsFromHistory(p.achievements, normalizedStats, loadProfileLogs(p.id));
         return {
           ...p,
           preferredHeroId,
@@ -192,11 +216,8 @@ export function loadProfiles(): PlayerProfile[] {
           clearedBosses,
           savedHero,
           settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
-          stats: {
-            ...emptyStats(),
-            ...(p.stats || {}),
-            missedExamples: Array.isArray(p.stats?.missedExamples) ? p.stats.missedExamples : []
-          },
+          stats: normalizedStats,
+          achievements,
           reviewQueue: Array.isArray(p.reviewQueue) ? p.reviewQueue : [],
           recentMathKeys: Array.isArray(p.recentMathKeys) ? p.recentMathKeys : [],
           usedSvPrompts: Array.isArray(p.usedSvPrompts) ? p.usedSvPrompts : [],
@@ -274,6 +295,7 @@ export function createPlayerProfile(rawName: string, baseSettings?: AdultSetting
     savedHero: null,
     settings: { ...DEFAULT_SETTINGS, ...(baseSettings || {}) },
     stats: emptyStats(),
+    achievements: emptyAchievementProgress(),
     reviewQueue: [],
     recentMathKeys: [],
     usedSvPrompts: [],
@@ -373,6 +395,7 @@ export function persistProfileState(
       ...state.stats,
       missedExamples: state.stats.missedExamples.slice(0, 12)
     },
+    achievements: normalizeAchievementProgress(state.achievements),
     reviewQueue: state.reviewQueue.slice(0, 20),
     recentMathKeys: state.recentMathKeys.slice(-20),
     usedSvPrompts: state.usedSvPrompts.slice(-80),
@@ -391,6 +414,8 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
     ...profile.stats,
     missedExamples: [...profile.stats.missedExamples]
   };
+  state.achievements = backfillAchievementsFromHistory(profile.achievements, state.stats, loadProfileLogs(profile.id));
+  state.achievementBanner = null;
   state.reviewQueue = profile.reviewQueue.map(q => ({ ...q, choices: [...q.choices] }));
   state.recentMathKeys = [...profile.recentMathKeys];
   state.usedSvPrompts = [...profile.usedSvPrompts];
@@ -412,6 +437,9 @@ export function createInitialState(): GameState {
   const initialHeroId = normalizeHeroId(
     active?.preferredHeroId ?? active?.activeRun?.hero.heroId ?? active?.savedHero?.heroId
   );
+  const initialStats = active
+    ? { ...emptyStats(), ...active.stats, missedExamples: [...active.stats.missedExamples] }
+    : emptyStats();
   return {
     screen: 'setup',
     zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
@@ -419,10 +447,13 @@ export function createInitialState(): GameState {
     showParentModal: false,
     parentTab: 'overview',
     showComicAlbum: false,
+    albumTab: 'comics',
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
-    stats: active
-      ? { ...emptyStats(), ...active.stats, missedExamples: [...active.stats.missedExamples] }
-      : emptyStats(),
+    stats: initialStats,
+    achievements: active
+      ? backfillAchievementsFromHistory(active.achievements, initialStats, loadProfileLogs(active.id))
+      : emptyAchievementProgress(),
+    achievementBanner: null,
     reviewQueue: active ? active.reviewQueue.map(q => ({ ...q, choices: [...q.choices] })) : [],
     recentMathKeys: active ? [...active.recentMathKeys] : [],
     usedSvPrompts: active ? [...active.usedSvPrompts] : [],
@@ -478,6 +509,7 @@ export function exportProfileCode(profile: PlayerProfile): string {
     savedHero: profile.savedHero,
     settings: profile.settings,
     stats: profile.stats,
+    achievements: normalizeAchievementProgress(profile.achievements),
     activeRun: profile.activeRun
   };
   return `FM1-${toBase64Utf8(JSON.stringify(payload))}`;
@@ -519,6 +551,11 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
     const profiles = loadProfiles();
     const existing = findProfileByName(cleanName);
     const now = Date.now();
+    const importedStats: SessionStats = {
+      ...emptyStats(),
+      ...(data.stats || {}),
+      missedExamples: Array.isArray(data.stats?.missedExamples) ? data.stats.missedExamples : []
+    };
 
     const merged: PlayerProfile = {
       id: existing?.id ?? `p_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -532,11 +569,8 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
       clearedBosses,
       savedHero,
       settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
-      stats: {
-        ...emptyStats(),
-        ...(data.stats || {}),
-        missedExamples: Array.isArray(data.stats?.missedExamples) ? data.stats.missedExamples : []
-      },
+      stats: importedStats,
+      achievements: normalizeAchievementProgress(data.achievements ?? existing?.achievements),
       reviewQueue: existing?.reviewQueue ?? [],
       recentMathKeys: existing?.recentMathKeys ?? [],
       usedSvPrompts: existing?.usedSvPrompts ?? [],

@@ -305,6 +305,45 @@ export interface SessionStats {
   missedExamples: string[];
 }
 
+export type AchievementId =
+  | 'words_200'
+  | 'words_600'
+  | 'spelling_25'
+  | 'mirror_15'
+  | 'ten_friends_25'
+  | 'math_50'
+  | 'math_150'
+  | 'clock_15'
+  | 'rune_snake_5'
+  | 'mul_20'
+  | 'speed_crit_10'
+  | 'review_10';
+
+export interface AchievementCounters {
+  wordsRead: number;
+  spellingRight: number;
+  mirrorRight: number;
+  tenFriendsRight: number;
+  mathRight: number;
+  clockRight: number;
+  runeSnakeSolved: number;
+  mulDivRight: number;
+  speedCrits: number;
+  reviewRight: number;
+}
+
+export interface AchievementProgressState {
+  counters: AchievementCounters;
+  unlocked: AchievementId[];
+}
+
+export interface AchievementBanner {
+  id: AchievementId;
+  title: string;
+  subtitle: string;
+  sfxWord: string;
+}
+
 export interface GameState {
   screen: ScreenName;
   zone: ZoneId;
@@ -313,8 +352,11 @@ export interface GameState {
   showParentModal: boolean;
   parentTab: 'overview' | 'analytics';
   showComicAlbum: boolean;
+  albumTab: 'comics' | 'achievements';
   settings: AdultSettings;
   stats: SessionStats;
+  achievements: AchievementProgressState;
+  achievementBanner: AchievementBanner | null;
   reviewQueue: Question[];
   recentMathKeys: string[];
   usedSvPrompts: string[];

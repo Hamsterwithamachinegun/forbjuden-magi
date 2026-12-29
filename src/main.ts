@@ -36,6 +36,11 @@ import {
   persistProfileState,
   setActiveProfileId
 } from './game/state';
+import {
+  recordQuestionForAchievements,
+  recordRuneSnakeSolvedForAchievements,
+  type AchievementDef
+} from './game/achievements';
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
 import { generateRuneSnakePuzzle } from './pedagogy/runeSnake';
@@ -126,7 +131,35 @@ function showToast(msg: string): void {
   }, 3000);
 }
 
-function recordAnswer(q: Question, correct: boolean): void {
+let achievementTimerHandle: number | null = null;
+
+function celebrateAchievements(unlocked: AchievementDef[]): void {
+  if (!unlocked.length) return;
+  const first = unlocked[0];
+  state.achievementBanner = {
+    id: first.id,
+    title: first.title,
+    subtitle: first.requirementText,
+    sfxWord: first.sfxWord
+  };
+  window.setTimeout(() => SFX.achievement(), 260);
+  if (achievementTimerHandle !== null) {
+    window.clearTimeout(achievementTimerHandle);
+  }
+  achievementTimerHandle = window.setTimeout(() => {
+    if (state.achievementBanner?.id === first.id) {
+      state.achievementBanner = null;
+      render();
+    }
+    achievementTimerHandle = null;
+  }, 5800);
+}
+
+function recordAnswer(
+  q: Question,
+  correct: boolean,
+  options: { speedCrit?: boolean; extraText?: string } = {}
+): void {
   if (q.subject === 'matte') {
     state.stats.matteTotal++;
     if (correct) state.stats.matteRight++;
@@ -142,7 +175,9 @@ function recordAnswer(q: Question, correct: boolean): void {
       state.stats.missedExamples.unshift(`${q.prompt} (Rätt: ${q.answer})`);
     }
   }
+  const newlyUnlocked = recordQuestionForAchievements(state.achievements, q, correct, options);
   persistProfileState(activeProfileId(), state);
+  celebrateAchievements(newlyUnlocked);
 }
 
 function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
@@ -461,8 +496,13 @@ function clickRuneSnakeCell(r: number, c: number): void {
         won: true,
         detail: `${snake.ruleTitle} (öppnade kista, ${snake.mistakes} fel)`
       });
+      const unlockedAch = recordRuneSnakeSolvedForAchievements(
+        state.achievements,
+        `${snake.ruleTitle} ${snake.ruleDesc}`
+      );
       SFX.levelUp();
       persistProfileState(activeProfileId(), state, { saveActiveRun: true });
+      celebrateAchievements(unlockedAch);
       render();
       return;
     }
@@ -522,7 +562,7 @@ function answerEvent(choice: string): void {
   if (!ev || ev.resolved || !ev.question || !ev.tile) return;
   const correct = choice === ev.question.answer;
   const elapsedMs = ev.questionShownAt ? Math.max(0, Date.now() - ev.questionShownAt) : 0;
-  recordAnswer(ev.question, correct);
+  recordAnswer(ev.question, correct, { extraText: ev.scenario?.story });
   appendProfileLog(activeProfileId(), {
     type: 'question',
     ts: Date.now(),
@@ -1286,9 +1326,9 @@ function answerCombatQuestion(choice: string): void {
   const isBerserker = state.hero.heroId === 'berserker';
   const isNecro = state.hero.heroId === 'plague_necro';
   const elapsedMs = cb.questionShownAt > 0 ? Math.max(0, Date.now() - cb.questionShownAt) : 0;
-  recordAnswer(cb.question, correct);
 
   if (cb.phase === 'charge_question') {
+    recordAnswer(cb.question, correct);
     appendProfileLog(activeProfileId(), {
       type: 'question',
       ts: Date.now(),
@@ -1365,6 +1405,7 @@ function answerCombatQuestion(choice: string): void {
 
   const critWindowMs = cb.question.prompt.length > 36 ? 10000 : 6500;
   const isSpeedCrit = correct && state.settings.speedCrit && !cb.showHint && elapsedMs > 0 && elapsedMs <= critWindowMs;
+  recordAnswer(cb.question, correct, { speedCrit: isSpeedCrit });
 
   appendProfileLog(activeProfileId(), {
     type: 'question',
@@ -1958,6 +1999,20 @@ document.addEventListener('click', e => {
     state.showParentModal = false;
     state.showComicAlbum = !state.showComicAlbum;
     SFX.click();
+    render();
+  } else if (act === 'set-album-tab') {
+    state.albumTab = btn.dataset.tab === 'achievements' ? 'achievements' : 'comics';
+    SFX.click();
+    render();
+  } else if (act === 'open-achievements') {
+    state.showParentModal = false;
+    state.albumTab = 'achievements';
+    state.showComicAlbum = true;
+    state.achievementBanner = null;
+    SFX.click();
+    render();
+  } else if (act === 'dismiss-achievement') {
+    state.achievementBanner = null;
     render();
   } else if (act === 'toggle-sound') {
     state.settings.sound = !state.settings.sound;

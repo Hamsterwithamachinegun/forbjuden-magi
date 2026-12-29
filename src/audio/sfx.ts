@@ -251,6 +251,16 @@ export class SoundEngine {
     this.tone(392, 0.22, 'sine', 0.11, 0.48, 523);
     this.tone(523.25, 0.32, 'triangle', 0.1, 0.56, 659.25);
   }
+
+  /** Bright, playful 4-note golden fanfare when unlocking a pedagogical achievement! */
+  achievement(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      const t = idx * 0.085;
+      this.tone(f, idx === 3 ? 0.38 : 0.14, 'triangle', 0.15, t);
+      this.tone(f * 1.5, idx === 3 ? 0.28 : 0.09, 'sine', 0.06, t + 0.015);
+    });
+  }
 }
 
 export const SFX = new SoundEngine();

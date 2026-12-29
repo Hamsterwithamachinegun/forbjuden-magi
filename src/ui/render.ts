@@ -36,6 +36,8 @@ import { renderBerserkerSvg } from './berserkerArt';
 import { renderElfOrBossSvg } from './elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from './necroArt';
 import { escapeHtml, formatGameText, formatQuestionPrompt } from './richText';
+import { ACHIEVEMENTS } from '../game/achievements';
+import { buildAchievementSvg, renderAchievementComicPanel } from './achievementArt';
 import { renderMapUnderlay } from './mapUnderlay';
 import { renderBossVictoryComicPanel, VICTORY_COMICS_BY_BOSS } from './victoryComics';
 
@@ -450,7 +452,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
             <p class="xs muted" style="margin:4px 0 0;">Skriv ditt namn för att skapa ett konto, eller skriv exakt samma namn igen för att ladda ditt sparade konto på den här enheten.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${normalizeClearedBosses(active?.clearedBosses, clearedZones).length}/${ALL_BOSS_KINDS.length})</button>
+            <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${normalizeClearedBosses(active?.clearedBosses, clearedZones).length}/${ALL_BOSS_KINDS.length} • ${state.achievements.unlocked.length}/${ACHIEVEMENTS.length})</button>
             <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 18)} Flytta konto / Vuxen</button>
           </div>
         </div>
@@ -1737,8 +1739,11 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
 function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): string {
   if (!state.showComicAlbum) return '';
   const clearedBosses = normalizeClearedBosses(ctx.activeProfile?.clearedBosses, ctx.activeProfile?.clearedZones ?? []);
+  const isAchTab = state.albumTab === 'achievements';
+  const ach = state.achievements;
+  const unlockedSet = new Set(ach.unlocked);
 
-  const cardsHtml = ALL_BOSS_KINDS.map(bossKind => {
+  const bossCardsHtml = ALL_BOSS_KINDS.map(bossKind => {
     if (clearedBosses.includes(bossKind)) {
       return renderBossVictoryComicPanel(bossKind, true);
     }
@@ -1756,21 +1761,83 @@ function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): strin
     `;
   }).join('');
 
+  const achCardsHtml = ACHIEVEMENTS.map(def => {
+    if (unlockedSet.has(def.id)) {
+      return renderAchievementComicPanel(def.id);
+    }
+    const val = Math.min(def.goal, ach.counters[def.counterKey] ?? 0);
+    const pct = Math.max(0, Math.min(100, Math.round((val / def.goal) * 100)));
+    return `
+      <div class="comic-locked-card ach-locked-card">
+        <div class="ach-locked-thumb">
+          <div class="ach-locked-silhouette" aria-hidden="true">${buildAchievementSvg(def.id)}</div>
+          <div class="ach-locked-overlay">${spriteImg('ui_lock', 30, 'Låst', '')}</div>
+          <span class="comic-zone-tag">${def.categoryLabel}</span>
+        </div>
+        <strong class="card-title">${def.title}</strong>
+        <p class="xs muted" style="margin:0;">${def.requirementText}</p>
+        <div class="ach-progress-wrap">
+          <div class="ach-progress-track">
+            <div class="ach-progress-fill" style="width:${pct}%;"></div>
+          </div>
+          <span class="ach-progress-label">${val} / ${def.goal} ${def.unit}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const achSummaryStrip = `
+    <div class="ach-summary-strip">
+      <span>📖 Lästa ord: <strong>${ach.counters.wordsRead}</strong></span>
+      <span>🧮 Rätt i matte: <strong>${ach.counters.mathRight}</strong></span>
+      <span>🏆 Upplåsta: <strong>${ach.unlocked.length}/${ACHIEVEMENTS.length}</strong></span>
+    </div>
+  `;
+
   return `
     <div class="modal-backdrop">
       <div class="modal-card album-modal anim-pop">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <h3 class="title-md">${uiIcon('ui_trophy', 22)} ${playerDisplayName(ctx)}s Seriealbum (${clearedBosses.length}/${ALL_BOSS_KINDS.length})</h3>
-            <p class="xs muted" style="margin:3px 0 0;">Alla 7 bossar (inklusive nya alternativa alv- och träskbossar) har varsin komisk seriebild att samla!</p>
+            <h3 class="title-md">${uiIcon('ui_trophy', 22)} ${playerDisplayName(ctx)}s Seriealbum</h3>
+            <p class="xs muted" style="margin:3px 0 0;">
+              ${isAchTab
+                ? 'Samla tokiga seriebilder genom att läsa ord, räkna matte, knäcka klockan och aldrig ge upp!'
+                : 'Alla 7 bossar (inklusive alternativa alv- och träskbossar) har varsin komisk seriebild att samla!'}
+            </p>
           </div>
           <button data-action="toggle-album" class="btn-secondary">Stäng</button>
         </div>
 
+        <div class="modal-tabs" role="tablist">
+          <button data-action="set-album-tab" data-tab="comics" class="modal-tab-btn ${!isAchTab ? 'active' : ''}">Boss-serier (${clearedBosses.length}/${ALL_BOSS_KINDS.length})</button>
+          <button data-action="set-album-tab" data-tab="achievements" class="modal-tab-btn ${isAchTab ? 'active' : ''}">Utmärkelser (${ach.unlocked.length}/${ACHIEVEMENTS.length})</button>
+        </div>
+
+        ${isAchTab ? achSummaryStrip : ''}
+
         <div class="grid-2">
-          ${cardsHtml}
+          ${isAchTab ? achCardsHtml : bossCardsHtml}
         </div>
       </div>
+    </div>
+  `;
+}
+
+function renderAchievementBanner(state: GameState): string {
+  const b = state.achievementBanner;
+  if (!b) return '';
+  return `
+    <div class="achievement-banner anim-pop" role="status" aria-live="polite">
+      <button data-action="open-achievements" class="achievement-banner-main">
+        <div class="achievement-banner-art" aria-hidden="true">${buildAchievementSvg(b.id)}</div>
+        <div class="achievement-banner-text">
+          <span class="achievement-banner-eyebrow">NY UTMÄRKELSE UPPLÅST!</span>
+          <strong>${b.title}</strong>
+          <span>${b.subtitle} • Klicka för att se bilden!</span>
+        </div>
+      </button>
+      <button data-action="dismiss-achievement" class="achievement-banner-close" aria-label="Stäng">✕</button>
     </div>
   `;
 }
@@ -2022,5 +2089,6 @@ export function renderApp(
   else if (state.screen === 'victory') body = renderVictoryScreen(state, ctx);
 
   const toastHtml = state.toast ? `<div class="toast anim-pop">${state.toast}</div>` : '';
-  root.innerHTML = body + renderComicAlbumModal(state, ctx) + renderParentModal(state, ctx) + toastHtml;
+  root.innerHTML =
+    body + renderComicAlbumModal(state, ctx) + renderParentModal(state, ctx) + renderAchievementBanner(state) + toastHtml;
 }
