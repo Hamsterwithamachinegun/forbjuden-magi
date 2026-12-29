@@ -25,6 +25,15 @@ import {
   UPGRADE_CARD_STAGE4
 } from '../src/game/data';
 import {
+  appendProfileLog,
+  buildCsvExport,
+  buildJsonExport,
+  buildTextSummary,
+  clearProfileLogs,
+  loadProfileLogs,
+  summarizeProfileLogs
+} from '../src/game/analytics';
+import {
   ALL_BOSS_KINDS,
   createInitialState,
   createOrLoadPlayerProfile,
@@ -383,6 +392,80 @@ if (!legacyMigrated.includes('giant_boar') || !legacyMigrated.includes('shadow_t
   throw new Error(`Legacy clearedZones -> clearedBosses migration failed: ${JSON.stringify(legacyMigrated)}`);
 }
 
-console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Victory Comics + Profiles + Pedagogy test PASSED!');
+// 4. Test spelloggar (analytics logging, summary, and text/JSON/CSV exports)
+clearProfileLogs('test_alvin');
+appendProfileLog('test_alvin', { type: 'run_start', ts: Date.now() - 5000, heroId: 'berserker', zone: 1 });
+appendProfileLog('test_alvin', {
+  type: 'question',
+  ts: Date.now() - 4000,
+  heroId: 'berserker',
+  zone: 1,
+  context: 'combat',
+  subject: 'matte',
+  topic: 'Tiokamrater',
+  diff: 'easy',
+  prompt: '7 + ? = 10',
+  rightAnswer: '3',
+  pickedAnswer: '3',
+  correct: true,
+  ms: 3400,
+  usedHint: false,
+  isReview: false,
+  speedCrit: true,
+  cardName: '1-2-Kombo',
+  enemyKind: 'elf_archer'
+});
+appendProfileLog('test_alvin', {
+  type: 'question',
+  ts: Date.now() - 3000,
+  heroId: 'berserker',
+  zone: 1,
+  context: 'combat',
+  subject: 'svenska',
+  topic: 'Spegelbokstäver',
+  diff: 'easy',
+  prompt: 'Vilken bild visar ett rättvänt lilla b?',
+  rightAnswer: 'b',
+  pickedAnswer: 'd',
+  correct: false,
+  ms: 6100,
+  usedHint: true,
+  isReview: false,
+  cardName: 'Järnslag',
+  enemyKind: 'elf_archer'
+});
+appendProfileLog('test_alvin', {
+  type: 'combat_end',
+  ts: Date.now() - 1000,
+  heroId: 'berserker',
+  zone: 1,
+  enemyKind: 'elf_archer',
+  enemyName: 'Skogsalv-bågskytt',
+  isBoss: false,
+  result: 'win',
+  turns: 3,
+  hpLeft: 21,
+  maxHp: 24,
+  ultimatesUsed: 1,
+  dmgDealt: 18,
+  dmgTaken: 3,
+  cardsPlayed: ['1-2-Kombo', 'Järnslag']
+});
+const logged = loadProfileLogs('test_alvin');
+if (logged.length !== 4) throw new Error(`Expected 4 logged events, got ${logged.length}`);
+const sum = summarizeProfileLogs(logged);
+if (sum.totalQuestions !== 2 || sum.rightQuestions !== 1 || sum.wins !== 1 || sum.topics[0].topic !== 'Spegelbokstäver') {
+  throw new Error(`Unexpected analytics summary: ${JSON.stringify(sum)}`);
+}
+const textRep = buildTextSummary('Alvin', logged);
+const jsonRep = buildJsonExport('Alvin', logged);
+const csvRep = buildCsvExport(logged);
+if (!textRep.includes('Tiokamrater') || !jsonRep.includes('"profileName": "Alvin"') || !csvRep.includes('Skogsalv-bågskytt')) {
+  throw new Error('Analytics export output validation failed');
+}
+clearProfileLogs('test_alvin');
+if (loadProfileLogs('test_alvin').length !== 0) throw new Error('clearProfileLogs did not clear profile logs');
+
+console.log('Zone 1-4 Complete Campaign + Elves & 7 Bosses + Analytics Logs + Profiles + Pedagogy test PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);

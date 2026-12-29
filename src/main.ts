@@ -16,6 +16,15 @@ import {
 } from './game/data';
 import { canStepTo, createZoneMap, drawHand } from './game/map';
 import {
+  appendProfileLog,
+  buildCsvExport,
+  buildJsonExport,
+  buildTextSummary,
+  clearProfileLogs,
+  deleteProfileLogs,
+  loadProfileLogs
+} from './game/analytics';
+import {
   createInitialState,
   createOrLoadPlayerProfile,
   deletePlayerProfile,
@@ -37,6 +46,19 @@ const state = createInitialState();
 let timerHandle: number | null = null;
 let lastEnvId = '';
 let exportedCode = '';
+let exportedLogText = '';
+
+function downloadTextFile(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
 
 function syncBackgroundTile(zone: ZoneId): void {
   if (!READY_OPTIONAL_ART.bgTile) return;
@@ -88,7 +110,8 @@ function currentEnemyMove(): EnemyMove | undefined {
 function render(): void {
   const profiles = loadProfiles();
   const activeProfile = getActiveProfile();
-  renderApp(root, state, { profiles, activeProfile, exportedCode }, currentEnemyMove());
+  const profileLogs = state.showParentModal ? loadProfileLogs(activeProfile?.id) : [];
+  renderApp(root, state, { profiles, activeProfile, exportedCode, exportedLogText, profileLogs }, currentEnemyMove());
 }
 
 function showToast(msg: string): void {
@@ -172,6 +195,7 @@ function startNewGame(zoneOverride?: ZoneId, carrySavedHero = false): void {
   state.combat = null;
   state.eventData = null;
   state.screen = 'map';
+  appendProfileLog(profileId, { type: 'run_start', ts: Date.now(), heroId, zone });
   persistProfileState(profileId, state, { saveActiveRun: true });
   render();
 }
@@ -215,6 +239,7 @@ function advanceToZone(targetZone: 2 | 3 | 4): void {
   state.combat = null;
   state.eventData = null;
   state.screen = 'map';
+  appendProfileLog(profileId, { type: 'run_start', ts: Date.now(), heroId, zone: targetZone });
   persistProfileState(profileId, state, {
     saveActiveRun: true,
     unlockZone: targetZone,
@@ -334,6 +359,7 @@ function pickChoiceOption(optId: 'brave' | 'safe'): void {
   SFX.click();
   ev.chosenOption = opt;
   ev.question = nextQuestion(state, opt.subject, opt.diff, true);
+  ev.questionShownAt = Date.now();
   ev.showHint = false;
   render();
   if (state.settings.autoRead) speakSv(ev.question.prompt);
@@ -346,6 +372,7 @@ function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
     tile,
     envId: pickRandomEnvId(false),
     question: q,
+    questionShownAt: Date.now(),
     showHint: false,
     resolved: false,
     won: false,
@@ -360,7 +387,25 @@ function answerEvent(choice: string): void {
   const ev = state.eventData;
   if (!ev || ev.resolved || !ev.question || !ev.tile) return;
   const correct = choice === ev.question.answer;
+  const elapsedMs = ev.questionShownAt ? Math.max(0, Date.now() - ev.questionShownAt) : 0;
   recordAnswer(ev.question, correct);
+  appendProfileLog(activeProfileId(), {
+    type: 'question',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    context: ev.kind ?? 'trap',
+    subject: ev.question.subject,
+    topic: ev.question.topic,
+    diff: ev.chosenOption?.diff ?? 'normal',
+    prompt: ev.question.prompt,
+    rightAnswer: ev.question.answer,
+    pickedAnswer: choice,
+    correct,
+    ms: elapsedMs,
+    usedHint: Boolean(ev.showHint),
+    isReview: Boolean(ev.question.isReview)
+  });
   ev.resolved = true;
   ev.won = correct;
   ev.picked = choice;
@@ -421,6 +466,15 @@ function answerEvent(choice: string): void {
       const suffix = notes.length ? ` (${notes.join(', ')})` : '';
       ev.resultText = `💡 Nästan! Rätt svar var "${ev.question.answer}"${suffix}.`;
     }
+    appendProfileLog(activeProfileId(), {
+      type: 'event_end',
+      ts: Date.now(),
+      heroId: state.hero.heroId,
+      zone: state.zone,
+      kind: 'choice',
+      won: correct,
+      detail: `${ev.scenario?.title ?? 'Val'}: ${opt.title}`
+    });
     persistProfileState(activeProfileId(), state, { saveActiveRun: true });
     render();
     return;
@@ -442,6 +496,15 @@ function answerEvent(choice: string): void {
       state.hero.gold += 6;
     }
   }
+  appendProfileLog(activeProfileId(), {
+    type: 'event_end',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    kind: ev.kind === 'chest' ? 'chest' : 'trap',
+    won: correct,
+    detail: ev.kind === 'chest' ? (correct ? 'Öppnade runkista' : 'Låset fastnade') : correct ? 'Desarmerade fälla' : 'Trampade i fälla'
+  });
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
@@ -501,7 +564,11 @@ function startCombat(template: EnemyTemplate, tile: MapTile): void {
     arenaShake: false,
     chargeProgress: 0,
     chargeGoal: 2,
-    chargeTimeLeft: 15
+    chargeTimeLeft: 15,
+    ultimatesUsed: 0,
+    dmgDealt: 0,
+    dmgTaken: 0,
+    cardsPlayed: []
   };
   state.screen = 'combat';
   render();
@@ -563,10 +630,13 @@ function unleashUltimate(): void {
   cb.enemy.dodge = 0;
   cb.enemy.sunBarrier = false;
 
+  let ultDealt = 0;
+
   if (state.hero.heroId === 'plague_necro') {
     cb.skeletons = 3;
     const skelDmg = state.hero.stage >= 3 ? 3 : 2;
     const dmg = 3 * skelDmg + 6 + state.hero.bonusDmg;
+    ultDealt = dmg;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
     cb.enemyRot += 3;
     cb.heroAnim = 'anim-necro-summon';
@@ -578,6 +648,7 @@ function unleashUltimate(): void {
     cb.log = `FULL BENKRAFT: PESTARMÉ! 3 Pestskelett stormar fram, slår genom rustning för ${dmg} skada och sprider +3 Röta!`;
   } else if (state.hero.heroId === 'berserker') {
     const dmg = 14 + state.hero.stage * 2 + state.hero.bonusDmg;
+    ultDealt = dmg;
     const healAmt = state.hero.stage >= 4 ? 6 : 4;
     const shatteredShield = cb.enemy.shield > 0;
     cb.enemy.shield = 0;
@@ -592,6 +663,7 @@ function unleashUltimate(): void {
     cb.log = `FULL VREDE: BESTVRÅL! ${shatteredShield ? 'Krossar fiendens sköld med en serie snabba slag' : 'Stormar in med en rasande serie slag'} för ${dmg} skada och läker +${healAmt} HP!`;
   } else {
     const dmg = 12 + state.hero.stage * 2 + state.hero.bonusDmg;
+    ultDealt = dmg;
     cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
     cb.heroShield += 3;
     cb.heroAnim = 'anim-lunge-right';
@@ -602,6 +674,17 @@ function unleashUltimate(): void {
     SFX.ultimate();
     cb.log = `FÖRBJUDEN SUPERMAGI! Blodstorm slår rakt genom rustning för ${dmg} skada och ger +3 Sköld!`;
   }
+
+  cb.ultimatesUsed++;
+  cb.dmgDealt += ultDealt;
+  appendProfileLog(activeProfileId(), {
+    type: 'ultimate',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    enemyKind: cb.enemy.kind,
+    dmg: ultDealt
+  });
 
   checkEnemyMidFightTraits();
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
@@ -681,6 +764,23 @@ function startChargeQuestion(): void {
 function finishCombatWin(): void {
   clearBossTimer();
   const cb = state.combat!;
+  appendProfileLog(activeProfileId(), {
+    type: 'combat_end',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    enemyKind: cb.enemy.kind,
+    enemyName: cb.enemy.name,
+    isBoss: cb.enemy.isBoss,
+    result: 'win',
+    turns: cb.turn,
+    hpLeft: state.hero.hp,
+    maxHp: state.hero.maxHp,
+    ultimatesUsed: cb.ultimatesUsed,
+    dmgDealt: cb.dmgDealt,
+    dmgTaken: cb.dmgTaken,
+    cardsPlayed: [...cb.cardsPlayed]
+  });
   cb.tile.cleared = true;
   const goldGain = cb.enemy.gold;
   state.hero.gold += goldGain;
@@ -740,6 +840,26 @@ function finishCombatWin(): void {
 
 function handleDefeat(): void {
   clearBossTimer();
+  const cb = state.combat;
+  if (cb) {
+    appendProfileLog(activeProfileId(), {
+      type: 'combat_end',
+      ts: Date.now(),
+      heroId: state.hero.heroId,
+      zone: state.zone,
+      enemyKind: cb.enemy.kind,
+      enemyName: cb.enemy.name,
+      isBoss: cb.enemy.isBoss,
+      result: 'defeat',
+      turns: cb.turn,
+      hpLeft: 0,
+      maxHp: state.hero.maxHp,
+      ultimatesUsed: cb.ultimatesUsed,
+      dmgDealt: cb.dmgDealt,
+      dmgTaken: cb.dmgTaken,
+      cardsPlayed: [...cb.cardsPlayed]
+    });
+  }
   SFX.wrong();
   const lostGold = Math.floor(state.hero.gold * 0.4);
   state.hero.gold = Math.max(0, state.hero.gold - lostGold);
@@ -811,6 +931,7 @@ function applyEnemyAttack(
   }
 
   state.hero.hp = Math.max(0, state.hero.hp - dmg);
+  cb.dmgTaken += dmg;
   cb.enemyAnim = 'anim-lunge-left';
   cb.heroAnim = '';
   cb.heroFloat = '';
@@ -1030,9 +1151,28 @@ function answerCombatQuestion(choice: string): void {
   const correct = choice === cb.question.answer;
   const isBerserker = state.hero.heroId === 'berserker';
   const isNecro = state.hero.heroId === 'plague_necro';
+  const elapsedMs = cb.questionShownAt > 0 ? Math.max(0, Date.now() - cb.questionShownAt) : 0;
   recordAnswer(cb.question, correct);
 
   if (cb.phase === 'charge_question') {
+    appendProfileLog(activeProfileId(), {
+      type: 'question',
+      ts: Date.now(),
+      heroId: state.hero.heroId,
+      zone: state.zone,
+      context: 'charge',
+      subject: cb.question.subject,
+      topic: cb.question.topic,
+      diff: 'easy',
+      prompt: cb.question.prompt,
+      rightAnswer: cb.question.answer,
+      pickedAnswer: choice,
+      correct,
+      ms: elapsedMs,
+      usedHint: cb.showHint,
+      isReview: Boolean(cb.question.isReview),
+      enemyKind: cb.enemy.kind
+    });
     clearBossTimer();
     const move = currentEnemyMove();
     const chargeDmg = (move?.val ?? 10) + (cb.enemy.trait === 'light_god_phases' && cb.enemy.enraged ? 3 : 0);
@@ -1044,6 +1184,7 @@ function answerCombatQuestion(choice: string): void {
         SFX.hit(true);
         const stunDmg = state.zone === 4 ? 12 : state.zone === 3 ? 10 : state.zone === 2 ? 8 : 6;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - stunDmg);
+        cb.dmgDealt += stunDmg;
         state.hero.magicCharge = Math.min(4, (state.hero.magicCharge ?? 0) + 1);
         cb.enemyAnim = 'anim-shake';
         cb.enemyFloat = `-${stunDmg} AVBRUTEN!`;
@@ -1084,6 +1225,33 @@ function answerCombatQuestion(choice: string): void {
   const elem = cardElement(card);
   const isMultiHit = cb.multiHitTotal > 1;
   const hasMoreHits = isMultiHit && cb.multiHitStep < cb.multiHitTotal;
+  if (cb.multiHitStep <= 1) {
+    cb.cardsPlayed.push(card.name);
+  }
+
+  const critWindowMs = cb.question.prompt.length > 36 ? 10000 : 6500;
+  const isSpeedCrit = correct && state.settings.speedCrit && !cb.showHint && elapsedMs > 0 && elapsedMs <= critWindowMs;
+
+  appendProfileLog(activeProfileId(), {
+    type: 'question',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    context: 'combat',
+    subject: cb.question.subject,
+    topic: cb.question.topic,
+    diff: card.diff,
+    prompt: cb.question.prompt,
+    rightAnswer: cb.question.answer,
+    pickedAnswer: choice,
+    correct,
+    ms: elapsedMs,
+    usedHint: cb.showHint,
+    isReview: Boolean(cb.question.isReview),
+    speedCrit: isSpeedCrit,
+    cardName: card.name,
+    enemyKind: cb.enemy.kind
+  });
 
   cb.heroAnim = '';
   cb.enemyAnim = '';
@@ -1099,9 +1267,6 @@ function answerCombatQuestion(choice: string): void {
     const comboBonus = cb.combo >= 2 ? 1 : 0;
 
     // Blixtsnabb CRIT (positive reward only, zero penalty if slower or using Runtavla!)
-    const elapsedMs = cb.questionShownAt > 0 ? Date.now() - cb.questionShownAt : 99999;
-    const critWindowMs = cb.question.prompt.length > 36 ? 10000 : 6500;
-    const isSpeedCrit = state.settings.speedCrit && !cb.showHint && elapsedMs <= critWindowMs;
     const critBonus = isSpeedCrit ? 2 : 0;
 
     const parts: string[] = [];
@@ -1133,6 +1298,7 @@ function answerCombatQuestion(choice: string): void {
         }
 
         dmgThisHit = totalDmg;
+        cb.dmgDealt += totalDmg;
         cb.multiHitDmgSoFar += totalDmg;
 
         let remaining = totalDmg;
@@ -1140,6 +1306,7 @@ function answerCombatQuestion(choice: string): void {
           // Thorn Shield pricks back 1 dmg if hit by non-bolt, non-fire attack!
           if (cb.enemy.trait === 'thorn_shield' && elem !== 'fire' && state.hero.hp > 1) {
             state.hero.hp = Math.max(1, state.hero.hp - 1);
+            cb.dmgTaken += 1;
             cb.heroFloat = '-1 🌿TAGG!';
             extras.push('Taggsköld stacks -1 HP!');
           }
@@ -1385,6 +1552,15 @@ function buyShopItem(itemId: string): void {
       showToast('Förbjuden Gnista aktiv! +1 skada på alla attackkort!');
     }
   }
+  appendProfileLog(activeProfileId(), {
+    type: 'shop_buy',
+    ts: Date.now(),
+    heroId: state.hero.heroId,
+    zone: state.zone,
+    itemId: item.id,
+    itemName: item.name,
+    price: item.price
+  });
   persistProfileState(activeProfileId(), state, { saveActiveRun: true });
   render();
 }
@@ -1566,8 +1742,77 @@ document.addEventListener('click', e => {
   } else if (act === 'go-camp') handleTileClick(0, 0);
   else if (act === 'toggle-parent') {
     exportedCode = '';
+    exportedLogText = '';
     state.showComicAlbum = false;
     state.showParentModal = !state.showParentModal;
+    render();
+  } else if (act === 'parent-tab-overview') {
+    state.parentTab = 'overview';
+    SFX.click();
+    render();
+  } else if (act === 'parent-tab-analytics') {
+    state.parentTab = 'analytics';
+    SFX.click();
+    render();
+  } else if (act === 'copy-log-summary') {
+    const cur = getActiveProfile();
+    const logs = loadProfileLogs(cur?.id);
+    if (!logs.length) {
+      SFX.wrong();
+      showToast('Ingen spellogg ännu! Spela en strid eller svara på några frågor först.');
+      return;
+    }
+    exportedLogText = buildTextSummary(cur?.name ?? 'Äventyrare', logs);
+    SFX.coin();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(exportedLogText).then(
+        () => showToast('Analysrapport kopierad! Klistra in den direkt i chatten eller i anteckningar.'),
+        () => showToast('Rapport skapad nedan! Markera och kopiera texten i rutan.')
+      );
+    } else {
+      showToast('Rapport skapad nedan! Markera och kopiera texten i rutan.');
+    }
+    render();
+  } else if (act === 'download-log-json') {
+    const cur = getActiveProfile();
+    const logs = loadProfileLogs(cur?.id);
+    if (!logs.length) {
+      SFX.wrong();
+      showToast('Ingen spellogg att ladda ner ännu!');
+      return;
+    }
+    const slug = (cur?.name ?? 'aventyrare').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const dateTag = new Date().toISOString().slice(0, 10);
+    downloadTextFile(
+      `forbjuden-magi-logg-${slug}-${dateTag}.json`,
+      buildJsonExport(cur?.name ?? 'Äventyrare', logs),
+      'application/json;charset=utf-8'
+    );
+    SFX.coin();
+    showToast('JSON-logg nedladdad!');
+  } else if (act === 'download-log-csv') {
+    const cur = getActiveProfile();
+    const logs = loadProfileLogs(cur?.id);
+    if (!logs.length) {
+      SFX.wrong();
+      showToast('Ingen spellogg att ladda ner ännu!');
+      return;
+    }
+    const slug = (cur?.name ?? 'aventyrare').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const dateTag = new Date().toISOString().slice(0, 10);
+    downloadTextFile(
+      `forbjuden-magi-logg-${slug}-${dateTag}.csv`,
+      buildCsvExport(logs),
+      'text/csv;charset=utf-8'
+    );
+    SFX.coin();
+    showToast('CSV-tabell nedladdad (öppnas i Excel / Numbers)!');
+  } else if (act === 'clear-logs') {
+    const cur = getActiveProfile();
+    clearProfileLogs(cur?.id);
+    exportedLogText = '';
+    SFX.click();
+    showToast('Spelloggen rensades (kontot och sparade framsteg är kvar).');
     render();
   } else if (act === 'toggle-album') {
     state.showParentModal = false;
@@ -1588,6 +1833,8 @@ document.addEventListener('click', e => {
     const cur = getActiveProfile();
     if (cur) {
       exportedCode = '';
+      exportedLogText = '';
+      deleteProfileLogs(cur.id);
       const rest = deletePlayerProfile(cur.id);
       state.showParentModal = false;
       state.screen = 'setup';

@@ -22,6 +22,12 @@ import {
   READY_OPTIONAL_ART,
   ZONE3_ART_READY
 } from '../game/data';
+import {
+  formatShortDate,
+  type GameLogEvent,
+  heroDisplayName,
+  summarizeProfileLogs
+} from '../game/analytics';
 import { canStepTo, isTileRevealed } from '../game/map';
 import { ALL_BOSS_KINDS, normalizeClearedBosses, type PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
@@ -36,6 +42,8 @@ export interface ProfileViewContext {
   profiles: PlayerProfile[];
   activeProfile: PlayerProfile | null;
   exportedCode?: string;
+  exportedLogText?: string;
+  profileLogs?: GameLogEvent[];
 }
 
 function spriteImg(key: ArtKey, size = 112, alt = '', extraClass = ''): string {
@@ -1620,61 +1628,226 @@ function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): strin
   `;
 }
 
+function renderAnalyticsTab(state: GameState, ctx: ProfileViewContext, logs: GameLogEvent[]): string {
+  const s = summarizeProfileLogs(logs);
+  if (!logs.length) {
+    return `
+      <div class="analytics-empty">
+        <strong>Inga loggade händelser för ${playerDisplayName(ctx)} ännu!</strong>
+        <p class="xs muted" style="margin:6px 0 0;">
+          Så fort ni spelar en strid, öppnar en kista eller svarar på frågor sparas svarstider, träffsäkerhet per delämne, spelade kort och boss-statistik automatiskt här.
+        </p>
+      </div>
+    `;
+  }
+
+  const topicsHtml = s.topics.length
+    ? s.topics
+        .map(t => {
+          const barClass = t.pct >= 80 ? 'good' : t.pct >= 60 ? 'mid' : 'low';
+          return `
+            <div class="topic-bar-row">
+              <div class="topic-bar-head">
+                <span class="topic-name">${escapeHtml(t.topic)} <span class="muted">(${t.subject === 'matte' ? 'Matte' : 'Svenska'})</span></span>
+                <span class="topic-meta"><strong>${t.right}/${t.total} (${t.pct}%)</strong> • ${t.avgSec}s${t.hintCount ? ` • ${t.hintCount} tips` : ''}</span>
+              </div>
+              <div class="topic-track"><div class="topic-fill ${barClass}" style="width:${t.pct}%"></div></div>
+            </div>
+          `;
+        })
+        .join('')
+    : '<div class="xs muted">Inga loggade frågor ännu.</div>';
+
+  const heroesHtml = s.heroes.length
+    ? s.heroes
+        .map(
+          h => `
+            <div class="deck-row">
+              <span><strong>${heroDisplayName(h.heroId)}</strong></span>
+              <span class="xs"><strong>${h.wins}/${h.fights}</strong> vunna (${h.winPct}%) • ${h.ultimates} super</span>
+            </div>
+          `
+        )
+        .join('')
+    : '<div class="xs muted">Inga avslutade strider ännu.</div>';
+
+  const enemiesHtml = s.enemies.length
+    ? s.enemies
+        .slice(0, 8)
+        .map(
+          e => `
+            <div class="deck-row">
+              <span>${e.isBoss ? '<span class="pill pill-attack" style="font-size:10.5px;padding:1px 6px;margin-right:4px;">BOSS</span>' : ''}<strong>${escapeHtml(e.enemyName)}</strong></span>
+              <span class="xs"><strong>${e.wins}V/${e.defeats}F</strong> • ${e.avgTurns} tur • -${e.avgDmgTaken} HP</span>
+            </div>
+          `
+        )
+        .join('')
+    : '<div class="xs muted">Inga fiendestrider loggade ännu.</div>';
+
+  const cardsHtml = s.topCards.length
+    ? `<div class="chip-row">${s.topCards.map(c => `<span class="pill">${escapeHtml(c.name)} (${c.count})</span>`).join('')}</div>`
+    : '<div class="xs muted">Inga spelade kort ännu.</div>';
+
+  const timelineHtml = s.recentActivity.length
+    ? s.recentActivity
+        .slice(0, 10)
+        .map(ev => {
+          const time = formatShortDate(ev.ts).slice(5);
+          if (ev.type === 'combat_end') {
+            const badge = ev.result === 'win' ? '<span class="hl-heal">VINST</span>' : '<span class="hl-dmg">FLYKT</span>';
+            return `<li><span class="muted">${time}</span> • ${badge} mot <strong>${escapeHtml(ev.enemyName)}</strong> (${heroDisplayName(ev.heroId)}, Zon ${ev.zone}, ${ev.turns} turer, ${ev.hpLeft}/${ev.maxHp} HP kvar)</li>`;
+          }
+          if (ev.type === 'shop_buy') {
+            return `<li><span class="muted">${time}</span> • Köpte <strong>${escapeHtml(ev.itemName)}</strong> (${ev.price} guld, Zon ${ev.zone})</li>`;
+          }
+          if (ev.type === 'event_end') {
+            return `<li><span class="muted">${time}</span> • ${escapeHtml(ev.detail)} (${ev.won ? 'Rätt' : 'Miss'}, Zon ${ev.zone})</li>`;
+          }
+          if (ev.type === 'run_start') {
+            return `<li><span class="muted">${time}</span> • Startade <strong>Zon ${ev.zone}</strong> som ${heroDisplayName(ev.heroId)}</li>`;
+          }
+          return '';
+        })
+        .join('')
+    : '';
+
+  return `
+    <div class="analytics-kpi-grid">
+      <div class="kpi-tile">
+        <span class="xs muted">Frågor rätt</span>
+        <strong class="hl-gold">${s.rightQuestions}/${s.totalQuestions} (${s.accuracyPct}%)</strong>
+        <span class="xs muted">${s.speedCritCount} Blixt-CRIT</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="xs muted">Snitt-svarstid</span>
+        <strong class="hl-clue">${s.avgSec}s</strong>
+        <span class="xs muted">Tips: ${s.hintCount} (${s.hintPct}%)</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="xs muted">Strider vunna</span>
+        <strong class="hl-heal">${s.wins}/${s.totalFights} (${s.winPct}%)</strong>
+        <span class="xs muted">Snitt ${s.avgTurns} turer</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="xs muted">Super & Shop</span>
+        <strong>${s.ultimatesUsed} super</strong>
+        <span class="xs muted">${s.shopBuys} shop-köp • ${s.runsStarted} rundor</span>
+      </div>
+    </div>
+
+    <div class="analytics-section">
+      <div class="eyebrow">Pedagogik per delämne (svårast först)</div>
+      <div class="topic-bar-list">${topicsHtml}</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="analytics-section">
+        <div class="eyebrow">Hjältar</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">${heroesHtml}</div>
+      </div>
+      <div class="analytics-section">
+        <div class="eyebrow">Mest spelade kort</div>
+        ${cardsHtml}
+      </div>
+    </div>
+
+    <div class="analytics-section">
+      <div class="eyebrow">Fiender & Bossar (tuffast först)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">${enemiesHtml}</div>
+    </div>
+
+    ${timelineHtml ? `
+      <div class="analytics-section">
+        <div class="eyebrow">Senaste händelser (${s.totalEvents} totalt loggade)</div>
+        <ul class="xs analytics-timeline">${timelineHtml}</ul>
+      </div>
+    ` : ''}
+
+    <div class="analytics-export-box">
+      <div class="eyebrow">Exportera spellogg för djupare analys</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button data-action="copy-log-summary" class="btn-primary" style="flex:1;padding:9px 12px;font-size:14px;min-height:40px;">Kopiera rapport (till chatt)</button>
+        <button data-action="download-log-json" class="btn-secondary" style="padding:9px 12px;font-size:14px;min-height:40px;">Ladda ner JSON</button>
+        <button data-action="download-log-csv" class="btn-secondary" style="padding:9px 12px;font-size:14px;min-height:40px;">Ladda ner CSV</button>
+      </div>
+      ${ctx.exportedLogText ? `
+        <textarea readonly onclick="this.select()" class="log-export-textarea" rows="6" aria-label="Kopierbar spelloggrapport">${escapeHtml(ctx.exportedLogText)}</textarea>
+      ` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="xs muted">Zon ${state.zone} • Sparas lokalt på den här enheten (upp till 1200 händelser/konto).</span>
+        <button data-action="clear-logs" class="btn-secondary" style="padding:5px 10px;font-size:12.5px;min-height:32px;color:#fca5a5;">Rensa logg</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderParentModal(state: GameState, ctx: ProfileViewContext): string {
   if (!state.showParentModal) return '';
   const st = state.stats;
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : 0;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : 0;
+  const logs = ctx.profileLogs ?? [];
+  const isAnalytics = state.parentTab === 'analytics';
+
+  const overviewBody = `
+    <div class="grid-2">
+      <div class="deck-row" style="flex-direction:column;align-items:flex-start;">
+        <span class="muted">Matte</span>
+        <strong style="font-size:19px;" class="hl-gold">${st.matteRight}/${st.matteTotal} (${mPct}%)</strong>
+      </div>
+      <div class="deck-row" style="flex-direction:column;align-items:flex-start;">
+        <span class="muted">Svenska</span>
+        <strong style="font-size:19px;" class="hl-clue">${st.svRight}/${st.svTotal} (${sPct}%)</strong>
+      </div>
+    </div>
+
+    ${st.missedExamples.length ? `
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <span class="xs muted" style="font-weight:800;">Kluriga uppgifter (dyker upp igen i spelet):</span>
+        <ul class="xs" style="margin:0;padding:10px 10px 10px 24px;background:var(--bg);border:1px solid var(--border);border-radius:10px;max-height:140px;overflow-y:auto;">
+          ${st.missedExamples.slice(0, 6).map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : '<div class="xs muted">Inga missade uppgifter ännu!</div>'}
+
+    <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+      <span class="xs muted" style="font-weight:800;">${svgMiniIcon('sync', 16)} Flytta konto mellan enheter (t.ex. iPad ↔ dator):</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button data-action="copy-save-code" class="btn-secondary" style="flex:1;">${uiIcon('ui_card_back', 18)} Skapa / kopiera sparkod</button>
+      </div>
+      ${ctx.exportedCode ? `
+        <input readonly value="${escapeHtml(ctx.exportedCode)}" onclick="this.select()" class="name-input" style="font-size:12.5px;font-family:monospace;padding:8px 10px;" aria-label="Sparkod att kopiera" />
+      ` : ''}
+      <form id="import-code-form" class="name-form">
+        <input id="import-code-input" type="text" autocomplete="off" class="name-input" style="font-size:13.5px;padding:8px 10px;" placeholder="Klistra in FM1-... sparkod här" />
+        <button type="submit" class="btn-secondary">Ladda in</button>
+      </form>
+    </div>
+
+    <div class="xs muted" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span>${uiIcon('ui_card_back', 17)} Sparas på konto: <strong>${playerDisplayName(ctx)}</strong></span>
+      <div style="display:flex;gap:6px;">
+        <button data-action="reset-save" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;">Rensa karta</button>
+        ${ctx.activeProfile ? '<button data-action="delete-profile" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;color:#fca5a5;">Ta bort konto</button>' : ''}
+      </div>
+    </div>
+  `;
 
   return `
     <div class="modal-backdrop">
-      <div class="modal-card anim-pop">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h3 class="title-md">${uiIcon('ui_gear', 22)} Vuxenöversikt & Inställningar</h3>
+      <div class="modal-card ${isAnalytics ? 'analytics-modal' : ''} anim-pop">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h3 class="title-md">${uiIcon('ui_gear', 22)} Vuxenöversikt • ${playerDisplayName(ctx)}</h3>
           <button data-action="toggle-parent" class="btn-secondary">Stäng</button>
         </div>
 
-        <div class="grid-2">
-          <div class="deck-row" style="flex-direction:column;align-items:flex-start;">
-            <span class="muted">Matte</span>
-            <strong style="font-size:19px;" class="hl-gold">${st.matteRight}/${st.matteTotal} (${mPct}%)</strong>
-          </div>
-          <div class="deck-row" style="flex-direction:column;align-items:flex-start;">
-            <span class="muted">Svenska</span>
-            <strong style="font-size:19px;" class="hl-clue">${st.svRight}/${st.svTotal} (${sPct}%)</strong>
-          </div>
+        <div class="modal-tabs" role="tablist">
+          <button data-action="parent-tab-overview" class="modal-tab-btn ${!isAnalytics ? 'active' : ''}">Översikt & Konto</button>
+          <button data-action="parent-tab-analytics" class="modal-tab-btn ${isAnalytics ? 'active' : ''}">Analys & Spellogg (${logs.length})</button>
         </div>
 
-        ${st.missedExamples.length ? `
-          <div style="display:flex;flex-direction:column;gap:5px;">
-            <span class="xs muted" style="font-weight:800;">Kluriga uppgifter (dyker upp igen i spelet):</span>
-            <ul class="xs" style="margin:0;padding:10px 10px 10px 24px;background:var(--bg);border:1px solid var(--border);border-radius:10px;max-height:140px;overflow-y:auto;">
-              ${st.missedExamples.slice(0, 6).map(m => `<li>${escapeHtml(m)}</li>`).join('')}
-            </ul>
-          </div>
-        ` : '<div class="xs muted">Inga missade uppgifter ännu!</div>'}
-
-        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-          <span class="xs muted" style="font-weight:800;">${svgMiniIcon('sync', 16)} Flytta konto mellan enheter (t.ex. iPad ↔ dator):</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button data-action="copy-save-code" class="btn-secondary" style="flex:1;">${uiIcon('ui_card_back', 18)} Skapa / kopiera sparkod</button>
-          </div>
-          ${ctx.exportedCode ? `
-            <input readonly value="${escapeHtml(ctx.exportedCode)}" onclick="this.select()" class="name-input" style="font-size:12.5px;font-family:monospace;padding:8px 10px;" aria-label="Sparkod att kopiera" />
-          ` : ''}
-          <form id="import-code-form" class="name-form">
-            <input id="import-code-input" type="text" autocomplete="off" class="name-input" style="font-size:13.5px;padding:8px 10px;" placeholder="Klistra in FM1-... sparkod här" />
-            <button type="submit" class="btn-secondary">Ladda in</button>
-          </form>
-        </div>
-
-        <div class="xs muted" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <span>${uiIcon('ui_card_back', 17)} Sparas på konto: <strong>${playerDisplayName(ctx)}</strong></span>
-          <div style="display:flex;gap:6px;">
-            <button data-action="reset-save" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;">Rensa karta</button>
-            ${ctx.activeProfile ? '<button data-action="delete-profile" class="btn-secondary" style="padding:5px 10px;font-size:13px;min-height:34px;color:#fca5a5;">Ta bort konto</button>' : ''}
-          </div>
-        </div>
+        ${isAnalytics ? renderAnalyticsTab(state, ctx, logs) : overviewBody}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
           <button data-action="to-setup" class="btn-primary" style="flex:1;padding:10px 12px;font-size:15px;">Byt spelare / ämnen</button>

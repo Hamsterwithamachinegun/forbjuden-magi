@@ -415,6 +415,7 @@ export function createInitialState(): GameState {
     zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
     selectedHeroId: initialHeroId,
     showParentModal: false,
+    parentTab: 'overview',
     showComicAlbum: false,
     settings: active ? { ...DEFAULT_SETTINGS, ...active.settings } : { ...DEFAULT_SETTINGS },
     stats: active

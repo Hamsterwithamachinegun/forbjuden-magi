@@ -209,6 +209,10 @@ export interface CombatState {
   chargeProgress: number;
   chargeGoal: number;
   chargeTimeLeft: number;
+  ultimatesUsed: number;
+  dmgDealt: number;
+  dmgTaken: number;
+  cardsPlayed: string[];
   winReward?: { goldGain: number; runeGain: number };
 }
 
@@ -248,6 +252,7 @@ export interface EventData {
   scenario?: ChoiceScenario;
   chosenOption?: ChoiceOption | null;
   question?: Question;
+  questionShownAt?: number;
   showHint?: boolean;
   resolved?: boolean;
   won?: boolean;
@@ -284,6 +289,7 @@ export interface GameState {
   selectedHeroId: HeroId;
   lastDefeatedBossKind?: EnemyKind;
   showParentModal: boolean;
+  parentTab: 'overview' | 'analytics';
   showComicAlbum: boolean;
   settings: AdultSettings;
   stats: SessionStats;
