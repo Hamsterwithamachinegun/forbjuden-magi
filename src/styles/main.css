@@ -85,18 +85,44 @@ button {
   }
 }
 
-/* Ironbound Dark-Fantasy Panels */
+/* Kingdom Rush Wood, Brass & Ink Panels */
 .panel {
+  position: relative;
   min-width: 0;
   max-width: 100%;
-  background: linear-gradient(180deg, #251f1a 0%, #1a1512 100%);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #36271c 0%, #261b13 55%, #1e150f 100%);
+  border: 3px solid #120b06;
+  border-radius: 10px;
   padding: 16px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 186, 0.09),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    0 12px 30px rgba(0, 0, 0, 0.42);
+    inset 0 2px 0 rgba(255, 224, 160, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.52),
+    0 0 0 1.5px #765532,
+    0 6px 0 #0e0805,
+    0 12px 24px rgba(0, 0, 0, 0.48);
+}
+
+.panel:not(.topbar)::before,
+.panel:not(.topbar)::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef08a 0%, #b47b2c 62%, #4d300d 100%);
+  border: 1.5px solid #120b06;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.panel:not(.topbar)::before {
+  left: 7px;
+}
+
+.panel:not(.topbar)::after {
+  right: 7px;
 }
 
 .panel-hero {
@@ -105,15 +131,20 @@ button {
   align-items: center;
   gap: 16px;
   text-align: center;
-  border-color: var(--border-strong);
   background:
-    radial-gradient(circle at 20% 0%, rgba(185, 28, 28, 0.16), transparent 55%),
-    linear-gradient(180deg, #29211b 0%, #1b1613 100%);
+    radial-gradient(circle at 20% 0%, rgba(185, 28, 28, 0.2), transparent 55%),
+    linear-gradient(180deg, #3c2b1e 0%, #271c14 58%, #1e150f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 228, 168, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 0 0 2px #8e6739,
+    0 6px 0 #0e0805,
+    0 14px 28px rgba(0, 0, 0, 0.52);
 }
 
 @media (min-width: 640px) {
   .panel {
-    padding: 22px;
+    padding: 20px 22px;
   }
   .panel-hero {
     flex-direction: row;
@@ -136,7 +167,7 @@ button {
   font-weight: 900;
   letter-spacing: 0.02em;
   color: #fff8eb;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 2.5px 0 #120b06, 0 4px 10px rgba(0, 0, 0, 0.6);
 }
 
 .title-md {
@@ -145,7 +176,8 @@ button {
   font-size: clamp(18px, 3.2vw, 22px);
   font-weight: 800;
   letter-spacing: 0.015em;
-  color: #fdf5e6;
+  color: #fef3c7;
+  text-shadow: 0 2px 0 #120b06;
 }
 
 .muted {
@@ -258,35 +290,37 @@ button {
   color: #f87171;
 }
 
-/* Tactile Fantasy Buttons */
+/* Tactile Kingdom Rush Buttons */
 .btn-primary {
-  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
-  color: #fffaf0;
-  border: 1.5px solid #f87171;
-  border-radius: var(--radius-md);
-  padding: 13px 24px;
+  background: linear-gradient(180deg, #ef4444 0%, #c81e1e 52%, #991b1b 100%);
+  color: #fffdf7;
+  border: 3px solid #140907;
+  border-radius: 9px;
+  padding: 12px 22px;
   min-height: 48px;
-  font-weight: 800;
+  font-weight: 900;
   font-size: 16px;
+  text-shadow: 0 2px 0 #450a0a;
   cursor: pointer;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 0 #5c1111,
-    0 8px 20px rgba(0, 0, 0, 0.42);
-  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    inset 0 3px 0 rgba(255, 215, 190, 0.45),
+    inset 0 -3px 0 rgba(70, 5, 5, 0.5),
+    0 5px 0 #450a0a,
+    0 8px 16px rgba(0, 0, 0, 0.44);
+  transition: transform 0.08s ease, filter 0.1s ease, box-shadow 0.08s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(4px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 2px 0 #5c1111,
-    0 4px 10px rgba(0, 0, 0, 0.35);
+    inset 0 2px 0 rgba(255, 215, 190, 0.3),
+    0 1px 0 #450a0a,
+    0 3px 6px rgba(0, 0, 0, 0.38);
 }
 
 .btn-primary:disabled {
@@ -295,44 +329,66 @@ button {
 }
 
 .btn-secondary {
-  background: linear-gradient(180deg, #322922 0%, #241d18 100%);
-  color: var(--text);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 10px 15px;
+  background: linear-gradient(180deg, #60452e 0%, #44301f 55%, #332216 100%);
+  color: #fef3c7;
+  border: 2.5px solid #140c07;
+  border-radius: 8px;
+  padding: 9px 15px;
   min-height: 44px;
   font-weight: 800;
   font-size: 14.5px;
+  text-shadow: 0 1.5px 0 #140c07;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 232, 186, 0.1), 0 3px 8px rgba(0, 0, 0, 0.28);
-  transition: border-color 0.14s ease, background 0.14s ease;
+  box-shadow:
+    inset 0 2px 0 rgba(254, 240, 180, 0.26),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 4px 0 #1a1009,
+    0 6px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease, filter 0.1s ease, box-shadow 0.08s ease;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--brass);
-  background: linear-gradient(180deg, #3e332a 0%, #2c241d 100%);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 180, 0.2),
+    0 1px 0 #1a1009;
 }
 
 .btn-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(180deg, #3a3027 0%, #27201a 100%);
+  background: linear-gradient(180deg, #6b4e33 0%, #4c3522 55%, #382617 100%);
   color: #fff8eb;
-  border: 1.5px solid var(--brass);
-  border-radius: var(--radius-md);
-  padding: 10px 16px;
+  border: 2.5px solid #140c07;
+  border-radius: 8px;
+  padding: 9px 16px;
   min-height: 46px;
-  font-weight: 800;
+  font-weight: 900;
   font-size: 15px;
+  text-shadow: 0 1.5px 0 #140c07;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.15), 0 3px 10px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.14s ease, filter 0.14s ease, transform 0.14s ease;
+  box-shadow:
+    inset 0 2px 0 rgba(254, 240, 180, 0.34),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(212, 175, 106, 0.65),
+    0 4px 0 #1a1009;
+  transition: filter 0.1s ease, transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .btn-back:hover:not(:disabled) {
-  filter: brightness(1.1);
+  filter: brightness(1.12);
   transform: translateX(-2px);
+}
+
+.btn-back:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1a1009;
 }
 
 /* Topbar */
@@ -356,9 +412,10 @@ button {
 .hero-badge-img {
   width: 52px;
   height: 52px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1.5px solid var(--border-strong);
+  border-radius: 9px;
+  background: #17110c;
+  border: 2.5px solid #120b06;
+  box-shadow: 0 0 0 1.5px #8a6436, inset 0 1px 0 rgba(255, 224, 160, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -374,31 +431,33 @@ button {
   flex-wrap: wrap;
 }
 
+/* Slim brass-framed plaque badges (thinner frame per feedback) */
 .pill {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(20, 17, 15, 0.72);
-  border: 1px solid var(--border-strong);
-  color: #e6dac6;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #1a120c;
+  border: 1px solid rgba(196, 152, 84, 0.72);
+  color: #f3e4c6;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.12);
 }
 
 .pill-attack {
-  background: rgba(185, 28, 28, 0.24);
-  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(153, 27, 27, 0.34);
+  border-color: rgba(248, 113, 113, 0.65);
   color: #fecaca;
 }
 
 .pill-shield {
-  background: var(--shield-soft);
-  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 116, 144, 0.3);
+  border-color: rgba(56, 189, 248, 0.6);
   color: #bae6fd;
 }
 
 .pill-special {
-  background: var(--potion-soft);
-  border-color: rgba(192, 132, 252, 0.55);
+  background: rgba(126, 34, 206, 0.28);
+  border-color: rgba(192, 132, 252, 0.6);
   color: #e9d5ff;
 }
 
@@ -407,9 +466,10 @@ button {
   align-items: center;
   gap: 5px;
   padding: 6px 12px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #16100b;
+  border: 2px solid #120b06;
+  box-shadow: 0 0 0 1px #6d5030, inset 0 2px 5px rgba(0, 0, 0, 0.65);
 }
 
 /* Setup Toggles */
@@ -921,46 +981,77 @@ button {
   background: linear-gradient(90deg, #991b1b, #ef4444);
 }
 
-/* Fantasy Playing Cards */
+/* Kingdom Rush Tactile Playing Cards */
 .hand-card {
   text-align: left;
   padding: 15px;
-  border-radius: 15px;
-  background: linear-gradient(180deg, #2e261f 0%, #201a15 100%);
-  border: 2px solid var(--border-strong);
-  border-top-width: 4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #3e2c1f 0%, #2a1d14 58%, #21160f 100%);
+  border: 3px solid #120907;
+  border-top-width: 5px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.1), 0 6px 14px rgba(0, 0, 0, 0.32);
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 168, 0.22),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.48),
+    0 0 0 1.5px #8a6235,
+    0 5px 0 #120907,
+    0 10px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 .hand-card.card-attack {
-  border-top-color: var(--crimson-bright);
+  background: linear-gradient(180deg, #4b231d 0%, #301714 58%, #24110e 100%);
+  border-top-color: #ef4444;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 195, 165, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1.5px #a15235,
+    0 5px 0 #120907,
+    0 10px 18px rgba(0, 0, 0, 0.42);
 }
 
 .hand-card.card-shield {
-  border-top-color: var(--shield);
+  background: linear-gradient(180deg, #213647 0%, #172531 58%, #111c26 100%);
+  border-top-color: #38bdf8;
+  box-shadow:
+    inset 0 2px 0 rgba(186, 230, 253, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1.5px #4e7e99,
+    0 5px 0 #0c141c,
+    0 10px 18px rgba(0, 0, 0, 0.42);
 }
 
 .hand-card.card-special {
-  border-top-color: var(--potion);
+  background: linear-gradient(180deg, #3a234a 0%, #261733 58%, #1d1126 100%);
+  border-top-color: #c084fc;
+  box-shadow:
+    inset 0 2px 0 rgba(233, 213, 255, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1.5px #8657a6,
+    0 5px 0 #120a18,
+    0 10px 18px rgba(0, 0, 0, 0.42);
 }
 
 .hand-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--brass);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  transform: translateY(-4px) rotate(-0.45deg);
+  filter: brightness(1.07);
+}
+
+.hand-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 1.5px #b4823c, 0 2px 0 #120907;
 }
 
 .card-title {
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 16.5px;
-  color: #fff8eb;
+  color: #fef3c7;
+  text-shadow: 0 1.5px 0 #120907;
   line-height: 1.25;
 }
 
@@ -970,27 +1061,27 @@ button {
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: 13px;
-  background: radial-gradient(circle at 50% 42%, rgba(212, 175, 106, 0.16), rgba(16, 13, 11, 0.92));
-  border: 1.5px solid var(--border-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 232, 186, 0.12), 0 4px 10px rgba(0, 0, 0, 0.35);
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 42%, rgba(212, 175, 106, 0.2), rgba(16, 13, 11, 0.94));
+  border: 2.5px solid #120907;
+  box-shadow: 0 0 0 1px rgba(196, 152, 84, 0.6), inset 0 1px 0 rgba(255, 232, 186, 0.14);
   flex-shrink: 0;
   overflow: hidden;
 }
 
 .card-attack .card-art-badge {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: radial-gradient(circle at 50% 45%, rgba(220, 38, 38, 0.24), rgba(16, 13, 11, 0.94));
+  background: radial-gradient(circle at 50% 45%, rgba(220, 38, 38, 0.28), rgba(16, 13, 11, 0.95));
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.65);
 }
 
 .card-shield .card-art-badge {
-  border-color: rgba(56, 189, 248, 0.45);
-  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.18), rgba(16, 13, 11, 0.94));
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22), rgba(16, 13, 11, 0.95));
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.6);
 }
 
 .card-special .card-art-badge {
-  border-color: rgba(192, 132, 252, 0.5);
-  background: radial-gradient(circle at 50% 45%, rgba(192, 132, 252, 0.2), rgba(16, 13, 11, 0.94));
+  background: radial-gradient(circle at 50% 45%, rgba(192, 132, 252, 0.24), rgba(16, 13, 11, 0.95));
+  box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.6);
 }
 
 .card-art-img {
@@ -1018,50 +1109,72 @@ button {
 .card-desc {
   font-size: 14.5px;
   font-weight: 700;
-  color: #ddd0bc;
+  color: #e6d8c3;
   margin-top: 4px;
   line-height: 1.4;
 }
 
 /* Spellbook Reading & Question Box */
 .q-box {
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  border: 2px solid var(--brass);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(212, 175, 106, 0.09), transparent 60%),
-    linear-gradient(180deg, #2b231b 0%, #1d1713 100%);
+  padding: 18px;
+  border-radius: 10px;
+  border: 3px solid #120b06;
+  background: linear-gradient(180deg, #35261b 0%, #241a12 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 232, 186, 0.08),
-    0 10px 26px rgba(0, 0, 0, 0.42);
+    inset 0 2px 0 rgba(255, 224, 160, 0.22),
+    0 0 0 1.5px #9a7038,
+    0 6px 0 #0e0805,
+    0 12px 24px rgba(0, 0, 0, 0.48);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .q-box.charge-box {
-  border-color: var(--crimson-bright);
+  border-color: #1c0806;
   background:
-    radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.2), transparent 65%),
-    linear-gradient(180deg, #2d1b18 0%, #1c1311 100%);
+    radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.26), transparent 65%),
+    linear-gradient(180deg, #3d1c18 0%, #241210 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(254, 202, 202, 0.24),
+    0 0 0 2px #ef4444,
+    0 6px 0 #1c0806;
   animation: pulseDanger 1.2s ease-in-out infinite;
 }
 
 .event-q-box {
-  padding: 20px 18px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #2b231b 0%, #1e1813 100%);
-  border: 1.5px solid var(--brass);
+  padding: 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #34251a 0%, #231912 100%);
+  border: 3px solid #120b06;
   text-align: center;
-  box-shadow: inset 0 0 0 1px rgba(255, 232, 186, 0.07);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 160, 0.2),
+    0 0 0 1.5px #8a6436,
+    0 4px 0 #0e0805;
+}
+
+/* Warm Parchment Reading Plaques (high contrast dark ink for child reading!) */
+.q-prompt-short,
+.q-prompt-story {
+  background: linear-gradient(180deg, #f7ecd6 0%, #e9d7b5 100%);
+  color: #1f160f;
+  border: 3px solid #1e130b;
+  border-radius: 9px;
+  padding: 14px 16px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 rgba(120, 85, 45, 0.34),
+    0 4px 0 #120b06;
 }
 
 .q-prompt-short {
-  font-size: clamp(26px, 4.8vw, 31px);
+  font-size: clamp(25px, 4.6vw, 31px);
   font-weight: 900;
   text-align: center;
   line-height: 1.3;
-  color: #fffaf0;
+  max-width: 640px;
+  margin: 0 auto;
 }
 
 .q-prompt-story {
@@ -1069,31 +1182,77 @@ button {
   font-weight: 700;
   text-align: center;
   line-height: 1.58;
-  max-width: 620px;
+  max-width: 640px;
   margin: 0 auto;
-  color: #fbf4e6;
 }
 
 .q-story-lead {
   display: block;
   font-style: italic;
-  font-weight: 600;
-  color: #e4d6be;
+  font-weight: 700;
+  color: #4a3520;
   margin-bottom: 10px;
 }
 
 .q-story-ask {
   display: block;
   font-weight: 900;
-  color: #fffbf2;
+  color: #191008;
   font-size: 1.06em;
 }
 
 .q-hint-line {
   display: block;
   margin-top: 8px;
-  font-size: 15.5px;
-  color: var(--muted);
+  font-size: 15px;
+  font-weight: 800;
+  color: #6b4b2a;
+}
+
+/* Rich ink highlight overrides inside warm parchment reading plaques */
+.q-prompt-short .hl-num,
+.q-prompt-story .hl-num {
+  color: #991b1b;
+}
+
+.q-prompt-short .hl-target,
+.q-prompt-story .hl-target {
+  color: #92400e;
+}
+
+.q-prompt-short .hl-clue,
+.q-prompt-story .hl-clue {
+  color: #0369a1;
+}
+
+.q-prompt-short .hl-warn,
+.q-prompt-story .hl-warn {
+  color: #b91c1c;
+  text-decoration-color: rgba(185, 28, 28, 0.65);
+}
+
+.q-prompt-short .hl-quote,
+.q-prompt-story .hl-quote {
+  color: #7c2d12;
+}
+
+.q-prompt-short .hl-italic,
+.q-prompt-story .hl-italic {
+  color: #4f3a25;
+}
+
+.q-prompt-short .hl-blank,
+.q-prompt-story .hl-blank {
+  background: rgba(180, 120, 40, 0.22);
+  border-color: #7c4a16;
+  color: #7c2d12;
+}
+
+.q-prompt-short .hl-rune-word,
+.q-prompt-story .hl-rune-word {
+  background: #231810;
+  border: 2px solid #8a6436;
+  color: #fde68a;
 }
 
 .answer-grid {
@@ -1102,23 +1261,47 @@ button {
   gap: 11px;
 }
 
+/* Tactile Warm Parchment 3D Answer Tiles */
 .answer-btn {
-  padding: 15px 14px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #342b23 0%, #261f19 100%);
-  border: 2px solid var(--border-strong);
-  font-weight: 800;
+  padding: 14px 14px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fff6e3 0%, #e9d7b5 100%);
+  border: 3px solid #1b1109;
+  font-weight: 900;
   font-size: 18px;
-  color: #fffaf0;
+  color: #1f140b;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 232, 186, 0.1), 0 4px 10px rgba(0, 0, 0, 0.3);
-  transition: transform 0.13s ease, border-color 0.13s ease, background 0.13s ease;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 0 rgba(130, 92, 48, 0.35),
+    0 4px 0 #1f140b,
+    0 7px 12px rgba(0, 0, 0, 0.32);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
 }
 
 .answer-btn:hover {
-  transform: translateY(-2px);
-  border-color: var(--brass);
-  background: linear-gradient(180deg, #41352b 0%, #302720 100%);
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
+}
+
+.answer-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 0 #1f140b;
+}
+
+.answer-btn .muted {
+  color: #5b432a;
+}
+
+.answer-btn-visual .mirror-letter-svg {
+  color: #1c120a;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7));
+}
+
+.answer-btn-visual .answer-num-badge {
+  color: #6b4e31;
 }
 
 .clock-svg {
@@ -4399,5 +4582,167 @@ button {
 .setting-row.is-on .setting-switch-label {
   color: #86efac;
 }
+
+/* ===== Kingdom Rush Wood, Brass & Ink Surface Finish ===== */
+.modal-card {
+  background: linear-gradient(180deg, #3a2a1e 0%, #261b13 58%, #1d140e 100%);
+  border: 3px solid #120b06;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 160, 0.26),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 0 0 2px #8e6739,
+    0 8px 0 #0d0704,
+    0 18px 36px rgba(0, 0, 0, 0.65);
+}
+
+.banner {
+  border-radius: 9px;
+  border: 2.5px solid #120b06;
+  box-shadow: inset 0 2px 0 rgba(255, 240, 200, 0.14), 0 4px 0 #0e0805;
+}
+
+.banner.ok {
+  background: linear-gradient(180deg, rgba(22, 101, 52, 0.45) 0%, rgba(15, 62, 34, 0.62) 100%);
+  box-shadow: inset 0 2px 0 rgba(134, 239, 172, 0.22), 0 0 0 1.5px rgba(74, 222, 128, 0.65), 0 4px 0 #0e0805;
+}
+
+.banner.warn {
+  background: linear-gradient(180deg, rgba(146, 64, 14, 0.45) 0%, rgba(92, 39, 9, 0.62) 100%);
+  box-shadow: inset 0 2px 0 rgba(253, 224, 71, 0.22), 0 0 0 1.5px rgba(245, 158, 11, 0.7), 0 4px 0 #0e0805;
+}
+
+.toast {
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fff6e3 0%, #ead8b7 100%);
+  color: #1f140b;
+  border: 3px solid #140c07;
+  box-shadow: inset 0 2px 0 #fff, 0 0 0 1.5px #b4823c, 0 5px 0 #140c07, 0 12px 24px rgba(0, 0, 0, 0.55);
+}
+
+.btn-hint {
+  background: linear-gradient(180deg, #eab308 0%, #c2780a 58%, #965706 100%);
+  color: #1c1005;
+  border: 2.5px solid #170d05;
+  border-radius: 8px;
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 245, 200, 0.55);
+  box-shadow: inset 0 2px 0 rgba(255, 250, 215, 0.6), 0 3px 0 #4d2a04;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+}
+
+.btn-hint:hover,
+.btn-hint.active {
+  background: linear-gradient(180deg, #fde047 0%, #d97706 60%, #a15207 100%);
+  color: #170d05;
+  border-color: #170d05;
+  filter: brightness(1.04);
+}
+
+.btn-hint:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #4d2a04;
+}
+
+.btn-ult {
+  border: 3px solid #140907;
+  border-radius: 9px;
+  text-shadow: 0 2px 0 #450a0a;
+  box-shadow:
+    inset 0 3px 0 rgba(254, 240, 180, 0.45),
+    0 0 0 2px #facc15,
+    0 5px 0 #450a0a,
+    0 10px 22px rgba(220, 38, 38, 0.45);
+}
+
+.btn-ult:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 2px #facc15, 0 1px 0 #450a0a;
+}
+
+.modal-tab-btn,
+.shop-tab-btn {
+  border: 2.5px solid #140c07;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #4b3624 0%, #332418 100%);
+  color: #dfd0b8;
+  box-shadow: inset 0 1.5px 0 rgba(255, 232, 180, 0.18), 0 3px 0 #140c07;
+  transition: transform 0.08s ease, filter 0.1s ease;
+}
+
+.modal-tab-btn.active,
+.shop-tab-btn.active {
+  background: linear-gradient(180deg, #e5a93c 0%, #b47316 100%);
+  color: #1a1005;
+  text-shadow: 0 1px 0 rgba(255, 245, 200, 0.5);
+  border-color: #140c07;
+  box-shadow: inset 0 2px 0 rgba(255, 250, 215, 0.55), 0 3px 0 #4d2c06;
+}
+
+.modal-tab-btn:active,
+.shop-tab-btn:active {
+  transform: translateY(2px);
+}
+
+.profile-card,
+.hero-select-card,
+.zone-card,
+.shop-item {
+  border-radius: 9px;
+  border: 2.5px solid #120b06;
+  background: linear-gradient(180deg, #3c2c20 0%, #281d15 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 168, 0.16),
+    0 0 0 1px #6d5030,
+    0 4px 0 #120b06;
+}
+
+.profile-card:hover,
+.hero-select-card:hover,
+.zone-card:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+
+.profile-card.active,
+.hero-select-card.active,
+.zone-card.active {
+  box-shadow:
+    inset 0 2px 0 rgba(254, 240, 180, 0.28),
+    0 0 0 2px #eab308,
+    0 4px 0 #120b06;
+}
+
+.preset-chip {
+  border-radius: 6px;
+  border: 2px solid #140c07;
+  background: linear-gradient(180deg, #563e29 0%, #3a291b 100%);
+  box-shadow: inset 0 1.5px 0 rgba(254, 240, 180, 0.25), 0 2.5px 0 #140c07;
+}
+
+.preset-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #140c07;
+}
+
+.settings-cat-card {
+  border-radius: 9px;
+  border: 2.5px solid #120b06;
+  border-left: 4px solid var(--cat-accent, #d4af6a);
+  box-shadow: inset 0 1.5px 0 rgba(255, 224, 168, 0.14), 0 4px 0 #0e0805;
+}
+
+.settings-cat-badge {
+  border-radius: 5px;
+  border: 1px solid rgba(196, 152, 84, 0.65);
+  background: #1a120c;
+}
+
+/* Ensure mirror letter answers always keep crisp dark ink on parchment tiles */
+.answer-btn.answer-btn-visual .mirror-letter-svg {
+  color: #1c120a;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
+}
+
 
 
