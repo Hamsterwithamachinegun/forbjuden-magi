@@ -397,8 +397,8 @@ for (let i = 0; i < 40; i++) {
 
 for (const z of [1, 2, 3, 4] as const) {
   const mapHtml = renderMapUnderlay(z);
-  if (!mapHtml.includes('<svg') || !mapHtml.includes('</svg>')) {
-    throw new Error(`Expected valid SVG map underlay for Zone ${z}`);
+  if (!mapHtml.includes('<img') || !mapHtml.includes(`map_underlay_zone${z}.webp`)) {
+    throw new Error(`Expected painted WebP map underlay for Zone ${z}`);
   }
   const comicHtml = renderVictoryComicPanel(z);
   if ((!comicHtml.includes('<img') && !comicHtml.includes('<svg')) || !comicHtml.includes(VICTORY_COMICS[z].sfxWord)) {

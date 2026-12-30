@@ -6,8 +6,8 @@ import type { Card, ChoiceScenario, EncounterEnv, EnemyMove, EnemyTemplate, Hero
  * bg_zone3_tile, env_outpost_courtyard, env_shadow_gate.
  */
 export const ZONE3_ART_READY = true;
-/** Flip to true once Nano Banana paints public/art/map_underlay_zone1..4.webp */
-export const MAP_UNDERLAY_ART_READY = false;
+/** All 4 top-down RPG battle map underlays painted (public/art/map_underlay_zone1..4.webp) */
+export const MAP_UNDERLAY_ART_READY = true;
 /** All 7 boss victory comics painted (z1..z4 + sylvana, rootking, aurelion) */
 export const VICTORY_COMICS_ART_READY = true;
 /** Flip to true once Nano Banana paints public/art/hero_berserker_stage0..4.webp */
