@@ -11,7 +11,7 @@ export const MAP_UNDERLAY_ART_READY = false;
 /** Flip to true once Nano Banana paints public/art/comic_victory_z1..z4.webp */
 export const VICTORY_COMICS_ART_READY = false;
 /** Flip to true once Nano Banana paints public/art/hero_berserker_stage0..4.webp */
-export const BERSERKER_ART_READY = false;
+export const BERSERKER_ART_READY = true;
 /** Flip to true once Nano Banana paints public/art/hero_necro_stage0..4.webp + minion_plague_skeleton.webp */
 export const NECRO_ART_READY = false;
 /** Flip to true once Nano Banana paints Elves & Boss B sprites */
