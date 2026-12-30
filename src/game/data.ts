@@ -8,8 +8,8 @@ import type { Card, ChoiceScenario, EncounterEnv, EnemyMove, EnemyTemplate, Hero
 export const ZONE3_ART_READY = true;
 /** Flip to true once Nano Banana paints public/art/map_underlay_zone1..4.webp */
 export const MAP_UNDERLAY_ART_READY = false;
-/** Flip to true once Nano Banana paints public/art/comic_victory_z1..z4.webp */
-export const VICTORY_COMICS_ART_READY = false;
+/** All 7 boss victory comics painted (z1..z4 + sylvana, rootking, aurelion) */
+export const VICTORY_COMICS_ART_READY = true;
 /** Flip to true once Nano Banana paints public/art/hero_berserker_stage0..4.webp */
 export const BERSERKER_ART_READY = true;
 /** Flip to true once Nano Banana paints public/art/hero_necro_stage0..4.webp + minion_plague_skeleton.webp */

@@ -93,7 +93,15 @@ export const VICTORY_COMICS: Record<ZoneId, VictoryComicMeta> = {
   4: VICTORY_COMICS_BY_BOSS.light_god
 };
 
-const READY_COMIC_BOSSES = new Set<BossKind>(['giant_boar', 'giant_slime', 'shadow_team', 'light_god']);
+const READY_COMIC_BOSSES = new Set<BossKind>([
+  'giant_boar',
+  'boss_sylvana',
+  'giant_slime',
+  'boss_root_king',
+  'shadow_team',
+  'boss_aurelion',
+  'light_god'
+]);
 
 export interface ComicPanelOptions {
   defeatCount?: number;
