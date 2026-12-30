@@ -276,6 +276,182 @@ function renderTopBar(state: GameState, ctx: ProfileViewContext): string {
   `;
 }
 
+function countActiveKeys(s: AdultSettings, keys: readonly (keyof AdultSettings)[]): number {
+  let n = 0;
+  for (const k of keys) if (s[k]) n++;
+  return n;
+}
+
+function renderAdultSettingsSummaryChips(s: AdultSettings): string {
+  const mathN = countActiveKeys(s, ['mathTenFriends', 'mathAdd20', 'mathAdd100', 'mathMul5', 'mathMul10', 'mathStories']);
+  const clockN = countActiveKeys(s, ['mathClockDouble', 'mathClockTenTwenty', 'mathClockFive']);
+  const svN = countActiveKeys(s, ['svMirrorLetters', 'svReading', 'svSpelling', 'svOpposites']);
+  const readLabel = !s.readAloud ? 'Uppläsning: Av' : s.autoRead ? 'Uppläsning: Auto' : 'Uppläsning: Knapp';
+  const readClass = !s.readAloud ? 'pill-muted' : 'pill-swamp';
+  return `
+    <div class="settings-summary-chips">
+      <span class="pill ${mathN > 0 ? 'pill-gold' : 'pill-muted'}">Räkning: ${mathN}/6</span>
+      <span class="pill ${clockN > 0 ? 'pill-teal' : 'pill-muted'}">Klockan: ${clockN}/3</span>
+      <span class="pill ${svN > 0 ? 'pill-sv' : 'pill-muted'}">Svenska: ${svN}/4</span>
+      <span class="pill ${readClass}">${svgMiniIcon(s.readAloud ? 'sound' : 'mute', 13)} ${readLabel}</span>
+    </div>
+  `;
+}
+
+export function renderAdultSettingsPanel(state: GameState, inModal = false): string {
+  const s = state.settings;
+  const canStart = hasMath(s) || hasSwedish(s);
+
+  const settingRow = (
+    key: keyof AdultSettings,
+    label: string,
+    sub: string,
+    opts: { grade?: string; disabled?: boolean; disabledNote?: string } = {}
+  ) => {
+    const isOn = Boolean(s[key]) && !opts.disabled;
+    const cls = ['setting-row', isOn ? 'is-on' : 'is-off', opts.disabled ? 'is-disabled' : ''].filter(Boolean).join(' ');
+    return `
+      <button type="button" data-toggle="${key}" class="${cls}" role="switch" aria-checked="${isOn ? 'true' : 'false'}" ${opts.disabled ? 'aria-disabled="true"' : ''}>
+        <span class="setting-row-copy">
+          <span class="setting-row-top">
+            <span class="setting-row-title">${label}</span>
+            ${opts.grade ? `<span class="setting-grade-tag">${opts.grade}</span>` : ''}
+          </span>
+          <span class="setting-row-sub">${opts.disabled && opts.disabledNote ? opts.disabledNote : sub}</span>
+        </span>
+        <span class="setting-switch" aria-hidden="true">
+          <span class="setting-switch-track">
+            <span class="setting-switch-thumb"></span>
+          </span>
+          <span class="setting-switch-label">${opts.disabled ? 'LÅST' : isOn ? 'PÅ' : 'AV'}</span>
+        </span>
+      </button>
+    `;
+  };
+
+  const mathCount = countActiveKeys(s, ['mathTenFriends', 'mathAdd20', 'mathAdd100', 'mathMul5', 'mathMul10', 'mathStories']);
+  const clockCount = countActiveKeys(s, ['mathClockDouble', 'mathClockTenTwenty', 'mathClockFive']);
+  const svCount = countActiveKeys(s, ['svMirrorLetters', 'svReading', 'svSpelling', 'svOpposites']);
+  const audioStatus = !s.readAloud ? 'Uppläsning helt av' : s.autoRead ? 'Auto-uppläsning på' : 'Knapp "Läs upp" på';
+
+  return `
+    <div class="adult-settings-wrap ${inModal ? 'adult-settings-modal' : ''}">
+      <div class="settings-preset-bar">
+        <span class="xs muted" style="font-weight:800;">Snabbval (ändrar bara ämnen):</span>
+        <div class="settings-preset-btns">
+          <button type="button" data-settings-preset="grade12" class="preset-chip">🌱 Åk 1-2 Grund</button>
+          <button type="button" data-settings-preset="grade23" class="preset-chip">⚔️ Åk 2-3 Utmaning</button>
+          <button type="button" data-settings-preset="grade3" class="preset-chip">👑 Åk 3 Mästare</button>
+        </div>
+      </div>
+
+      ${!canStart ? `
+        <div class="banner warn" style="padding:10px 12px;font-size:13.5px;font-weight:800;">
+          Välj minst ett ämne under Matematik eller Svenska för att kunna spela.
+        </div>
+      ` : ''}
+
+      <div class="settings-categories">
+        <section class="settings-cat-card cat-math">
+          <header class="settings-cat-head">
+            <div class="settings-cat-title-wrap">
+              <span class="settings-cat-icon">${uiIcon('runestone', 20)}</span>
+              <div>
+                <h3 class="settings-cat-title">Matematik: Tal & Räkning</h3>
+                <p class="settings-cat-desc">Huvudräkning, 10-rutor, tabeller och texttal</p>
+              </div>
+            </div>
+            <span class="settings-cat-badge">${mathCount}/6 på</span>
+          </header>
+          <div class="settings-cat-list">
+            ${settingRow('mathTenFriends', 'Tiokamrater & 10-hopp', 'Bryter fingerräkning: 7+?=10, 20-7 och hoppa via 10', { grade: 'Åk 1-2' })}
+            ${settingRow('mathAdd20', 'Plus, Minus & Okänd term (0-20)', 'Huvudräkning + ? + 4 = 12 med Runtavla-stöd', { grade: 'Åk 1-2' })}
+            ${settingRow('mathAdd100', 'Plus & Minus (0-100)', 'Större tal och tiotalsövergång', { grade: 'Åk 2-3' })}
+            ${settingRow('mathMul5', 'Gånger & Division (2-5)', 'Grundtabeller 2 till 5 samt enkel delning', { grade: 'Åk 2-3' })}
+            ${settingRow('mathMul10', 'Gånger & Division (6-10)', 'Svårare tabeller 6 till 10 och delning', { grade: 'Åk 3' })}
+            ${settingRow('mathStories', 'Lagom texttal i matten', 'Blandar in korta fantasy-textuppgifter i matten', { grade: 'Blandat' })}
+          </div>
+        </section>
+
+        <section class="settings-cat-card cat-clock">
+          <header class="settings-cat-head">
+            <div class="settings-cat-title-wrap">
+              <span class="settings-cat-icon">🕒</span>
+              <div>
+                <h3 class="settings-cat-title">Matematik: Klockan & Dubbelt/Hälften</h3>
+                <p class="settings-cat-desc">Analog urtavla i tre tydliga steg</p>
+              </div>
+            </div>
+            <span class="settings-cat-badge">${clockCount}/3 på</span>
+          </header>
+          <div class="settings-cat-list">
+            ${settingRow('mathClockDouble', 'Klockan Grund & Dubbelt/Hälften', 'Hel, halv, kvart i/över samt dubbelt och hälften', { grade: 'Åk 1-2' })}
+            ${settingRow('mathClockTenTwenty', 'Klockan Nivå 2: Tio & Tjugo', 'Tio i/över och tjugo i/över på analog klocka', { grade: 'Åk 2' })}
+            ${settingRow('mathClockFive', 'Klockan Nivå 3: Fem i & Fem över hel', 'Fem i hel och fem över hel (utan halv-steg)', { grade: 'Åk 2-3' })}
+          </div>
+        </section>
+
+        <section class="settings-cat-card cat-sv">
+          <header class="settings-cat-head">
+            <div class="settings-cat-title-wrap">
+              <span class="settings-cat-icon">${uiIcon('card_mirror', 20)}</span>
+              <div>
+                <h3 class="settings-cat-title">Svenska & Läsning</h3>
+                <p class="settings-cat-desc">Läsförståelse, stavning, ordförråd och bokstavsriktning</p>
+              </div>
+            </div>
+            <span class="settings-cat-badge">${svCount}/4 på</span>
+          </header>
+          <div class="settings-cat-list">
+            ${settingRow('svMirrorLetters', 'Spegelbokstäver: b, d, p, j, g', 'Tränar vilket håll lätta-att-vända bokstäver ska vara på', { grade: 'Åk 1-2' })}
+            ${settingRow('svReading', 'Läsa & förstå', 'Korta fantasy-äventyrstexter för Zon 1 till 4', { grade: 'Åk 1-3' })}
+            ${settingRow('svSpelling', 'Stavning & runord', 'Dubbelteckning, sj/tj/ng och bokstavsluckor', { grade: 'Åk 2-3' })}
+            ${settingRow('svOpposites', 'Motsatser & sammansatta ord', 'Ordförråd och att sätta ihop sammansatta ord', { grade: 'Åk 1-3' })}
+          </div>
+        </section>
+
+        <section class="settings-cat-card cat-audio">
+          <header class="settings-cat-head">
+            <div class="settings-cat-title-wrap">
+              <span class="settings-cat-icon">${svgMiniIcon(s.readAloud ? 'sound' : 'mute', 20)}</span>
+              <div>
+                <h3 class="settings-cat-title">Röst, Ljud & Uppläsning</h3>
+                <p class="settings-cat-desc">Styr röststöd, "Läs upp"-knappar och ljudeffekter</p>
+              </div>
+            </div>
+            <span class="settings-cat-badge">${audioStatus}</span>
+          </header>
+          <div class="settings-cat-list">
+            ${settingRow('readAloud', 'Uppläsningsfunktion ("Läs upp"-knapp & röst)', 'Stäng av helt för egen lästräning utan röstknappar i strid och händelser')}
+            ${settingRow('autoRead', 'Läs upp frågor automatiskt', 'Läser upp varje ny fråga direkt med svensk röst', {
+              disabled: !s.readAloud,
+              disabledNote: 'Avstängd eftersom uppläsningsfunktionen ovan är helt avstängd'
+            })}
+            ${settingRow('sound', 'Ljudeffekter', 'Strids-, träff-, mynt-, run- och bossljud')}
+          </div>
+        </section>
+
+        <section class="settings-cat-card cat-play">
+          <header class="settings-cat-head">
+            <div class="settings-cat-title-wrap">
+              <span class="settings-cat-icon">${uiIcon('card_bolt', 20)}</span>
+              <div>
+                <h3 class="settings-cat-title">Spelkänsla & Tempo</h3>
+                <p class="settings-cat-desc">Balansera spänning och lugn studietakt</p>
+              </div>
+            </div>
+            <span class="settings-cat-badge">${countActiveKeys(s, ['speedCrit', 'bossTimer'])}/2 på</span>
+          </header>
+          <div class="settings-cat-list">
+            ${settingRow('speedCrit', 'Blixtsnabb CRIT (+2 bonus)', 'Snabbt rätt svar ger extraskada (noll straff om man tar god tid)')}
+            ${settingRow('bossTimer', 'Tidspress på Boss-laddning', 'Spännande 15s-räddning på bossens superattack (av = lugnt läge)')}
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
 function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const s = state.settings;
   const canStart = hasMath(s) || hasSwedish(s);
@@ -286,16 +462,6 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
   const activeName = active ? escapeHtml(active.name) : '';
   const selectedZoneMeta = getZoneMeta(state.zone);
   const selectedHeroDef = getHeroDef(state.selectedHeroId);
-
-  const toggleBtn = (key: keyof AdultSettings, label: string, sub: string) => `
-    <button data-toggle="${key}" class="toggle-card ${s[key] ? 'active' : ''}">
-      <span class="toggle-box">${s[key] ? '✓' : ''}</span>
-      <span>
-        <span class="toggle-title">${label}</span>
-        <span class="toggle-sub">${sub}</span>
-      </span>
-    </button>
-  `;
 
   const heroChoiceCard = (hid: HeroId) => {
     const def = HERO_DEFS[hid];
@@ -486,7 +652,7 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button data-action="toggle-album" class="btn-secondary">${uiIcon('ui_trophy', 18)} Seriealbum (${normalizeClearedBosses(active?.clearedBosses, clearedZones).length}/${ALL_BOSS_KINDS.length} • ${state.achievements.unlocked.length}/${ACHIEVEMENTS.length})</button>
-            <button data-action="toggle-parent" class="btn-secondary">${uiIcon('ui_gear', 18)} Flytta konto / Vuxen</button>
+            <button data-action="open-parent-overview" class="btn-secondary">${uiIcon('ui_gear', 18)} Konto & Analys</button>
           </div>
         </div>
         ${profilesHtml}
@@ -521,55 +687,10 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
           ${zoneChoiceCard(3)}
           ${zoneChoiceCard(4)}
         </div>
-      </section>
-
-      <section class="panel section-stack">
-        <div>
-          <h2 class="title-md">Vuxen-setup${activeName ? ` för ${activeName}` : ''}: Välj ämnen</h2>
-          <p class="xs muted" style="margin:4px 0 0;">
-            Ämnesval och pågående äventyr sparas automatiskt. Om både <strong>Matte</strong> och <strong>Svenska</strong> är valda driver Matte främst attack- och skyddskort och Svenska driver fällor, kistor och specialkort.
-          </p>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Matematik (True random siffror + 10-rutor)</div>
-          <div class="grid-2">
-            ${toggleBtn('mathTenFriends', `${uiIcon('runestone', 20)} Tiokamrater & 10-hopp`, 'Åk 1-2 • Bryter fingerräkning: 7+?=10, 20-7 & hoppa via 10')}
-            ${toggleBtn('mathAdd20', 'Plus, Minus & Okänd term (0-20)', 'Åk 1-2 • Huvudräkning + ? + 4 = 12 (med Runtavla-stöd)')}
-            ${toggleBtn('mathAdd100', 'Plus & Minus (0-100)', 'Åk 2-3 • Större tal & tiotalsövergång')}
-            ${toggleBtn('mathMul5', 'Gånger & Division (2-5)', 'Åk 2-3 • Grundtabeller + enkel delning')}
-            ${toggleBtn('mathMul10', 'Gånger & Division (6-10)', 'Åk 3 • Svårare tabeller + delning')}
-            ${toggleBtn('mathClockDouble', 'Klockan (Grund) & Dubbelt/Hälften', 'Åk 1-2 • Hel, halv, kvart i/över + dubbelt/hälften')}
-            ${toggleBtn('mathClockTenTwenty', 'Klockan Nivå 2: Tio & Tjugo (i/över)', 'Åk 2 • Tio i/över & tjugo i/över på analog urtavla')}
-            ${toggleBtn('mathClockFive', 'Klockan Nivå 3: Fem i & Fem över hel', 'Åk 2-3 • Fem i hel & fem över hel (utan halv-steg)')}
-            ${toggleBtn('mathStories', 'Lagom texttal i matten', 'Blandar in korta fantasy-textuppgifter')}
-          </div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="eyebrow">Svenska (140 uppgifter + spegelbokstäver)</div>
-          <div class="grid-2">
-            ${toggleBtn('svMirrorLetters', `${uiIcon('card_mirror', 20)} Spegelbokstäver: b, d, p, j, g`, 'Åk 1-2 • Vilket håll ska lilla b, d, p, j, g vara på?')}
-            ${toggleBtn('svReading', 'Läsa & förstå', 'Åk 1-3 • Skog, träsk, utpost & tempel-äventyrstexter')}
-            ${toggleBtn('svSpelling', 'Stavning & runord', 'Åk 2-3 • Dubbelteckning, sj/tj/ng & luckor')}
-            ${toggleBtn('svOpposites', 'Motsatser & sammansatta ord', 'Åk 1-3 • Ordförråd & ordbygge')}
-          </div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
-          <div class="eyebrow">Spelkänsla & Hjälpmedel</div>
-          <div class="grid-2">
-            ${toggleBtn('speedCrit', `${uiIcon('card_bolt', 20)} Blixtsnabb CRIT (+2 bonus)`, 'Snabbt rätt svar ger extraskada (noll straff om man tar god tid)')}
-            ${toggleBtn('bossTimer', 'Tidspress på Boss-laddning', 'Spännande 15s-räddning (av = lugnt läge)')}
-            ${toggleBtn('autoRead', 'Läs upp frågor automatiskt', 'Svenskt röststöd för åk 1-2')}
-            ${toggleBtn('sound', 'Ljudeffekter', 'Strids-, mynt- och runljud')}
-          </div>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:6px;">
+        <div class="setup-start-bar">
           ${!canStart
-            ? '<span class="small" style="color:#f87171;font-weight:800;">Välj minst ett ämne ovan!</span>'
-            : `<span class="xs muted">Tips: Ni kan ändra ämnena mitt i spelet via <strong>${uiIcon('ui_gear', 16)} Vuxen</strong> utan att tappa framsteg.</span>`}
+            ? '<span class="small" style="color:#f87171;font-weight:800;">Välj minst ett ämne i Vuxeninställningar nedan!</span>'
+            : `<span class="xs muted">Vald resa: <strong class="hl-gold">${selectedZoneMeta.fullName}</strong> som <strong>${selectedHeroDef.name}</strong></span>`}
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             ${savedRun && active
               ? `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-secondary">Starta nytt som ${selectedHeroDef.name} i ${selectedZoneMeta.shortLabel}</button>
@@ -577,6 +698,23 @@ function renderSetupScreen(state: GameState, ctx: ProfileViewContext): string {
               : `<button data-action="start-game" ${!canStart ? 'disabled' : ''} class="btn-primary">${activeName ? `Starta ${selectedZoneMeta.fullName} som ${selectedHeroDef.name} →` : `Starta ${selectedZoneMeta.fullName} (${selectedHeroDef.name}) →`}</button>`}
           </div>
         </div>
+      </section>
+
+      <section class="panel section-stack adult-setup-card">
+        <div class="adult-setup-head">
+          <div style="min-width:0;flex:1;">
+            <h2 class="title-md">${uiIcon('ui_gear', 22)} Vuxeninställningar${activeName ? ` för ${activeName}` : ''}</h2>
+            <p class="xs muted" style="margin:4px 0 0;">
+              Sparas automatiskt på kontot och kan ändras när som helst mitt i spelet via ${uiIcon('ui_gear', 14)}-knappen.
+            </p>
+            ${renderAdultSettingsSummaryChips(s)}
+          </div>
+          <button type="button" data-action="toggle-settings-panel" class="btn-secondary" style="white-space:nowrap;">
+            ${state.settingsExpanded ? 'Fäll ihop ▴' : 'Visa inställningar ▾'}
+          </button>
+        </div>
+
+        ${state.settingsExpanded ? renderAdultSettingsPanel(state, false) : ''}
       </section>
     </div>
   `;
@@ -1121,7 +1259,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
               </div>
             ` : ''}
             ${q.hintHtml ? `<button data-action="toggle-hint-q" class="btn-hint ${cb.showHint ? 'active' : ''}">${cb.showHint ? (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Dölj klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Visa klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
-            <button data-action="speak-q" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
+            ${state.settings.readAloud ? `<button data-action="speak-q" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>` : ''}
           </div>
         </div>
 
@@ -1461,7 +1599,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             ${q ? `
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Dölj klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.topic.startsWith('Klockan') ? `${svgMiniIcon('hint', 17)} Visa klocktips` : q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
-                <button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
+                ${state.settings.readAloud ? `<button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>` : ''}
               </div>
             ` : ''}
           </div>
@@ -1612,7 +1750,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${!ev.resolved ? `<button data-action="toggle-hint-ev" class="btn-hint ${snake.showHint ? 'active' : ''}">${snake.showHint ? `${svgMiniIcon('hint', 17)} Dölj tips` : `${svgMiniIcon('hint', 17)} Visa stegtips`}</button>` : ''}
-              <button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
+              ${state.settings.readAloud ? `<button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>` : ''}
             </div>
           </div>
         </div>
@@ -1706,7 +1844,7 @@ function renderEventScreen(state: GameState, ctx: ProfileViewContext): string {
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${!ev.resolved && q.hintHtml ? `<button data-action="toggle-hint-ev" class="btn-hint ${ev.showHint ? 'active' : ''}">${ev.showHint ? (q.subject === 'svenska' ? `${svgMiniIcon('book', 17)} Dölj tips` : `${uiIcon('runestone', 17)} Dölj Runtavla`) : (q.subject === 'svenska' ? `${svgMiniIcon('hint', 17)} Visa bokstavstips` : `${svgMiniIcon('hint', 17)} Visa Runtavla`)}</button>` : ''}
-            <button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>
+            ${state.settings.readAloud ? `<button data-action="speak-ev" class="btn-secondary">${svgMiniIcon('sound', 17)} Läs upp</button>` : ''}
           </div>
         </div>
       </div>
@@ -2412,7 +2550,9 @@ function renderParentModal(state: GameState, ctx: ProfileViewContext): string {
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : 0;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : 0;
   const logs = ctx.profileLogs ?? [];
+  const isSettings = state.parentTab === 'settings';
   const isAnalytics = state.parentTab === 'analytics';
+  const isOverview = !isSettings && !isAnalytics;
 
   const overviewBody = `
     <div class="grid-2">
@@ -2460,21 +2600,22 @@ function renderParentModal(state: GameState, ctx: ProfileViewContext): string {
 
   return `
     <div class="modal-backdrop">
-      <div class="modal-card ${isAnalytics ? 'analytics-modal' : ''} anim-pop">
+      <div class="modal-card ${isAnalytics || isSettings ? 'analytics-modal' : ''} anim-pop">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <h3 class="title-md">${uiIcon('ui_gear', 22)} Vuxenöversikt • ${playerDisplayName(ctx)}</h3>
+          <h3 class="title-md">${uiIcon('ui_gear', 22)} Vuxenmeny • ${playerDisplayName(ctx)}</h3>
           <button data-action="toggle-parent" class="btn-secondary">Stäng</button>
         </div>
 
         <div class="modal-tabs" role="tablist">
-          <button data-action="parent-tab-overview" class="modal-tab-btn ${!isAnalytics ? 'active' : ''}">Översikt & Konto</button>
-          <button data-action="parent-tab-analytics" class="modal-tab-btn ${isAnalytics ? 'active' : ''}">Analys & Spellogg (${logs.length})</button>
+          <button data-action="parent-tab-settings" class="modal-tab-btn ${isSettings ? 'active' : ''}">Inställningar</button>
+          <button data-action="parent-tab-overview" class="modal-tab-btn ${isOverview ? 'active' : ''}">Översikt & Konto</button>
+          <button data-action="parent-tab-analytics" class="modal-tab-btn ${isAnalytics ? 'active' : ''}">Analys & Logg (${logs.length})</button>
         </div>
 
-        ${isAnalytics ? renderAnalyticsTab(state, ctx, logs) : overviewBody}
+        ${isSettings ? renderAdultSettingsPanel(state, true) : isAnalytics ? renderAnalyticsTab(state, ctx, logs) : overviewBody}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
-          <button data-action="to-setup" class="btn-primary" style="flex:1;padding:10px 12px;font-size:15px;">Byt spelare / ämnen</button>
+          <button data-action="to-setup" class="btn-primary" style="flex:1;padding:10px 12px;font-size:15px;">Till startskärm / Byt spelare</button>
           <button data-action="toggle-sound" class="btn-secondary">${svgMiniIcon(state.settings.sound ? 'sound' : 'mute', 17)} ${state.settings.sound ? 'Ljud: På' : 'Ljud: Av'}</button>
         </div>
       </div>

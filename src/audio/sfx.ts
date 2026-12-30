@@ -293,6 +293,15 @@ export class SoundEngine {
 
 export const SFX = new SoundEngine();
 
+export function stopSpeaking(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore speech synthesis errors on restricted browsers
+  }
+}
+
 export function speakSv(text: string): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {

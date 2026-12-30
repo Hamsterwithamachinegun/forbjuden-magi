@@ -1,5 +1,5 @@
 import './styles/main.css';
-import { SFX, speakSv } from './audio/sfx';
+import { SFX, speakSv, stopSpeaking } from './audio/sfx';
 import {
   applyCardForgeUpgrade,
   artUrl,
@@ -412,7 +412,7 @@ function pickChoiceOption(optId: 'brave' | 'safe'): void {
   ev.questionShownAt = Date.now();
   ev.showHint = false;
   render();
-  if (state.settings.autoRead) speakSv(ev.question.prompt);
+  if (state.settings.readAloud && state.settings.autoRead) speakSv(ev.question.prompt);
 }
 
 function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
@@ -430,7 +430,7 @@ function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
     };
     state.screen = 'event';
     render();
-    if (state.settings.autoRead) speakSv(`${runeSnake.ruleTitle}. ${runeSnake.ruleDesc}`);
+    if (state.settings.readAloud && state.settings.autoRead) speakSv(`${runeSnake.ruleTitle}. ${runeSnake.ruleDesc}`);
     return;
   }
 
@@ -448,7 +448,7 @@ function startEvent(kind: 'trap' | 'chest', tile: MapTile): void {
   };
   state.screen = 'event';
   render();
-  if (state.settings.autoRead) speakSv(q.prompt);
+  if (state.settings.readAloud && state.settings.autoRead) speakSv(q.prompt);
 }
 
 function clickRuneSnakeCell(r: number, c: number): void {
@@ -925,7 +925,7 @@ function selectCard(cardIdx: number): void {
   cb.showHint = false;
   cb.phase = 'question';
   render();
-  if (state.settings.autoRead) speakSv(cb.question.prompt);
+  if (state.settings.readAloud && state.settings.autoRead) speakSv(cb.question.prompt);
 }
 
 function startChargeQuestion(): void {
@@ -938,7 +938,7 @@ function startChargeQuestion(): void {
   cb.phase = 'charge_question';
   cb.chargeTimeLeft = 15;
   render();
-  if (state.settings.autoRead) speakSv(cb.question.prompt);
+  if (state.settings.readAloud && state.settings.autoRead) speakSv(cb.question.prompt);
 
   if (state.settings.bossTimer) {
     timerHandle = window.setInterval(() => {
@@ -1821,7 +1821,7 @@ function answerCombatQuestion(choice: string): void {
       state.combat.showHint = false;
       state.combat.phase = 'question';
       render();
-      if (state.settings.autoRead && state.combat.question) speakSv(state.combat.question.prompt);
+      if (state.settings.readAloud && state.settings.autoRead && state.combat.question) speakSv(state.combat.question.prompt);
     }, correct ? 760 : 1300);
     return;
   }
@@ -2077,9 +2077,78 @@ document.addEventListener('click', e => {
 
   if (btn.dataset.toggle) {
     const key = btn.dataset.toggle as keyof AdultSettings;
+    if (key === 'autoRead' && !state.settings.readAloud) {
+      SFX.wrong();
+      showToast('Slå på Uppläsningsfunktionen först om du vill använda automatisk uppläsning.');
+      return;
+    }
     state.settings[key] = !state.settings[key];
+    if (key === 'readAloud' && !state.settings.readAloud) {
+      state.settings.autoRead = false;
+      stopSpeaking();
+    }
     persistProfileState(activeProfileId(), state);
     if (key === 'sound') SFX.enabled = state.settings.sound;
+    SFX.click();
+    render();
+    return;
+  }
+
+  if (btn.dataset.settingsPreset) {
+    const preset = btn.dataset.settingsPreset;
+    if (preset === 'grade12') {
+      Object.assign(state.settings, {
+        mathTenFriends: true,
+        mathAdd20: true,
+        mathAdd100: false,
+        mathMul5: false,
+        mathMul10: false,
+        mathClockDouble: true,
+        mathClockTenTwenty: false,
+        mathClockFive: false,
+        mathStories: true,
+        svMirrorLetters: true,
+        svReading: true,
+        svSpelling: false,
+        svOpposites: false
+      });
+      showToast('Snabbval: Åk 1-2 Grund laddat!');
+    } else if (preset === 'grade23') {
+      Object.assign(state.settings, {
+        mathTenFriends: true,
+        mathAdd20: true,
+        mathAdd100: true,
+        mathMul5: true,
+        mathMul10: false,
+        mathClockDouble: true,
+        mathClockTenTwenty: true,
+        mathClockFive: true,
+        mathStories: true,
+        svMirrorLetters: true,
+        svReading: true,
+        svSpelling: true,
+        svOpposites: true
+      });
+      showToast('Snabbval: Åk 2-3 Lagom utmaning laddat!');
+    } else if (preset === 'grade3') {
+      Object.assign(state.settings, {
+        mathTenFriends: false,
+        mathAdd20: false,
+        mathAdd100: true,
+        mathMul5: true,
+        mathMul10: true,
+        mathClockDouble: false,
+        mathClockTenTwenty: true,
+        mathClockFive: true,
+        mathStories: true,
+        svMirrorLetters: false,
+        svReading: true,
+        svSpelling: true,
+        svOpposites: true
+      });
+      showToast('Snabbval: Åk 3 Mästare laddat!');
+    }
+    persistProfileState(activeProfileId(), state);
     SFX.click();
     render();
     return;
@@ -2228,6 +2297,25 @@ document.addEventListener('click', e => {
     exportedLogText = '';
     state.showComicAlbum = false;
     state.showParentModal = !state.showParentModal;
+    if (state.showParentModal && state.screen !== 'setup') {
+      state.parentTab = 'settings';
+    }
+    render();
+  } else if (act === 'open-parent-overview') {
+    exportedCode = '';
+    exportedLogText = '';
+    state.showComicAlbum = false;
+    state.parentTab = 'overview';
+    state.showParentModal = true;
+    SFX.click();
+    render();
+  } else if (act === 'toggle-settings-panel') {
+    state.settingsExpanded = !state.settingsExpanded;
+    SFX.click();
+    render();
+  } else if (act === 'parent-tab-settings') {
+    state.parentTab = 'settings';
+    SFX.click();
     render();
   } else if (act === 'parent-tab-overview') {
     state.parentTab = 'overview';
@@ -2338,8 +2426,9 @@ document.addEventListener('click', e => {
       if (rest[0]) loadProfileIntoState(state, rest[0], false);
       showToast(`Kontot "${cur.name}" togs bort.`);
     }
-  } else if (act === 'speak-q' && state.combat?.question) speakSv(state.combat.question.prompt);
-  else if (act === 'speak-ev') {
+  } else if (act === 'speak-q' && state.settings.readAloud && state.combat?.question) {
+    speakSv(state.combat.question.prompt);
+  } else if (act === 'speak-ev' && state.settings.readAloud) {
     if (state.eventData?.runeSnake) {
       speakSv(`${state.eventData.runeSnake.ruleTitle}. ${state.eventData.runeSnake.ruleDesc}`);
     } else if (state.eventData?.question) {

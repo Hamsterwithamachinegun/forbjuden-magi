@@ -57,6 +57,7 @@ export interface AdultSettings {
   svMirrorLetters: boolean;
   bossTimer: boolean;
   speedCrit: boolean;
+  readAloud: boolean;
   autoRead: boolean;
   sound: boolean;
 }
@@ -373,7 +374,8 @@ export interface GameState {
   selectedHeroId: HeroId;
   lastDefeatedBossKind?: EnemyKind;
   showParentModal: boolean;
-  parentTab: 'overview' | 'analytics';
+  parentTab: 'settings' | 'overview' | 'analytics';
+  settingsExpanded: boolean;
   showComicAlbum: boolean;
   albumTab: 'comics' | 'achievements';
   comicEditionView: Partial<Record<EnemyKind, 'svg' | 'gold'>>;

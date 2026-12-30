@@ -77,6 +77,7 @@ export const DEFAULT_SETTINGS: AdultSettings = {
   svMirrorLetters: true,
   bossTimer: true,
   speedCrit: true,
+  readAloud: true,
   autoRead: false,
   sound: true
 };
@@ -496,7 +497,8 @@ export function createInitialState(): GameState {
     zone: active?.activeRun ? normalizeZone(active.activeRun.zone) : active ? active.unlockedZone : 1,
     selectedHeroId: initialHeroId,
     showParentModal: false,
-    parentTab: 'overview',
+    parentTab: 'settings',
+    settingsExpanded: true,
     showComicAlbum: false,
     albumTab: 'comics',
     comicEditionView: {},

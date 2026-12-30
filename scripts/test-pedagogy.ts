@@ -62,6 +62,7 @@ import {
   createPlayerProfile,
   deletePlayerProfile,
   exportProfileCode,
+  DEFAULT_SETTINGS,
   getActiveProfile,
   importProfileCode,
   loadProfileIntoState,
@@ -76,6 +77,7 @@ import { renderBerserkerSvg } from '../src/ui/berserkerArt';
 import { renderElfOrBossSvg } from '../src/ui/elfArt';
 import { renderNecroSvg, renderPlagueSkeletonSvg } from '../src/ui/necroArt';
 import { renderMapUnderlay } from '../src/ui/mapUnderlay';
+import { renderAdultSettingsPanel } from '../src/ui/render';
 import { formatGameText, formatQuestionPrompt } from '../src/ui/richText';
 import { renderBossVictoryComicPanel, renderVictoryComicPanel, VICTORY_COMICS, VICTORY_COMICS_BY_BOSS } from '../src/ui/victoryComics';
 
@@ -337,6 +339,7 @@ st.settings = {
   svMirrorLetters: true,
   bossTimer: true,
   speedCrit: true,
+  readAloud: true,
   autoRead: false,
   sound: false
 };
@@ -667,6 +670,30 @@ for (const bossKind of ['giant_boar', 'boss_sylvana', 'giant_slime', 'boss_root_
   }
 }
 
-console.log('Zone 1-4 Complete Campaign + Light God Form 2 + 2-Tier Comics + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
+// 14. Verify categorized Adult Settings UI & readAloud master disable switch
+if (!DEFAULT_SETTINGS.readAloud) {
+  throw new Error('Expected DEFAULT_SETTINGS.readAloud to default to true');
+}
+const settingsTestState = createInitialState();
+const settingsOnHtml = renderAdultSettingsPanel(settingsTestState, false);
+for (const catTitle of [
+  'Matematik: Tal & Räkning',
+  'Matematik: Klockan & Dubbelt/Hälften',
+  'Svenska & Läsning',
+  'Röst, Ljud & Uppläsning',
+  'Spelkänsla & Tempo'
+]) {
+  if (!settingsOnHtml.includes(catTitle)) {
+    throw new Error(`Missing Adult Settings category: ${catTitle}`);
+  }
+}
+settingsTestState.settings.readAloud = false;
+settingsTestState.settings.autoRead = false;
+const settingsOffHtml = renderAdultSettingsPanel(settingsTestState, true);
+if (!settingsOffHtml.includes('Uppläsning helt av') || !settingsOffHtml.includes('is-disabled')) {
+  throw new Error('Expected readAloud=false to disable autoRead and display "Uppläsning helt av"');
+}
+
+console.log('Zone 1-4 Complete Campaign + Light God Form 2 + 2-Tier Comics + Categorized Settings & ReadAloud + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);
