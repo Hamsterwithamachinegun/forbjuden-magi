@@ -1209,15 +1209,65 @@ button {
   color: #6b4b2a;
 }
 
-/* Rich ink highlight overrides inside warm parchment reading plaques */
+/* Rich ink highlight overrides inside warm parchment plaques, answers & toasts */
 .q-prompt-short .hl-num,
 .q-prompt-story .hl-num {
   color: #991b1b;
 }
 
 .q-prompt-short .hl-target,
-.q-prompt-story .hl-target {
-  color: #92400e;
+.q-prompt-story .hl-target,
+.answer-btn .hl-target,
+.toast .hl-target {
+  color: #b45309;
+  text-shadow: 0 1px 1px rgba(28, 15, 5, 0.42);
+}
+
+.q-prompt-short .hl-gold,
+.q-prompt-story .hl-gold,
+.answer-btn .hl-gold,
+.toast .hl-gold {
+  color: #d97706;
+  font-weight: 900;
+  text-shadow: 0 1px 1.5px rgba(24, 13, 4, 0.72), 0 0 1px rgba(24, 13, 4, 0.55);
+}
+
+.q-prompt-short .hl-dmg,
+.q-prompt-story .hl-dmg,
+.answer-btn .hl-dmg,
+.toast .hl-dmg {
+  color: #b91c1c;
+  font-weight: 900;
+}
+
+.q-prompt-short .hl-shield,
+.q-prompt-story .hl-shield,
+.answer-btn .hl-shield,
+.toast .hl-shield {
+  color: #0369a1;
+  font-weight: 900;
+}
+
+.q-prompt-short .hl-heal,
+.q-prompt-story .hl-heal,
+.answer-btn .hl-heal,
+.toast .hl-heal {
+  color: #15803d;
+  font-weight: 900;
+}
+
+.q-prompt-short .hl-potion,
+.q-prompt-story .hl-potion,
+.answer-btn .hl-potion,
+.toast .hl-potion {
+  color: #7e22ce;
+  font-weight: 900;
+}
+
+.q-prompt-short .hl-boss,
+.q-prompt-story .hl-boss,
+.toast .hl-boss {
+  color: #991b1b;
 }
 
 .q-prompt-short .hl-clue,
