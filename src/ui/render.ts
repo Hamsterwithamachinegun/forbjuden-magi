@@ -1417,7 +1417,7 @@ function renderCombatScreen(state: GameState, currentMove: EnemyMove, ctx: Profi
             ${intentCompactVal}
           </button>
           ${enemyStatusIcons.length ? `<div class="status-icon-row">${enemyStatusIcons.join('')}</div>` : ''}
-          <div class="${cb.enemyAnim || 'anim-float'} ${isPhase2Boss ? 'boss-supernova-wrap' : ''}">${enemyImg(e.kind, isQuestionFocus ? (e.isBoss ? 126 : 114) : (e.isBoss ? 158 : 140), `${e.isBoss ? 'combat-boss-sprite' : 'combat-sprite'} ${isPhase2Boss ? 'boss-supernova-sprite' : ''}`.trim())}</div>
+          <div class="${cb.enemyAnim || 'anim-float'} ${isPhase2Boss ? 'boss-supernova-wrap' : ''}">${enemyImg(isPhase2Boss && e.kind === 'light_god' ? 'light_god_form2' : e.kind, isQuestionFocus ? (e.isBoss ? 126 : 114) : (e.isBoss ? 158 : 140), `${e.isBoss ? 'combat-boss-sprite' : 'combat-sprite'} ${isPhase2Boss ? 'boss-supernova-sprite' : ''}`.trim())}</div>
           <div class="hp-wrap">
             <div class="hp-meta">
               <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">${e.name}${isPhase2Boss ? '<span class="phase2-badge">FORM 2</span>' : ''}</span>

@@ -93,6 +93,8 @@ export const VICTORY_COMICS: Record<ZoneId, VictoryComicMeta> = {
   4: VICTORY_COMICS_BY_BOSS.light_god
 };
 
+const READY_COMIC_BOSSES = new Set<BossKind>(['giant_boar', 'giant_slime', 'shadow_team', 'light_god']);
+
 function resolveBossKind(kind: EnemyKind): BossKind {
   if (kind in VICTORY_COMICS_BY_BOSS) return kind as BossKind;
   return 'giant_boar';
@@ -105,7 +107,8 @@ function resolveBossKind(kind: EnemyKind): BossKind {
 export function renderBossVictoryComicPanel(bossKind: EnemyKind, compact = false): string {
   const key = resolveBossKind(bossKind);
   const meta = VICTORY_COMICS_BY_BOSS[key];
-  const visual = VICTORY_COMICS_ART_READY
+  const hasPaintedArt = VICTORY_COMICS_ART_READY || READY_COMIC_BOSSES.has(key);
+  const visual = hasPaintedArt
     ? `<img src="${assetUrl(meta.artFile)}" alt="${meta.title}" draggable="false" class="comic-art-img" />`
     : `<div class="comic-art-svg">${buildBossComicSvg(key)}</div>`;
 

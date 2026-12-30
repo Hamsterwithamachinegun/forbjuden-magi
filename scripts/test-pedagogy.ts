@@ -401,7 +401,7 @@ for (const z of [1, 2, 3, 4] as const) {
     throw new Error(`Expected valid SVG map underlay for Zone ${z}`);
   }
   const comicHtml = renderVictoryComicPanel(z);
-  if (!comicHtml.includes('<svg') || !comicHtml.includes(VICTORY_COMICS[z].sfxWord)) {
+  if ((!comicHtml.includes('<img') && !comicHtml.includes('<svg')) || !comicHtml.includes(VICTORY_COMICS[z].sfxWord)) {
     throw new Error(`Expected valid victory comic panel for Zone ${z}`);
   }
 }
@@ -419,7 +419,7 @@ if (ALL_BOSS_KINDS.length !== 7) {
 for (const bossKind of ALL_BOSS_KINDS) {
   const comicHtml = renderBossVictoryComicPanel(bossKind);
   const meta = VICTORY_COMICS_BY_BOSS[bossKind as keyof typeof VICTORY_COMICS_BY_BOSS];
-  if (!comicHtml.includes('<svg') || !comicHtml.includes(meta.sfxWord)) {
+  if ((!comicHtml.includes('<img') && !comicHtml.includes('<svg')) || !comicHtml.includes(meta.sfxWord)) {
     throw new Error(`Expected valid victory comic panel for boss ${bossKind}`);
   }
 }

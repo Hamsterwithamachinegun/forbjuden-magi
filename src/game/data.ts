@@ -49,6 +49,7 @@ export const ART_FILES = {
   sun_seraph: 'art/enemy_sun_seraph.webp',
   inquisitor: 'art/enemy_inquisitor.webp',
   light_god: 'art/boss_light_god.webp',
+  light_god_form2: 'art/boss_light_god_form2.webp',
   elf_archer: 'art/enemy_elf_archer.webp',
   elf_bladedancer: 'art/enemy_elf_bladedancer.webp',
   elf_druid: 'art/enemy_elf_druid.webp',
@@ -324,7 +325,8 @@ export function getEnvById(id?: string): EncounterEnv {
 }
 
 export function assetUrl(relPath: string): string {
-  return `${import.meta.env.BASE_URL}${relPath}`;
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+  return `${base}${relPath}`;
 }
 
 export function artUrl(key: ArtKey): string {
