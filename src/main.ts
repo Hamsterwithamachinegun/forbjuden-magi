@@ -53,7 +53,7 @@ import { countHeroRune, getHeroRunes, isRuneKind, rollRuneChoices, RUNE_DEFS } f
 import { nextQuestion } from './pedagogy/engine';
 import { pickOne } from './pedagogy/rng';
 import { generateRuneSnakePuzzle } from './pedagogy/runeSnake';
-import type { AdultSettings, CombatVfx, EnemyMove, EnemyTemplate, MapTile, Question, RuneKind, ZoneId } from './types';
+import type { AdultSettings, CombatVfx, EnemyKind, EnemyMove, EnemyTemplate, MapTile, Question, RuneKind, ZoneId } from './types';
 import { renderApp } from './ui/render';
 
 const root = document.getElementById('app')!;
@@ -2129,6 +2129,15 @@ document.addEventListener('click', e => {
 
   if (btn.dataset.pickRune && isRuneKind(btn.dataset.pickRune)) {
     pickCombatRune(btn.dataset.pickRune);
+    return;
+  }
+
+  if (btn.dataset.toggleComicEdition) {
+    const bossKey = btn.dataset.toggleComicEdition as EnemyKind;
+    const cur = state.comicEditionView[bossKey] ?? 'gold';
+    state.comicEditionView[bossKey] = cur === 'svg' ? 'gold' : 'svg';
+    SFX.click();
+    render();
     return;
   }
 

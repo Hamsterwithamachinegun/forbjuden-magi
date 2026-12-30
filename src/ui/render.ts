@@ -36,7 +36,7 @@ import {
   summarizeProfileLogs
 } from '../game/analytics';
 import { canStepTo, isTileRevealed } from '../game/map';
-import { ALL_BOSS_KINDS, normalizeClearedBosses, type PlayerProfile } from '../game/state';
+import { ALL_BOSS_KINDS, normalizeBossDefeatCounts, normalizeClearedBosses, type PlayerProfile } from '../game/state';
 import { hasMath, hasSwedish } from '../pedagogy/engine';
 import { buildRuneSnakeHint } from '../pedagogy/runeSnake';
 import { renderBerserkerSvg } from './berserkerArt';
@@ -48,7 +48,7 @@ import { countHeroRune, getHeroRunes, RUNE_DEFS, summarizeActiveRunePowers } fro
 import { buildAchievementSvg, renderAchievementComicPanel } from './achievementArt';
 import { renderMapUnderlay } from './mapUnderlay';
 import { renderEmptyRuneSlotSvg, renderRuneCircleAltar, renderRuneStoneSvg } from './runeArt';
-import { renderBossVictoryComicPanel, VICTORY_COMICS_BY_BOSS } from './victoryComics';
+import { hasPaintedComicArt, renderBossVictoryComicPanel, VICTORY_COMICS_BY_BOSS } from './victoryComics';
 
 export interface ProfileViewContext {
   profiles: PlayerProfile[];
@@ -1978,10 +1978,13 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const mPct = st.matteTotal ? Math.round((st.matteRight / st.matteTotal) * 100) : null;
   const sPct = st.svTotal ? Math.round((st.svRight / st.svTotal) * 100) : null;
   const clearedBosses = normalizeClearedBosses(ctx.activeProfile?.clearedBosses, ctx.activeProfile?.clearedZones ?? []);
+  const bossCounts = normalizeBossDefeatCounts(ctx.activeProfile?.bossDefeatCounts, clearedBosses);
   const clearedCount = clearedBosses.length;
   const totalBosses = ALL_BOSS_KINDS.length;
   const defeatedBossKind: EnemyKind =
     state.lastDefeatedBossKind ?? getBossTemplate(state.zone, state.map[3]?.[3]?.enemyIdx ?? 0).kind;
+  const defeatCount = Math.max(1, bossCounts[defeatedBossKind] ?? 1);
+  const justUnlockedGold = defeatCount === 2 && hasPaintedComicArt(defeatedBossKind);
   const bossMeta =
     defeatedBossKind in VICTORY_COMICS_BY_BOSS
       ? VICTORY_COMICS_BY_BOSS[defeatedBossKind as keyof typeof VICTORY_COMICS_BY_BOSS]
@@ -1991,22 +1994,24 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
   const isZone2 = state.zone === 2;
 
   if (isZone4) {
+    const z4Count = Math.max(1, bossCounts.light_god ?? 1);
+    const z4GoldJustUnlocked = z4Count === 2 && hasPaintedComicArt('light_god');
     return `
       ${renderTopBar(state, ctx)}
       <section class="panel victory-finale section-stack anim-pop" style="max-width:740px;margin:0 auto;text-align:center;">
-        <div class="eyebrow" style="color:#fde047;font-size:14px;">${uiIcon('ui_trophy', 22)} KAMPANJEN AVKLARAD! ALLA 4 ZONER!</div>
+        <div class="eyebrow" style="color:#fde047;font-size:14px;">${uiIcon('ui_trophy', 22)} ${z4GoldJustUnlocked ? '🌟 GULD-UTGÅVA UPPLÅST! (2:a segern mot Ljusguden!)' : 'KAMPANJEN AVKLARAD! ALLA 4 ZONER!'}</div>
         <h2 class="title-xl" style="font-size:28px;">
           ${playerDisplayName(ctx)} BESEGRADE LJUSGUDEN!
         </h2>
 
-        ${renderBossVictoryComicPanel('light_god')}
+        ${renderBossVictoryComicPanel('light_god', false, { defeatCount: z4Count, preferEdition: state.comicEditionView.light_god })}
 
         <div class="victory-hero-row">
           <div class="anim-float">${heroImg(4, 96, '', heroId)}</div>
           <div style="text-align:left;max-width:440px;">
             <strong class="hl-gold">${playerDisplayName(ctx)} • ${heroTitle(4, heroId)}</strong>
             <p class="small" style="margin:4px 0 0;color:var(--text);">
-              <em>Ljusets Tempel skakar och förbudet mot magi är krossat för alltid!</em> Ny seriebild upplåst i ditt Seriealbum!
+              <em>Ljusets Tempel skakar och förbudet mot magi är krossat för alltid!</em> ${z4Count >= 2 ? 'Målad Guld-utgåva upplåst i Seriealbumet!' : 'Skiss-serie upplåst (besegra Ljusguden 1 gång till för Målad Guld-utgåva!).'}
             </p>
           </div>
         </div>
@@ -2096,13 +2101,13 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
 
   return `
     ${renderTopBar(state, ctx)}
-    <section class="panel section-stack anim-pop" style="max-width:720px;margin:0 auto;text-align:center;border-color:var(--success);">
-      <div class="eyebrow" style="color:var(--success);">${uiIcon('ui_trophy', 20)} ZON ${state.zone} AVKLARAD! NY SERIEBILD UPPLÅST!</div>
+    <section class="panel section-stack anim-pop" style="max-width:720px;margin:0 auto;text-align:center;border-color:${justUnlockedGold ? '#fde047' : 'var(--success)'};">
+      <div class="eyebrow" style="color:${justUnlockedGold ? '#fde047' : 'var(--success)'};">${uiIcon('ui_trophy', 20)} ${justUnlockedGold ? '🌟 GULD-UTGÅVA UPPLÅST! (2:a segern!)' : `ZON ${state.zone} AVKLARAD! NY SKISS-SERIE UPPLÅST!`}</div>
       <h2 class="title-xl" style="font-size:27px;">
         ${playerDisplayName(ctx)} BESEGRADE ${bossLabel}!
       </h2>
 
-      ${renderBossVictoryComicPanel(defeatedBossKind)}
+      ${renderBossVictoryComicPanel(defeatedBossKind, false, { defeatCount, preferEdition: state.comicEditionView[defeatedBossKind] })}
 
       <div class="victory-hero-row">
         <div>${heroImg(stageShown, 86, '', heroId)}</div>
@@ -2139,13 +2144,18 @@ function renderVictoryScreen(state: GameState, ctx: ProfileViewContext): string 
 function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): string {
   if (!state.showComicAlbum) return '';
   const clearedBosses = normalizeClearedBosses(ctx.activeProfile?.clearedBosses, ctx.activeProfile?.clearedZones ?? []);
+  const bossCounts = normalizeBossDefeatCounts(ctx.activeProfile?.bossDefeatCounts, clearedBosses);
+  const goldUnlockedCount = ALL_BOSS_KINDS.filter(k => (bossCounts[k] ?? 0) >= 2 && hasPaintedComicArt(k)).length;
   const isAchTab = state.albumTab === 'achievements';
   const ach = state.achievements;
   const unlockedSet = new Set(ach.unlocked);
 
   const bossCardsHtml = ALL_BOSS_KINDS.map(bossKind => {
     if (clearedBosses.includes(bossKind)) {
-      return renderBossVictoryComicPanel(bossKind, true);
+      return renderBossVictoryComicPanel(bossKind, true, {
+        defeatCount: Math.max(1, bossCounts[bossKind] ?? 1),
+        preferEdition: state.comicEditionView[bossKind]
+      });
     }
     const cMeta = VICTORY_COMICS_BY_BOSS[bossKind as keyof typeof VICTORY_COMICS_BY_BOSS];
     const zMeta = getZoneMeta(cMeta.zone);
@@ -2156,7 +2166,7 @@ function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): strin
           ${spriteImg('ui_lock', 30, 'Låst', 'tile-lock-badge')}
         </div>
         <strong class="card-title">Zon ${cMeta.zone}: ${cMeta.bossName}</strong>
-        <p class="xs muted" style="margin:0;">Besegra <strong>${cMeta.bossName}</strong> i ${zMeta.fullName} för att låsa upp den komiska seriebilden!</p>
+        <p class="xs muted" style="margin:0;">Besegra <strong>${cMeta.bossName}</strong> i ${zMeta.fullName} för Skiss-utgåvan (och en gång till för Målad Guld-utgåva!).</p>
       </div>
     `;
   }).join('');
@@ -2203,14 +2213,14 @@ function renderComicAlbumModal(state: GameState, ctx: ProfileViewContext): strin
             <p class="xs muted" style="margin:3px 0 0;">
               ${isAchTab
                 ? 'Samla tokiga seriebilder genom att läsa ord, räkna matte, knäcka klockan och aldrig ge upp!'
-                : 'Alla 7 bossar (inklusive alternativa alv- och träskbossar) har varsin komisk seriebild att samla!'}
+                : '1:a segern låser upp Skiss-serien (★), 2:a segern låser upp den tokiga Målade Guld-utgåvan (★★)!'}
             </p>
           </div>
           <button data-action="toggle-album" class="btn-secondary">Stäng</button>
         </div>
 
         <div class="modal-tabs" role="tablist">
-          <button data-action="set-album-tab" data-tab="comics" class="modal-tab-btn ${!isAchTab ? 'active' : ''}">Boss-serier (${clearedBosses.length}/${ALL_BOSS_KINDS.length})</button>
+          <button data-action="set-album-tab" data-tab="comics" class="modal-tab-btn ${!isAchTab ? 'active' : ''}">Boss-serier (${clearedBosses.length}/${ALL_BOSS_KINDS.length} · 🌟 ${goldUnlockedCount})</button>
           <button data-action="set-album-tab" data-tab="achievements" class="modal-tab-btn ${isAchTab ? 'active' : ''}">Utmärkelser (${ach.unlocked.length}/${ACHIEVEMENTS.length})</button>
         </div>
 

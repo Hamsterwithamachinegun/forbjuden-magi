@@ -95,40 +95,85 @@ export const VICTORY_COMICS: Record<ZoneId, VictoryComicMeta> = {
 
 const READY_COMIC_BOSSES = new Set<BossKind>(['giant_boar', 'giant_slime', 'shadow_team', 'light_god']);
 
+export interface ComicPanelOptions {
+  defeatCount?: number;
+  preferEdition?: 'svg' | 'gold';
+}
+
 function resolveBossKind(kind: EnemyKind): BossKind {
   if (kind in VICTORY_COMICS_BY_BOSS) return kind as BossKind;
   return 'giant_boar';
 }
 
+export function hasPaintedComicArt(bossKind: EnemyKind): boolean {
+  const key = resolveBossKind(bossKind);
+  return VICTORY_COMICS_ART_READY || READY_COMIC_BOSSES.has(key);
+}
+
 /**
  * Renders the hero-free comical Boss Victory Comic panel (16:9) for any of the 7 bosses.
- * Intentionally omits the player character so all selectable heroes work seamlessly.
+ * 1st defeat unlocks the classic Sketch edition (SVG); 2nd defeat unlocks the painted Gold edition (WebP)!
  */
-export function renderBossVictoryComicPanel(bossKind: EnemyKind, compact = false): string {
+export function renderBossVictoryComicPanel(
+  bossKind: EnemyKind,
+  compact = false,
+  opts: ComicPanelOptions = {}
+): string {
   const key = resolveBossKind(bossKind);
   const meta = VICTORY_COMICS_BY_BOSS[key];
-  const hasPaintedArt = VICTORY_COMICS_ART_READY || READY_COMIC_BOSSES.has(key);
-  const visual = hasPaintedArt
-    ? `<img src="${assetUrl(meta.artFile)}" alt="${meta.title}" draggable="false" class="comic-art-img" />`
+  const defeatCount = Math.max(1, opts.defeatCount ?? 1);
+  const goldAvailable = hasPaintedComicArt(key);
+  const goldUnlocked = goldAvailable && defeatCount >= 2;
+  const showGold = goldUnlocked && opts.preferEdition !== 'svg';
+
+  const visual = showGold
+    ? `<img src="${assetUrl(meta.artFile)}" alt="${meta.title} (Guld-utgåva)" draggable="false" class="comic-art-img" />`
     : `<div class="comic-art-svg">${buildBossComicSvg(key)}</div>`;
 
+  const editionBadge = goldUnlocked
+    ? `<span class="comic-edition-badge gold">${showGold ? '★★ GULD-UTGÅVA' : '★ SKISS-VY'}</span>`
+    : `<span class="comic-edition-badge sketch">★ SKISS (${Math.min(defeatCount, 1)}/2)</span>`;
+
+  const tierFooter = goldUnlocked
+    ? `
+      <div class="comic-tier-bar gold">
+        <span>🌟 Besegrad <strong>${defeatCount}×</strong> · Guld-utgåva upplåst!</span>
+        <button type="button" data-toggle-comic-edition="${key}" class="comic-edition-toggle">
+          ${showGold ? '✏️ Visa Skiss' : '🌟 Visa Guld'}
+        </button>
+      </div>
+    `
+    : goldAvailable
+      ? `
+        <div class="comic-tier-bar locked">
+          <span>🔒 <strong>1/2 segrar</strong> · Klara ${meta.bossName} 1 gång till för <strong>Målad Guld-utgåva!</strong></span>
+        </div>
+      `
+      : `
+        <div class="comic-tier-bar">
+          <span>★ Skiss-utgåva upplåst (besegrad ${defeatCount}×)</span>
+        </div>
+      `;
+
   return `
-    <figure class="comic-panel ${compact ? 'comic-panel-compact' : ''}">
+    <figure class="comic-panel ${compact ? 'comic-panel-compact' : ''} ${showGold ? 'comic-panel-gold' : ''}">
       <div class="comic-frame">
         ${visual}
         <span class="comic-sfx-burst">${meta.sfxWord}</span>
         <span class="comic-zone-tag">Zon ${meta.zone} • ${meta.bossName}</span>
+        ${editionBadge}
       </div>
       <figcaption class="comic-caption">
         <strong>${meta.title}</strong> ${meta.caption}
       </figcaption>
+      ${tierFooter}
     </figure>
   `;
 }
 
 /** Backwards-compatible Zone-based wrapper (renders Boss A for the zone). */
-export function renderVictoryComicPanel(zone: ZoneId, compact = false): string {
-  return renderBossVictoryComicPanel(VICTORY_COMICS[zone].bossKind, compact);
+export function renderVictoryComicPanel(zone: ZoneId, compact = false, opts: ComicPanelOptions = {}): string {
+  return renderBossVictoryComicPanel(VICTORY_COMICS[zone].bossKind, compact, opts);
 }
 
 function buildBossComicSvg(bossKind: BossKind): string {

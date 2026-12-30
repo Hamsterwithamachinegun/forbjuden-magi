@@ -50,6 +50,7 @@ export interface PlayerProfile {
   unlockedZone: ZoneId;
   clearedZones: ZoneId[];
   clearedBosses?: EnemyKind[];
+  bossDefeatCounts?: Partial<Record<EnemyKind, number>>;
   savedHero: HeroState | null;
   settings: AdultSettings;
   stats: SessionStats;
@@ -172,6 +173,37 @@ export function normalizeClearedBosses(raw: unknown, clearedZones: ZoneId[]): En
   return ALL_BOSS_KINDS.filter(k => set.has(k));
 }
 
+export function normalizeBossDefeatCounts(
+  raw: unknown,
+  clearedBosses: readonly EnemyKind[],
+  logs: readonly { type?: string; isBoss?: boolean; result?: string; enemyKind?: string }[] = []
+): Partial<Record<EnemyKind, number>> {
+  const counts: Partial<Record<EnemyKind, number>> = {};
+  if (raw && typeof raw === 'object') {
+    for (const k of ALL_BOSS_KINDS) {
+      const v = (raw as Record<string, unknown>)[k];
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        counts[k] = Math.floor(v);
+      }
+    }
+  }
+  // Backfill from recorded combat win logs so existing multi-clears count toward Gold Edition!
+  const logCounts: Partial<Record<EnemyKind, number>> = {};
+  for (const ev of logs) {
+    if (ev.type === 'combat_end' && ev.isBoss && ev.result === 'win' && ev.enemyKind && ALL_BOSS_KINDS.includes(ev.enemyKind as EnemyKind)) {
+      const k = ev.enemyKind as EnemyKind;
+      logCounts[k] = (logCounts[k] ?? 0) + 1;
+    }
+  }
+  for (const k of ALL_BOSS_KINDS) {
+    const fromLog = logCounts[k] ?? 0;
+    const minFromCleared = clearedBosses.includes(k) ? 1 : 0;
+    const best = Math.max(counts[k] ?? 0, fromLog, minFromCleared);
+    if (best > 0) counts[k] = best;
+  }
+  return counts;
+}
+
 function profileProgressScore(p: PlayerProfile): number {
   return (
     p.clearedZones.length * 100 +
@@ -212,7 +244,9 @@ export function loadProfiles(): PlayerProfile[] {
           ...(p.stats || {}),
           missedExamples: Array.isArray(p.stats?.missedExamples) ? p.stats.missedExamples : []
         };
-        const achievements = backfillAchievementsFromHistory(p.achievements, normalizedStats, loadProfileLogs(p.id));
+        const profileLogs = loadProfileLogs(p.id);
+        const achievements = backfillAchievementsFromHistory(p.achievements, normalizedStats, profileLogs);
+        const bossDefeatCounts = normalizeBossDefeatCounts(p.bossDefeatCounts, clearedBosses, profileLogs);
         return {
           ...p,
           preferredHeroId,
@@ -220,6 +254,7 @@ export function loadProfiles(): PlayerProfile[] {
           unlockedZone,
           clearedZones,
           clearedBosses,
+          bossDefeatCounts,
           savedHero,
           settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
           stats: normalizedStats,
@@ -298,6 +333,7 @@ export function createPlayerProfile(rawName: string, baseSettings?: AdultSetting
     unlockedZone: 1,
     clearedZones: [],
     clearedBosses: [],
+    bossDefeatCounts: {},
     savedHero: null,
     settings: { ...DEFAULT_SETTINGS, ...(baseSettings || {}) },
     stats: emptyStats(),
@@ -379,10 +415,13 @@ export function persistProfileState(
   const clearedZones = Array.from(clearedSet).sort((a, b) => a - b);
 
   const bossSet = new Set<EnemyKind>(normalizeClearedBosses(existing.clearedBosses, existing.clearedZones));
+  const nextBossCounts = normalizeBossDefeatCounts(existing.bossDefeatCounts, Array.from(bossSet));
   if (options.markBossCleared && ALL_BOSS_KINDS.includes(options.markBossCleared)) {
     bossSet.add(options.markBossCleared);
+    nextBossCounts[options.markBossCleared] = (nextBossCounts[options.markBossCleared] ?? 0) + 1;
   }
   const clearedBosses = normalizeClearedBosses(Array.from(bossSet), clearedZones);
+  const bossDefeatCounts = normalizeBossDefeatCounts(nextBossCounts, clearedBosses);
 
   const nextBosses = existing.bossesDefeated + (options.incrementBoss ? 1 : 0);
   const extraUnlock: ZoneId | undefined = options.unlockZone ?? (options.unlockZone2 ? 2 : undefined);
@@ -396,6 +435,7 @@ export function persistProfileState(
     unlockedZone: nextUnlocked,
     clearedZones,
     clearedBosses,
+    bossDefeatCounts,
     savedHero,
     settings: { ...state.settings },
     stats: {
@@ -423,6 +463,7 @@ export function loadProfileIntoState(state: GameState, profile: PlayerProfile, r
   };
   state.achievements = backfillAchievementsFromHistory(profile.achievements, state.stats, loadProfileLogs(profile.id));
   state.achievementBanner = null;
+  state.comicEditionView = {};
   state.showDeckModal = false;
   state.infoPopup = null;
   state.shopForgePicking = false;
@@ -458,6 +499,7 @@ export function createInitialState(): GameState {
     parentTab: 'overview',
     showComicAlbum: false,
     albumTab: 'comics',
+    comicEditionView: {},
     showDeckModal: false,
     infoPopup: null,
     shopForgePicking: false,
@@ -512,6 +554,7 @@ function fromBase64Utf8(b64url: string): string {
  * account between devices (e.g. iPad <-> computer).
  */
 export function exportProfileCode(profile: PlayerProfile): string {
+  const clearedBosses = normalizeClearedBosses(profile.clearedBosses, profile.clearedZones);
   const payload = {
     v: 1,
     name: profile.name,
@@ -519,7 +562,8 @@ export function exportProfileCode(profile: PlayerProfile): string {
     bossesDefeated: profile.bossesDefeated,
     unlockedZone: profile.unlockedZone,
     clearedZones: profile.clearedZones,
-    clearedBosses: normalizeClearedBosses(profile.clearedBosses, profile.clearedZones),
+    clearedBosses,
+    bossDefeatCounts: normalizeBossDefeatCounts(profile.bossDefeatCounts, clearedBosses),
     savedHero: profile.savedHero,
     settings: profile.settings,
     stats: profile.stats,
@@ -545,6 +589,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
     const bosses = typeof data.bossesDefeated === 'number' ? data.bossesDefeated : 0;
     const clearedZones = normalizeClearedZones(data.clearedZones, bosses);
     const clearedBosses = normalizeClearedBosses(data.clearedBosses, clearedZones);
+    const bossDefeatCounts = normalizeBossDefeatCounts(data.bossDefeatCounts, clearedBosses);
     const unlockedZone = computeUnlockedZone(data.unlockedZone, clearedZones, bosses);
     const activeRun =
       data.activeRun &&
@@ -581,6 +626,7 @@ export function importProfileCode(rawCode: string): PlayerProfile | null {
       unlockedZone,
       clearedZones,
       clearedBosses,
+      bossDefeatCounts,
       savedHero,
       settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
       stats: importedStats,

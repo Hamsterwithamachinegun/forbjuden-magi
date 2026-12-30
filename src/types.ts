@@ -376,6 +376,7 @@ export interface GameState {
   parentTab: 'overview' | 'analytics';
   showComicAlbum: boolean;
   albumTab: 'comics' | 'achievements';
+  comicEditionView: Partial<Record<EnemyKind, 'svg' | 'gold'>>;
   showDeckModal: boolean;
   infoPopup: InfoPopup | null;
   shopForgePicking: boolean;

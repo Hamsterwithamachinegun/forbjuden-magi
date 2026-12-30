@@ -651,6 +651,20 @@ if (LIGHT_GOD_PHASE2.speech !== "THIS ISN'T EVEN MY FINAL FORM!") {
   throw new Error(`Unexpected Light God Form 2 speech: ${LIGHT_GOD_PHASE2.speech}`);
 }
 
-console.log('Zone 1-4 Complete Campaign + Light God Form 2 + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
+// 13. Verify 2-tier Boss Comic unlocks (1st win = SVG Sketch, 2nd win = Painted Gold Edition + toggle)
+const comicTier1 = renderBossVictoryComicPanel('giant_boar', true, { defeatCount: 1 });
+const comicTier2 = renderBossVictoryComicPanel('giant_boar', true, { defeatCount: 2 });
+const comicTier2Svg = renderBossVictoryComicPanel('giant_boar', true, { defeatCount: 2, preferEdition: 'svg' });
+if (!comicTier1.includes('<svg') || comicTier1.includes('comic-art-img')) {
+  throw new Error('Expected 1st defeat comic to render classic SVG Sketch edition');
+}
+if (!comicTier2.includes('comic-art-img') || !comicTier2.includes('GULD-UTGÅVA')) {
+  throw new Error('Expected 2nd defeat comic to unlock Painted Gold Edition');
+}
+if (!comicTier2Svg.includes('<svg') || !comicTier2Svg.includes('Visa Guld')) {
+  throw new Error('Expected toggled 2nd defeat comic to show Sketch view with toggle back to Gold');
+}
+
+console.log('Zone 1-4 Complete Campaign + Light God Form 2 + 2-Tier Comics + Elves & 7 Bosses + 12 Achievements + Economy & Runsmide + Kraftrunor & Run-cirkel + 200 Run-ormen PASSED!');
 console.log('Topics:', topics);
 console.log(`Story math: ${storyCount}, Clocks: ${clockCount}, Runtavla hints: ${hintCount}, Mirror letters: ${mirrorCount}, Swedish bank: ${SV_READING.length + SV_SPELLING.length + SV_OPPOSITES.length}`);
